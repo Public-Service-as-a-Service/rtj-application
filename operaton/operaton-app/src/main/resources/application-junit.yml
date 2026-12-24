@@ -3,7 +3,8 @@
 #========================================
 logging:
   level:
-    root: DEBUG
+    # Not DEBUG: Testcontainers would then log its calls to Docker, including the login to the registry.
+    root: INFO
 operaton.bpm:
   generic-properties:
     properties:
