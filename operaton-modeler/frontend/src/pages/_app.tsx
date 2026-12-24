@@ -58,9 +58,14 @@ import 'dmn-js/dist/assets/dmn-font/css/dmn.css';
 import { ColorSchemeMode, GuiProvider } from '@sk-web-gui/theme';
 
 import type { AppProps } from 'next/app';
+import Head from 'next/head';
 import '@styles/globals.scss';
 import { UserProvider } from '@services/user-service';
 import LoginGuard from '@components/LoginGuard/LoginGuard';
+
+// Samma ikon som informationssidan (infosida/bygg.py) och tjänstens webb.
+const FAVICON =
+  "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚒</text></svg>";
 
 export default function MyApp({ Component, pageProps }: AppProps) {
   /*
@@ -77,6 +82,9 @@ export default function MyApp({ Component, pageProps }: AppProps) {
    */
   return (
     <GuiProvider colorScheme={ColorSchemeMode.Light}>
+      <Head>
+        <link rel="icon" href={FAVICON} />
+      </Head>
       <UserProvider>
         <LoginGuard>
           <Component {...pageProps} />
