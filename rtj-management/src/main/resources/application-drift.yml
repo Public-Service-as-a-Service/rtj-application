@@ -1,0 +1,67 @@
+#========================================
+# Gemensamt för test och produktion. Läses in av profilerna test och produktion, aldrig för sig.
+# Alla adresser och nycklar kommer från miljövariabler (se docs/MILJOER.md). docker-compose.drift.yml kräver att alla är satta.
+#========================================
+integration:
+  operaton:
+    url: ${OPERATON_URL}
+  citizen:
+    url: ${CITIZEN_URL}
+  templating:
+    url: ${TEMPLATING_URL}
+  messaging:
+    url: ${MESSAGING_URL}
+  eneo:
+    url: ${ENEO_URL}
+    api-key: ${ENEO_API_KEY}
+    space-id: ${ENEO_SPACE_ID}
+    assistants:
+      brandskyddskontroll: ${ENEO_ASSISTANT_BRANDSKYDDSKONTROLL}
+      egensotning: ${ENEO_ASSISTANT_EGENSOTNING}
+    oauth2:
+      token-url: ${ENEO_TOKEN_URL}
+      client-id: ${ENEO_CLIENT_ID}
+      client-secret: ${ENEO_CLIENT_SECRET}
+  lantmateriet:
+    oauth2-client-id: ${LANTMATERIET_OAUTH2_CLIENT_ID}
+    oauth2-client-secret: ${LANTMATERIET_OAUTH2_CLIENT_SECRET}
+# Samma person och fastighet ska inte kunna godkännas om och om igen, som i utveckling.
+egensotning:
+  reapplication-check:
+    enabled: true
+spring:
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 60MB
+  datasource:
+    url: jdbc:mariadb://${DB_HOST}:3306/${DB_NAME:rtj}
+    username: ${DB_USER:rtj}
+    password: ${DB_PASSWORD}
+  flyway:
+    enabled: true
+  security:
+    oauth2:
+      client:
+        provider:
+          operaton:
+            token-uri: ${TOKEN_URL}
+          citizen:
+            token-uri: ${TOKEN_URL}
+          templating:
+            token-uri: ${TOKEN_URL}
+          messaging:
+            token-uri: ${TOKEN_URL}
+        registration:
+          operaton:
+            client-id: ${CLIENT_KEY}
+            client-secret: ${CLIENT_SECRET}
+          citizen:
+            client-id: ${CLIENT_KEY}
+            client-secret: ${CLIENT_SECRET}
+          templating:
+            client-id: ${CLIENT_KEY}
+            client-secret: ${CLIENT_SECRET}
+          messaging:
+            client-id: ${CLIENT_KEY}
+            client-secret: ${CLIENT_SECRET}

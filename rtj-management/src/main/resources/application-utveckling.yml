@@ -1,0 +1,69 @@
+#========================================
+# Utveckling (SPRING_PROFILES_ACTIVE=utveckling). Prototypen kör den här profilen.
+# Allt som tjänsten annars når via WSO2 och externa leverantörer går till gatewayen mockgw,
+# som svarar med påhittade data. E-post går till utvecklarens adress, aldrig till riktiga mottagare.
+#========================================
+integration:
+  operaton:
+    url: http://rtjp-mockgw:8080/operaton
+  citizen:
+    url: http://rtjp-mockgw:8080/citizen/3.0/2281
+  templating:
+    url: http://rtjp-mockgw:8080/templating/2.1
+  messaging:
+    url: http://rtjp-mockgw:8080/messaging
+    redirect-email-to: ${EPOST_OMDIRIGERAS_TILL:}
+  eneo:
+    url: ${ENEO_URL:http://rtjp-mockgw:8080/eneo}
+    api-key: ${ENEO_API_KEY:prototyp}
+    space-id: 00000000-0000-0000-0000-000000000000
+    assistants:
+      brandskyddskontroll: 00000000-0000-0000-0000-000000000001
+      egensotning: 00000000-0000-0000-0000-000000000002
+    oauth2:
+      token-url: http://rtjp-mockgw:8080/token
+      client-id: prototyp
+      client-secret: prototyp
+  lantmateriet:
+    oauth2-token-url: http://rtjp-mockgw:8080/token
+    oauth2-client-id: prototyp
+    oauth2-client-secret: prototyp
+    registerbeteckning:
+      url: http://rtjp-mockgw:8080/lantmateriet
+spring:
+  # Bilagor och foton från mobilen är ofta flera MB. Springs standard är 1 MB per fil.
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 60MB
+  datasource:
+    url: jdbc:mariadb://${DB_HOST:rtjp-db}:3306/${DB_NAME:rtj}
+    username: ${DB_USER:rtj}
+    password: ${DB_PASSWORD}
+  flyway:
+    enabled: true
+  security:
+    oauth2:
+      client:
+        provider:
+          operaton:
+            token-uri: http://rtjp-mockgw:8080/token
+          citizen:
+            token-uri: http://rtjp-mockgw:8080/token
+          templating:
+            token-uri: http://rtjp-mockgw:8080/token
+          messaging:
+            token-uri: http://rtjp-mockgw:8080/token
+        registration:
+          operaton:
+            client-id: prototyp
+            client-secret: prototyp
+          citizen:
+            client-id: prototyp
+            client-secret: prototyp
+          templating:
+            client-id: prototyp
+            client-secret: prototyp
+          messaging:
+            client-id: prototyp
+            client-secret: prototyp

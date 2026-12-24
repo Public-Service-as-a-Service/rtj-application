@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sprinten: Restlista – Räddningstjänsten Medelpad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;1,400;1,500&family=Inter+Tight:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../stil.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚒</text></svg>">
+</head>
+<body>
+<a class="hoppa" href="#innehall">Hoppa till innehållet</a>
+<aside class="utveckling" aria-label="Under utveckling"><p><strong>Under utveckling.</strong> Lösningen är inte bara en prototyp, utan byggs vidare på. Den förändras kontinuerligt och kan ibland vara trasig.</p></aside>
+<header class="topp">
+  <div class="topp-inre">
+    <a class="logo" href="../index.html">Räddningstjänsten <span>Medelpad</span></a>
+    <nav class="nav" aria-label="Huvudmeny"><a href="../index.html">Start</a><a href="../behov.html">Behov och lösning</a><a href="../testguide.html">Testguide</a><a href="../sprint/index.html" aria-current="page">Sprinten juni 2026</a></nav>
+    <a class="knapp" href="__PUBLIC_URL__" target="_blank" rel="noopener">Öppna tjänsten<span class="dold"> (öppnas i ny flik)</span></a>
+  </div>
+</header>
+<nav class="undernav" aria-label="Sprintens sidor"><div class="undernav-inre"><a href="index.html">Processen</a><a href="dagsschema.html">Dagsschema</a><a href="forberedelser.html">Förberedelser</a><a href="faser.html">Faser</a><a href="leverabler.html">Leverabler</a><a href="sprintlogg.html">Sprintlogg</a><a href="teknisk-logg.html">Teknisk logg</a><a href="restlista.html" aria-current="page">Restlista</a><a href="retrospektiv.html">Retrospektiv</a><a href="principer.html">Principer</a><a href="deltagare.html">Deltagare</a><a href="demo.html" class="demo">Demo</a></div></nav>
+<main id="innehall">
+<div class="sprint"><p>Fortsatt utveckling</p>
+<h1>Rest<em>lista</em></h1>
+<p>Verksamhetens restlista och den tekniska backloggen samkörda — utanför prototypens omfång, interna fixar inom scope och utredningsfrågor som behöver klarläggas innan bygge.
+Sammankört underlag</p>
+<h2>Verksamhet &amp; teknik i <em>samma lista</em></h2>
+<p>Stommen följer verksamhetens officiella restlista — punkter som identifierats under sprinten men ligger utanför prototypens omfång. Den kompletteras här av den tekniska backloggen: interna fixar inom prototypens scope och utredningsfrågor som behöver klarläggas innan bygge. Storlek: <strong>S</strong> / <strong>M</strong> / <strong>L</strong>. "Utredning" = klarläggande krävs innan bygge.</p>
+<p>Restlista (R1–R6)</p>
+<h2>Utanför prototypens <em>omfång</em></h2>
+<p>Sex punkter som ligger utanför prototypen och tas omhand i fortsatt utveckling.</p>
+<p>R1</p>
+<h3>Meddelandefunktion mellan handläggare och sökande</h3>
+<p>M–L · utredning</p>
+<p>Strukturerad kommunikation mellan handläggare och medborgare. Omfattar bl.a. handläggarens "kräver komplettering"-meddelande som visas i medborgarens ärende, samt <strong>notis via mejl</strong>.</p>
+<p>Teknisk not BFF:en skickar inga mejl idag — rtj-management/Messaging äger notifieringar. Utred om en notifikation/process-message kan trigga mejl, annars behövs integration mot Messaging-API:et.</p>
+<p>R2</p>
+<h3>Statistik i handläggargränssnittet</h3>
+<p>M</p>
+<p>Statistikvy för att följa arbetsflödet: antal ärenden per status, handläggningstid, ärenden per handläggare, kö/genomströmning m.m. Beror delvis på R5 (tidsregistrering) och på om alla ärendetyper ligger i samma lista (se Ö2).</p>
+<p>R3</p>
+<h3>AI-granskning av bilagor (utbildningsintyg + BSK)</h3>
+<p>L · PoC/utredning</p>
+<p>Låt AI verifiera att uppladdade dokument verkligen är ett <strong>utbildningsintyg</strong> resp. en <strong>brandskyddskontroll (BSK)</strong>, integrerat mot ärendehanteringssystemet (Eneo).</p>
+<p>Teknisk not Öppen fråga: ska granskningen ske <strong>vid uppladdning</strong> (synkront, blockerande) eller i <strong>processmotorn</strong> (asynkront)? Kräver PoC kring modellval, prompt och placering i flödet.</p>
+<p>R4</p>
+<h3>Dokumentation när fastighetsägaren skiljer sig från sökanden</h3>
+<p>M</p>
+<p>Rutiner och flöde för när sökanden inte är folkbokförd/ägare på fastigheten (t.ex. sommarstuga). I formuläret: "Gäller ansökan annan fastighet?" → ange fastighetsbeteckning → följdfråga "Äger du fastigheten? (ja/nej)" → vid nej, kräv motivering. Ge handläggaren detta som underlag vid manuell granskning.</p>
+<p>R5</p>
+<h3>Tidsregistrering med paus-funktion</h3>
+<p>M</p>
+<p>Registrera nedlagd handläggningstid per ärende, med möjlighet att <strong>pausa</strong> när ärendet ligger hos sökande för komplettering. Underlag till statistik (R2).</p>
+<p>R6</p>
+<h3>Automatisk återkallelse av beslut</h3>
+<p>M–L · utredning</p>
+<p>Dra automatiskt tillbaka ett beslut vid <strong>adressändring</strong> (sökanden flyttar / ändrad folkbokföring) eller vid <strong>underkänd brandskyddskontroll (BSK)</strong>. Mallens villkorstext anger redan att medgivandet upphör vid ägarbyte och kan återkallas vid brister.</p>
+<p>Teknisk not Kräver: trigger/övervakning av ändringar + återkallelseflöde + notifiering till medborgaren.</p>
+<p>Inom prototypens scope (I1–I7)</p>
+<h2>Interna fixar &amp; <em>förtydliganden</em></h2>
+<p>Punkter från den interna sprint-checklistan som ligger inom prototypen men ändå bör åtgärdas.</p>
+<p>I1</p>
+<h3>Status "Behandlas" → "Ny" när ingen handläggare är tilldelad</h3>
+<p>S</p>
+<p>Admin-chippen ska visa <strong>"Ny"</strong> för ärenden utan tilldelad handläggare i stället för "Behandlas"/manuell granskning. Statusbaserad + tilldelnings-medveten etikett.</p>
+<p>I2</p>
+<h3>Redigerbar "Motivering" i beslutsmallen</h3>
+<p>M · designbeslut Påbörjad · pausad</p>
+<p>Hela motiveringen ska kunna redigeras (förifylld standardtext, en enda "Motivering"-rubrik, obligatorisk, ingen separat "Beslutstext"). Kräver att mallen renderar motiveringen från en parameter.</p>
+<p>Teknisk not <strong>Arkitektonisk gaffel:</strong> mallen i repot via <code>render/direct</code> vs uppdatera den delade Templating-servern — beslut krävs innan bygge.</p>
+<p>I3</p>
+<h3>Sök/filter i admin-ärendelistan</h3>
+<p>M</p>
+<p>Sökfält + filter, bl.a. per <strong>"modul"/ärendetyp</strong>. Knyter an till R2 och Ö2.</p>
+<p>I4</p>
+<h3>Validera fastighetsbeteckning mot Lantmäteriet</h3>
+<p>L · utredning</p>
+<p>Kontrollera att fastigheten ligger i rätt distrikt (Ånge/Timrå/Sundsvall); annars felmeddelande "fastigheten ligger i fel område". Utred om Lantmäteri-API finns via WSO2.</p>
+<p>I5</p>
+<h3>Giltighetstid på beslut + notifiering</h3>
+<p>M · utredning</p>
+<p>Läs giltighetsdatum (<code>egensotning-details.validFrom/validUntil</code>) och notifiera medborgaren när beslutet närmar sig utgång. Klargör regel (tillsvidare eller X år). Överlappar delvis R6.</p>
+<p>I6</p>
+<h3>Förtydliga redigering av fastighetsbeteckning</h3>
+<p>S</p>
+<p>UI-hint i formuläret: användaren kan/ska ändra fastighetsbeteckningen om ansökan <strong>inte</strong> gäller den som hämtas från Citizen (folkbokföringsadressen). Knyter an till R4.</p>
+<p>I7</p>
+<h3>Revidera "uppdatera ärende"</h3>
+<p>S–M · regelklargörande</p>
+<p>Skilj tydligt på <strong>inskickat</strong> vs <strong>pågående</strong> — vad får medborgaren ändra efter inskick (t.ex. lägga till/uppdatera bilaga vs ändra allt)?</p>
+<p>Utredningsfrågor (Ö1)</p>
+<h2>Att <em>klargöra</em> innan kod</h2>
+<ul>
+<li>Ö1</li>
+</ul>
+<p><strong>En lista för alla ärendetyper?.</strong> Ska egensotning, brandfarlig vara m.fl. ligga i samma admin-lista eller separeras? Styr R2 och I3.</p>
+<hr /></div>
+</main>
+<footer><div class="inre"><span>Sundsvalls kommun, DigIT, och Medelpads räddningstjänstförbund</span><span>Under utveckling. All data i tjänsten är påhittad</span></div></footer>
+
+</body>
+</html>

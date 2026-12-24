@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Testguide – Räddningstjänsten Medelpad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;1,400;1,500&family=Inter+Tight:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚒</text></svg>">
+</head>
+<body>
+<a class="hoppa" href="#innehall">Hoppa till innehållet</a>
+<aside class="utveckling" aria-label="Under utveckling"><p><strong>Under utveckling.</strong> Lösningen är inte bara en prototyp, utan byggs vidare på. Den förändras kontinuerligt och kan ibland vara trasig.</p></aside>
+<header class="topp">
+  <div class="topp-inre">
+    <a class="logo" href="index.html">Räddningstjänsten <span>Medelpad</span></a>
+    <nav class="nav" aria-label="Huvudmeny"><a href="index.html">Start</a><a href="behov.html">Behov och lösning</a><a href="testguide.html" aria-current="page">Testguide</a><a href="sprint/index.html">Sprinten juni 2026</a></nav>
+    <a class="knapp" href="__PUBLIC_URL__" target="_blank" rel="noopener">Öppna tjänsten<span class="dold"> (öppnas i ny flik)</span></a>
+  </div>
+</header>
+
+<main id="innehall">
+<h1 class="sektion-rubrik"><em>Testguide</em></h1>
+<p class="sektion-ingress">Testet följer processen i 13 block. Ärenden som skapas i ett block används i senare block, så gör blocken i ordning. Allt tar 4–5 timmar och kan delas upp på flera dagar, eftersom ärendena ligger kvar.</p>
+
+<h2>Innan ni börjar</h2>
+<ol class="steg">
+<li><strong>Öppna tjänsten</strong> och ange lösenordet ni har fått. <a href="__PUBLIC_URL__" target="_blank" rel="noopener">Öppna tjänsten<span class="dold"> (öppnas i ny flik)</span></a></li>
+<li><strong>Börjar ni om från början:</strong> tryck Nollställ demodata under Testdata på tjänstens startsida. Gör det bara när ni vill ta bort allt som tidigare testare har skapat.</li>
+<li><strong>Välj person</strong> på tjänstens startsida. Byt person genom att logga ut.</li>
+<li><strong>Bocka av stegen</strong> här. Bockarna sparas i din webbläsare, så du ser var du var när du kommer tillbaka.</li>
+</ol>
+
+<details class="avsnitt"><summary><span class="namn">Personerna</span><span class="kort-text">vem du loggar in som</span></summary>
+<div class="avsnitt-inre"><div class="tabellram"><table><thead><tr><th scope="col">Person</th><th scope="col">Roll</th></tr></thead><tbody><tr><td>Karin Boström</td><td>Privatperson och firmatecknare för Böle Bergteknik AB</td></tr><tr><td>Anna Sundberg</td><td>Privatperson och firmatecknare för Stenstadens Drivmedel AB</td></tr><tr><td>Hampus Handläggare</td><td>Handläggare</td></tr><tr><td>Tilda Chef</td><td>Chef: kvalitetsgranskar, sätter behörigheter, skickar till Raindance</td></tr><tr><td>Vera Läsare</td><td>Läsbehörighet</td></tr></tbody></table></div>
+<p>På Karins och Annas översikt i tjänsten finns testdokument att bifoga. Inga e-postmeddelanden skickas på riktigt.</p></div></details>
+
+<details class="avsnitt"><summary><span class="namn">Ärendena som återanvänds</span><span class="kort-text">var de skapas och används</span></summary>
+<div class="avsnitt-inre"><div class="tabellram"><table><thead><tr><th scope="col">Kallas</th><th scope="col">Ärende</th><th scope="col">Skapas i</th><th scope="col">Används i block</th></tr></thead><tbody><tr><td><strong>ES-Karin</strong></td><td>Karins egen sotning, beviljad direkt</td><td><a href="#block-1">Block 1</a></td><td>10</td></tr><tr><td><strong>ES-Anna</strong></td><td>Annas egen sotning för en annan fastighet</td><td><a href="#block-1">Block 1</a></td><td>–</td></tr><tr><td><strong>TV-Karin</strong></td><td>Karins tillstånd för explosiv vara, Böle</td><td><a href="#block-3">Block 3</a></td><td>6, 9, 11, 12</td></tr><tr><td><strong>TB-Anna</strong></td><td>Annas tillstånd för brandfarlig vara, Stenstaden</td><td><a href="#block-4">Block 4</a></td><td>12</td></tr><tr><td><strong>AV-Karin</strong></td><td>Karins avslagna ansökan</td><td><a href="#block-5">Block 5</a></td><td>10</td></tr><tr><td><strong>TS-Böle</strong></td><td>Tillsyn vid anmälan, Böle Bergteknik förråd</td><td><a href="#block-6">Block 6</a></td><td>7, 12</td></tr><tr><td><strong>TS-Granen</strong></td><td>Tillsyn utan brister, Brf Granen 4</td><td><a href="#block-7">Block 7</a></td><td>12</td></tr><tr><td><strong>TS-Hotell</strong></td><td>Tillsyn med samråd, Hotell Norra Kajen</td><td><a href="#block-7">Block 7</a></td><td>12</td></tr><tr><td><strong>TS-Folkets hus</strong></td><td>Tillsyn efter tips, Folkets hus Ånge</td><td><a href="#block-8">Block 8</a></td><td>9, 11</td></tr></tbody></table></div></div></details>
+
+<h2 style="margin-top:2rem">Blocken</h2>
+<details id="block-1" class="avsnitt block" data-block="1">
+<summary><span class="namn">Block 1: Egen sotning</span><span class="kort-text">cirka 20 minuter <span class="framsteg" aria-live="polite"></span></span></summary>
+<div class="avsnitt-inre"><p>Karin får sin ansökan beviljad automatiskt. Annas ansökan gäller en annan fastighet och handläggs av Hampus.</p>
+<p><strong>Använder:</strong> inget. <strong>Skapar:</strong> ES-Karin och ES-Anna.</p>
+<h4>Karin ansöker och får beslut direkt</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b1-1"> <span>Logga in som Karin. Ladda ner hennes brandskyddskontroll och kursintyg från översikten.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b1-2"> <span>Välj Ny ansökan och Egen sotning. Svara Ja på båda frågorna om fastigheten. Dra och släpp de två intygen i sina rutor och skicka.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b1-3"> <span>Vänta några sekunder och öppna ärendet. Ansökan ska vara beviljad. Det här ärendet kallas <strong>ES-Karin</strong> i guiden.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b1-4"> <span>Välj Mina beslut. Beslutet visas med giltighet på sex år och står som Kan inte överklagas, eftersom det inte har gått Karin emot.</span></label></li>
+</ul>
+<h4>Anna ansöker för en annan fastighet</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b1-5"> <span>Logga ut och logga in som Anna. Välj Ny ansökan och Egen sotning.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b1-6"> <span>Svara Nej på att ansökan gäller folkbokföringsadressen. Skriv STOCKHOLM VASASTADEN 1:1. Fältet ska markeras med att fastigheten måste ligga i Sundsvall, Timrå eller Ånge.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b1-7"> <span>Skriv ÅNGE BORGSJÖ 2:3 och svara Nej på om du äger fastigheten. Bifoga två av Annas testdokument och försök skicka. Det ska stoppas, eftersom kopplingen till fastigheten saknas.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b1-8"> <span>Skriv din koppling, till exempel arrendator, och skicka. Det här ärendet kallas <strong>ES-Anna</strong>.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b1-9"> <span>Öppna ES-Anna. Rutan Lägg till bilagor ska synas. Lägg till en fil.</span></label></li>
+</ul>
+<h4>Hampus handlägger</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b1-10"> <span>Logga in som Hampus. Klockan ska visa att ett nytt ärende har kommit in. Välj Arbetskö. ES-Anna ska stå som Ny.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b1-11"> <span>Öppna ES-Anna. Nästa steg visar den automatiska granskningen och varför ansökan behöver granskas. Ansökan visar svaren om fastighet och ägande.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b1-12"> <span>Tryck Tilldela mig. Logga in som Anna och öppna ES-Anna. Rutan Lägg till bilagor ska vara borta.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b1-13"> <span>Logga in som Hampus. Tryck Godkänn. Motiveringen är förifylld och kan skrivas om. Bekräfta.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b1-14"> <span>Logga in som Anna. Beslutet ska synas i ärendet och under Mina beslut, med Visa och Ladda ner.</span></label></li>
+</ul>
+<p><strong>Prövar:</strong> digital ansökan, automatisk granskning, beslut direkt, annan fastighet (R4, I6), kommunkontroll (I4), bilagor efter inskick (I7), arbetskö och status Ny (I3, I1), motivering (I2).</p></div></details><details id="block-2" class="avsnitt block" data-block="2">
+<summary><span class="namn">Block 2: Anläggningar och verksamhetskortet</span><span class="kort-text">cirka 15 minuter <span class="framsteg" aria-live="polite"></span></span></summary>
+<div class="avsnitt-inre"><p>Registret, sökningen och verksamhetskortet. Inga ärenden skapas, men Bergschakt Birsta ändras.</p>
+<p><strong>Använder:</strong> inget. <strong>Skapar:</strong> inget.</p>
+<h4>Sök och exportera</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b2-1"> <span>Logga in som Hampus och välj Anläggningar.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b2-2"> <span>Sök på Hamnkrogen. Kustbryggan ska hittas på sitt tidigare namn. Sök också på ett organisationsnummer och på en fastighet.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b2-3"> <span>Filtrera på Timrå och tillsynsklass B. Exportera till Excel och öppna filen.</span></label></li>
+</ul>
+<h4>Verksamhetskortet</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b2-4"> <span>Öppna Hotell Norra Kajen. Se grunden för tillsyn (bland annat byggnadsminne), den kommande fastighetsägaren och tryck Jämför lagfarna ägare. Avvikelsen ska visas.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b2-5"> <span>Öppna Kustbryggan och klicka på Kustbryggan Restaurang &amp; Bar AB bland parterna. Företagets uppgifter, roller och anläggningar ska synas, med Hamnkrogen som tidigare nyttjanderättshavare.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b2-6"> <span>Öppna Bergschakt Birsta. Den har Ingen tillsyn, och skälet ska stå.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b2-7"> <span>Ändra status på Bergschakt Birsta till Makulerad med motivering. Återöppna den sedan med ett nytt namn. Det gamla namnet ska stå som tidigare namn, och båda ändringarna ska stå i ändringsloggen.</span></label></li>
+</ul>
+<h4>Tillsynsintervall</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b2-8"> <span>Logga in som Tilda. Ändra tillsynsintervallet för typen Hotell. Ändringen ska synas i ändringsloggen för Hotell Norra Kajen.</span></label></li>
+</ul>
+<p><strong>Prövar:</strong> anläggningen som objekt (1), grund för tillsyn och klass (2), sökning, filter och export (3, 28), makulera och återöppna (5), intervall per typ (6), skäl för lång frist (7), parter över tid, Lantmäteriet, organisationsvyn.</p></div></details><details id="block-3" class="avsnitt block" data-block="3">
+<summary><span class="namn">Block 3: Tillstånd för explosiv vara</span><span class="kort-text">cirka 35 minuter <span class="framsteg" aria-live="polite"></span></span></summary>
+<div class="avsnitt-inre"><p>Karins ansökan om förnyat tillstånd, i riktlinjens ordning: polisen underrättas direkt, komplettering, tillsyn på den befintliga anläggningen, prövning och beslut.</p>
+<p><strong>Använder:</strong> inget. <strong>Skapar:</strong> TV-Karin.</p>
+<h4>Karin ansöker för sitt företag</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b3-1"> <span>Logga in som Karin och välj Ny ansökan och Tillstånd för explosiv vara.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b3-2"> <span>Tryck Fyll i exempeluppgifter. Välj Förnyat tillstånd. Se varorna med typ, riskgrupp, samhanteringsgrupp och nettovikt.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b3-3"> <span>Dra och släpp situationsplanen och riskbedömningen från översikten och skicka. Det här ärendet kallas <strong>TV-Karin</strong>.</span></label></li>
+</ul>
+<h4>Hampus handlägger</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b3-4"> <span>Logga in som Hampus. Öppna TV-Karin från notisen eller arbetskön. Följ Nästa steg och tryck Tilldela mig. Överst ska stå Befintlig anläggning och första kontroll senast om tre veckor.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b3-5"> <span>Nästa steg föreslår att polisen underrättas. Skicka remissen till Polismyndigheten med situationsplanen och ett följebrev. Svar senast är tre veckor fram.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b3-6"> <span>Tryck Begär komplettering, välj Telefon, skriv vad som saknas och en tjänsteanteckning över samtalet. Utan anteckning ska det inte gå.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b3-7"> <span>Logga in som Karin. Ärendet visar vad som ska kompletteras. Ladda upp en fil.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b3-8"> <span>Logga in som Hampus. Notisen visar att Karin har kompletterat. Markera ansökan som fullständig. Beslut senast ska vara tre månader fram.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b3-9"> <span>Logga in som Karin. Ärendet visar mottagningsbeviset och när beslut senast fattas.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b3-10"> <span>Som Hampus: registrera polisens svar med en fil.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b3-11"> <span>Under Befintlig anläggning: tillsyn enligt 21 § LBE, lämna Planerat besök tomt eller välj ett datum och tryck Inled tillsyn. Öppna tillsynen från länken, fyll i protokollet utan anmärkning och spara. Välj Avskrivning – inga brister och fatta beslut. Gå tillbaka till TV-Karin. Steget ska vara klart.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b3-12"> <span>Pröva Karin och Olle Lind och godkänn båda.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b3-13"> <span>Välj Bifall med villkor, skriv villkoren och kryssa i att avsyning ska göras. Välj situationsplanen som bilaga och fatta beslut. Under Beslut och tillstånd ska både tillståndet och ett eget beslut om godkännande av föreståndare och deltagare finnas.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b3-14"> <span>Under Uppföljning: välj utfallet Inga brister, skriv en tjänsteanteckning och tryck Avsyning genomförd. Registrera i NATEV.</span></label></li>
+</ul>
+<h4>Karin ser tillståndet</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b3-15"> <span>Logga in som Karin. Tillståndet ska finnas under Mina tillstånd. Under Mina beslut finns tillståndet, som går att överklaga eftersom det har villkor, och beslutet om godkännande av föreståndare och deltagare.</span></label></li>
+</ul>
+<p><strong>Prövar:</strong> ansökan för företag, subtyp, varor enligt föreskriften (37, 38), polisens yttrande (14 § FBE), komplettering med tjänsteanteckning, mottagningsbevis och tre månader (17 § FBE), tillsyn på befintlig anläggning (21 § LBE), lämplighetsprövning och eget beslut om godkännande (46), motivering (36), bilagor i beslutet (42), avsyning med utfall, NATEV, Mina tillstånd, notiser.</p></div></details><details id="block-4" class="avsnitt block" data-block="4">
+<summary><span class="namn">Block 4: Tillstånd för brandfarlig vara</span><span class="kort-text">cirka 15 minuter <span class="framsteg" aria-live="polite"></span></span></summary>
+<div class="avsnitt-inre"><p>Annas ansökan för drivmedelsstationen, med samråd.</p>
+<p><strong>Använder:</strong> inget. <strong>Skapar:</strong> TB-Anna.</p>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b4-1"> <span>Logga in som Anna och ansök om tillstånd för brandfarlig vara med exempeluppgifterna och hennes testdokument. Det här ärendet kallas <strong>TB-Anna</strong>.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b4-2"> <span>Logga in som Hampus och öppna TB-Anna. Mängderna ska vara summerade i föreskriftens kategorier, med bensin och diesel på var sin sida om 30 °C.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b4-3"> <span>Tilldela dig ärendet. Överst ska stå Ny anläggning. Remissteget visar vad miljökontoret i Sundsvall vill ha på remiss.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b4-4"> <span>Skicka en remiss för samråd till miljökontoret, eftersom det är en tankstation, och registrera svaret. Markera ansökan som fullständig.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b4-5"> <span>Steget Ny anläggning: avsyning ska vara klart utan tillsyn. Bedöm föreståndaren som Lämplig.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b4-6"> <span>Under Beslut är Bifall med villkor förvalt, med avsyning ikryssat. Fatta beslut. Det ska inte bli något eget beslut om föreståndaren.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b4-7"> <span>Under Uppföljning: välj utfallet Brister, skriv en tjänsteanteckning och tryck Avsyning genomförd. En tillsyn ska inledas och länkas.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b4-8"> <span>Välj Brandfarlig vara i menyn. Tillståndet ska finnas där med giltighetstid på fem år.</span></label></li>
+</ul>
+<p><strong>Prövar:</strong> mängder per kategori (35), samråd per kommun, ny anläggning med villkor om avsyning (16 § FBE), bedömning av föreståndare, avsyning med brister som leder till tillsyn, giltighetstid, tillståndsregistret (27).</p></div></details><details id="block-5" class="avsnitt block" data-block="5">
+<summary><span class="namn">Block 5: Avslag med kvalitetsgranskning</span><span class="kort-text">cirka 20 minuter <span class="framsteg" aria-live="polite"></span></span></summary>
+<div class="avsnitt-inre"><p>En ny ansökan från Karin föreläggs om komplettering och avslås med förbud, och avslaget granskas av Tilda. Avslaget överklagas i block 10.</p>
+<p><strong>Använder:</strong> inget. <strong>Skapar:</strong> AV-Karin.</p>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b5-1"> <span>Logga in som Karin och skicka en ny ansökan om explosiv vara med exempeluppgifterna, med en person med betydande inflytande. Det här ärendet kallas <strong>AV-Karin</strong>.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b5-2"> <span>Logga in som Hampus. Tilldela dig AV-Karin. Begär komplettering per e-post. Tryck sedan Förelägg om komplettering, skriv handlingarna och en sista dag om en vecka och skicka.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b5-3"> <span>Logga in som Karin. AV-Karin visar föreläggandet som PDF med sista dag.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b5-4"> <span>Logga in som Hampus. Markera ansökan som fullständig och tryck Förläng handläggningstiden med ett skäl. Beslut senast ska flyttas tre månader och knappen försvinna.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b5-5"> <span>Pröva personerna. Godkänn inte föreståndaren, och skriv varför.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b5-6"> <span>Panelen ska förklara att tillstånd inte kan beviljas och föreslå avslag med förbud. Skicka avslaget till kvalitetsgranskning.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b5-7"> <span>Logga in som Tilda. Klockan visar att ett beslutsförslag väntar. Skicka tillbaka förslaget. Det ska kräva en kommentar.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b5-8"> <span>Logga in som Hampus. Notisen visar att förslaget skickades tillbaka. Justera motiveringen och skicka igen.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b5-9"> <span>Som Tilda: godkänn förslaget. AV-Karin ska vara avslaget, och Karin ska få beslutet.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b5-10"> <span>Logga in som Vera och öppna AV-Karin. Hon ska kunna läsa men inte handlägga.</span></label></li>
+</ul>
+<p><strong>Prövar:</strong> föreläggande om komplettering, förlängd handläggningstid (17 § FBE), lämplighetsprövning (46), avslag med förbud och kvalitetsgranskning av en annan handläggare, kommentar vid återsändning, notiser mellan handläggare, läsbehörighet.</p></div></details><details id="block-6" class="avsnitt block" data-block="6">
+<summary><span class="namn">Block 6: Ändringar och anmälningar</span><span class="kort-text">cirka 20 minuter <span class="framsteg" aria-live="polite"></span></span></summary>
+<div class="avsnitt-inre"><p>En ändring av hotellet, nya personer på Karins tillstånd och en anmälan enligt 18 a § som leder till tillsynen i block 7.</p>
+<p><strong>Använder:</strong> TV-Karin. <strong>Skapar:</strong> TS-Böle.</p>
+<h4>Ändring av en anläggning</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b6-1"> <span>Logga in som Hampus och öppna Hotell Norra Kajen. Tryck Anmäl ändring, välj Ändring av anläggningen och ange anmälare och beskrivning.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b6-2"> <span>Öppna hotellet igen. Det ska visa att en ändring pågår.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b6-3"> <span>I ändringsärendet: sätt tillsynsfristen till 8 år och försök spara utan skäl. Det ska inte gå. Skriv ett skäl och avsluta den nuvarande fastighetsägaren per ett datum. Behåll namnet, eftersom hotellet används i senare block.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b6-4"> <span>Kontrollera Före och efter och spara utkastet. Försök godkänna utan hela kontrollistan. Det ska inte gå. Bocka av och godkänn.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b6-5"> <span>Öppna hotellet. Ändringsloggen ska visa varje fält med före, efter och vem som beslutade.</span></label></li>
+</ul>
+<h4>Karin anmäler nya personer</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b6-6"> <span>Logga in som Karin och öppna Mina tillstånd. Tryck Anmäl ändrade personer på TV-Karin. Anmäl en ny föreståndare och en person med betydande inflytande, med namn och personnummer.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b6-7"> <span>Logga in som Hampus. Notisen visar anmälan. Karin och Olle Lind ska finnas med som redan på tillståndet, eftersom alla prövas på nytt. Pröva alla och godkänn anmälan. Ett samlat beslut om godkännande ska skapas, och den nya föreståndaren ska stå som part på Böle Bergteknik förråd.</span></label></li>
+</ul>
+<h4>Anmälan enligt 18 a §</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b6-8"> <span>Som Hampus: öppna Böle Bergteknik förråd och anmäl en ändring av typen Anmälan enligt 18 a § LBE. Godkänn med motivering och kontrollista.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b6-9"> <span>Tryck Starta tillsyn vid anmälan. En tillsyn enligt LBE öppnas. Den kallas <strong>TS-Böle</strong> och fortsätter i block 7.</span></label></li>
+</ul>
+<p><strong>Prövar:</strong> ändring genom ändringsärende (5), skäl för lång frist (7), före och efter, kontrollista, ändringslogg, ny föreståndare och personer med prövning (45, 46), anmälan enligt 18 a § med tillsyn (47).</p></div></details><details id="block-7" class="avsnitt block" data-block="7">
+<summary><span class="namn">Block 7: Tillsyn</span><span class="kort-text">cirka 40 minuter <span class="framsteg" aria-live="polite"></span></span></summary>
+<div class="avsnitt-inre"><p>Tillsynen på Böle går hela vägen från protokoll till avslutad uppföljning. Två tillsyner till startas: en utan brister och en med samråd.</p>
+<p><strong>Använder:</strong> TS-Böle. <strong>Skapar:</strong> TS-Granen och TS-Hotell.</p>
+<h4>Protokoll och brister</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b7-1"> <span>Logga in som Hampus och öppna TS-Böle från Tillsyn i menyn eller från Böle Bergteknik förråd. Boka platsbesök.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b7-2"> <span>Fyll i protokollet: datum, närvarande och resultat för alla kontrollpunkter. Markera två punkter som Brist, skriv en anteckning och spara. Raden under ska visa hur många punkter som är bedömda.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b7-3"> <span>Under Brister ska de två bristerna finnas. Lägg till ett foto på en av dem.</span></label></li>
+</ul>
+<h4>Kommunicering och yttrande</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b7-4"> <span>Skicka kommuniceringen. Fristen ska bli tio arbetsdagar, eftersom tillsynen gäller LBE.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b7-5"> <span>Logga in som Karin. TS-Böle visar bristerna och sista dag att yttra sig. Skriv ett yttrande och bifoga ett foto.</span></label></li>
+</ul>
+<h4>Föreläggande med kvalitetsgranskning</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b7-6"> <span>Logga in som Hampus. Notisen visar yttrandet. Välj Föreläggande och skriv krav för varje brist. Sätt åtgärdstiden för den ena bristen till igår, så att vite kan provas. Skicka till kvalitetsgranskning.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b7-7"> <span>Logga in som Tilda och godkänn. TS-Böle ska gå till uppföljning, och anläggningens senaste tillsyn ska vara uppdaterad.</span></label></li>
+</ul>
+<h4>Uppföljning</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b7-8"> <span>Logga in som Hampus. Klockan visar att åtgärdstiden har passerat. Skapa ett förslag om vite med belopp och motivering. Tjänsteskrivelsen till direktionen ska skapas.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b7-9"> <span>Logga in som Karin och rapportera att en brist är åtgärdad, med ett foto.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b7-10"> <span>Logga in som Hampus. Välj Godtas inte och skriv varför.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b7-11"> <span>Logga in som Karin. Hon ser varför åtgärden inte godtogs. Rapportera en ny åtgärd, och en åtgärd för den andra bristen.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b7-12"> <span>Logga in som Hampus. Godkänn båda och tryck Avsluta tillsynen med avskrivning. Karin ska få beskedet, och avslutet ska stå i anläggningens ändringslogg.</span></label></li>
+</ul>
+<h4>En tillsyn utan brister</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b7-13"> <span>Som Hampus: öppna Brf Granen 4 och tryck Ny tillsyn. Välj LSO och Tematillsyn. Det här ärendet kallas <strong>TS-Granen</strong>.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b7-14"> <span>Fyll i protokollet med alla punkter utan anmärkning och spara. Välj Avskrivning – inga brister och fatta beslut. Tillsynen ska avslutas direkt.</span></label></li>
+</ul>
+<h4>En tillsyn utan platsbesök, med samråd</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b7-15"> <span>Öppna Hotell Norra Kajen och tryck Ny tillsyn med LSO. Det här ärendet kallas <strong>TS-Hotell</strong>.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b7-16"> <span>Välj Tillsyn utan platsbesök och skriv motiveringen.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b7-17"> <span>Under Beslut ska samråd föreslås, eftersom hotellet är byggnadsminne. Skicka samråd till Länsstyrelsen och registrera ett svar. Låt TS-Hotell vara obeslutad. Den används i block 12.</span></label></li>
+</ul>
+<p><strong>Prövar:</strong> LSO- och LBE-checklistan (16), tillsyn utan platsbesök (17), brister från protokollet, kommunicering med frist, yttrande på Mina sidor, föreläggande med krav, kvalitetsgranskning, samråd (18), uppföljning på Mina sidor, vite, avskrivning, ett ärende per anläggning.</p></div></details><details id="block-8" class="avsnitt block" data-block="8">
+<summary><span class="namn">Block 8: Remisser, tips och dokumentation</span><span class="kort-text">cirka 25 minuter <span class="framsteg" aria-live="polite"></span></span></summary>
+<div class="avsnitt-inre"><p>Två remisser besvaras, ett tips leder till tillsyn och händelser dokumenteras.</p>
+<p><strong>Använder:</strong> inget. <strong>Skapar:</strong> TS-Folkets hus.</p>
+<h4>Remiss från Alkohol och tobak</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b8-1"> <span>Logga in som Hampus och öppna Kustbryggan. Tryck Hämta remiss från Alkohol och tobak. Remissen får deras ärendenummer och ett svarsdatum.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b8-2"> <span>Välj Avstyrker, skriv motiveringen och tryck Skicka yttrandet till Alkohol och tobak. Remissen ska avslutas, och yttrandet ska finnas som PDF.</span></label></li>
+</ul>
+<h4>Remiss om bygglov</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b8-3"> <span>Öppna Hotell Norra Kajen och tryck Ny remiss. Välj Bygglov och ange remittent, ärendenummer och svar senast om två dagar. Bifoga en ritning.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b8-4"> <span>Klockan ska visa en bevakning om att yttrandet ska vara klart.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b8-5"> <span>Registrera ett platsbesök med foto. Välj Tillstyrker med villkor, skriv villkoret och skicka.</span></label></li>
+</ul>
+<h4>Tips som leder till tillsyn</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b8-6"> <span>Öppna Folkets hus Ånge och tryck Dokumentera händelse. Välj Tips om brister i brandskyddet, beskriv tipset och spara.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b8-7"> <span>Försök avsluta utan motivering. Det ska inte gå.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b8-8"> <span>Välj Tillsyn inleds med LSO, skriv motiveringen och tryck Inled tillsyn. En händelsebaserad tillsyn öppnas med hänvisning till tipset. Den kallas <strong>TS-Folkets hus</strong>.</span></label></li>
+</ul>
+<h4>Räddningsinsats och dokumentation</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b8-9"> <span>Öppna Kustbryggan och dokumentera en bedömning efter räddningsinsats. Insatsrapporten från Daedalos ska visas. Avsluta med motivering.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b8-10"> <span>Dokumentera ett samtal och en iakttagelse med foto. Båda ska hamna i samma dokumentationsärende, och anläggningens uppgifter ska vara oförändrade.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b8-11"> <span>Öppna fliken Ärenden på Kustbryggan. Remissen, bedömningen och dokumentationen ska finnas där.</span></label></li>
+</ul>
+<p><strong>Prövar:</strong> remissyttrande med fyra utfall (44), svar till Alkohol och tobak (44), svar senast (14, 15), tips som måste bedömas (48), bedömning efter räddningsinsats med insatsrapport (19), dokumentation av händelser.</p></div></details><details id="block-9" class="avsnitt block" data-block="9">
+<summary><span class="namn">Block 9: Arbetskö, meddelanden och tid</span><span class="kort-text">cirka 15 minuter <span class="framsteg" aria-live="polite"></span></span></summary>
+<div class="avsnitt-inre"><p>Det gemensamma arbetet i alla ärenden, på ärenden som redan finns.</p>
+<p><strong>Använder:</strong> TS-Folkets hus och TV-Karin. <strong>Skapar:</strong> inget.</p>
+<h4>Arbetskön</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b9-1"> <span>Logga in som Hampus och välj Arbetskö. Under Filtrera: välj Mina ärenden, sedan Nya, utan handläggare, en ärendetyp och sök på en anläggning. Raden Visar beskriver urvalet. Tryck Rensa filter.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b9-2"> <span>Öppna TS-Folkets hus. Högst upp finns raden Meddelanden, svar senast och tid. Tryck Visa, välj fliken Svar senast och sätt ett datum inom en vecka.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b9-3"> <span>Tryck Tillbaka. Du ska komma till arbetskön, där TS-Folkets hus ligger överst med datumet markerat.</span></label></li>
+</ul>
+<h4>Tid och tidslinje</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b9-4"> <span>I TS-Folkets hus, fliken Tid: registrera 90 minuter med vad tiden avser. Nedlagd tid och handläggningstid ska visas.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b9-5"> <span>Tidslinjen längre ner ska visa alla händelser med vem som gjorde vad, senaste först.</span></label></li>
+</ul>
+<h4>Meddelanden</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b9-6"> <span>Öppna TV-Karin. Under Meddelanden: skriv ett meddelande till Karin och skicka.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b9-7"> <span>Logga in som Karin. Klockan visar meddelandet. I TV-Karin är Meddelanden utfällt med ett nytt meddelande. Svara och bifoga en fil.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b9-8"> <span>Logga in som Hampus. Raden visar ett nytt meddelande och är utfälld. Tryck Spara i ärendet på filen. Den ska markeras som sparad och finnas bland ärendets bilagor.</span></label></li>
+</ul>
+<p><strong>Prövar:</strong> gemensam arbetskö med frister, sök och filter (I3, Ö1), svar senast (15), meddelanden med val av bilagor (22, R1), tidsregistrering (R5), tidslinje och logg (20, 21).</p></div></details><details id="block-10" class="avsnitt block" data-block="10">
+<summary><span class="namn">Block 10: Överklagan och återkallelse</span><span class="kort-text">cirka 25 minuter <span class="framsteg" aria-live="polite"></span></span></summary>
+<div class="avsnitt-inre"><p>Karin överklagar avslaget från block 5 hela vägen till länsstyrelsens beslut. Hennes egen sotning återkallas, och återkallelsen överklagas.</p>
+<p><strong>Använder:</strong> AV-Karin och ES-Karin. <strong>Skapar:</strong> överklaganden.</p>
+<h4>Karin överklagar avslaget</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b10-1"> <span>Logga in som Karin och välj Mina beslut. Alla beslut visas. Beviljade beslut står som Kan inte överklagas. Avslaget i AV-Karin har knappen Överklaga och sista dag.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b10-2"> <span>Tryck Överklaga, skriv vad som ska ändras och bifoga en fil.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b10-3"> <span>Logga in som Hampus. Notisen visar överklagandet, och AV-Karin visar att beslutet är överklagat.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b10-4"> <span>Öppna överklagandet. Rättidsprövningen visar delgivning, sista dag och när överklagandet kom in. Välj Kom in i rätt tid.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b10-5"> <span>Ompröva: välj Beslutet ändras inte och skriv motiveringen.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b10-6"> <span>Välj handlingar och skriv yttrandet. Ange vem som har kvalitetsgranskat skrivelsen. Du själv ska inte gå. Tryck Överlämna till länsstyrelsen. Ett diarienummer hos Länsstyrelsen Västernorrland ska visas.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b10-7"> <span>Logga in som Karin. Under Mina beslut står att överklagandet ligger hos länsstyrelsen.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b10-8"> <span>Logga in som Hampus. Registrera länsstyrelsens beslut med utfall och datum, och bifoga beslutet. Överklagandet ska avslutas, och beslutet ska stå i AV-Karins tidslinje.</span></label></li>
+</ul>
+<h4>Återkallelse av egen sotning</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b10-9"> <span>Öppna ES-Karin. Under Bevakning av medgivandet: tryck Den sökande har flyttat.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b10-10"> <span>Klockan visar ett förslag om återkallelse. Bekräfta återkallelsen med motivering.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b10-11"> <span>Logga in som Karin och välj Mina beslut. ES-Karin har nu två beslut: beviljandet, som står som återkallat, och Återkallelse av medgivande, med eget beslutsdokument. Överklaga återkallelsen.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b10-12"> <span>Logga in som Hampus. Rättidspröva och ompröva med Beslutet ändras helt enligt överklagandet. Överklagandet ska förfalla.</span></label></li>
+</ul>
+<h4>Ett överklagande som kommer för sent</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b10-13"> <span>Öppna AV-Karin och tryck Registrera överklagande. Ange ett delgivningsdatum mer än tre veckor före inkomstdatumet. Avvisa det som för sent, med motivering.</span></label></li>
+</ul>
+<p><strong>Prövar:</strong> överklagan av beslut som gått den sökande emot (FL 42 §), rättidsprövning (FL 45 §), omprövning (FL 38–39 §§), överlämnande till länsstyrelsen (FL 46 §, 34 § LBE) med kvalitetsgranskad skrivelse, länsstyrelsens beslut, automatisk återkallelse med bekräftelse (R6), återkallelse som eget beslut.</p></div></details><details id="block-11" class="avsnitt block" data-block="11">
+<summary><span class="namn">Block 11: Sekretess, behörighet och hjälp</span><span class="kort-text">cirka 15 minuter <span class="framsteg" aria-live="polite"></span></span></summary>
+<div class="avsnitt-inre"><p>Vem som får se vad, och hjälpen i arbetet.</p>
+<p><strong>Använder:</strong> TV-Karin, TS-Folkets hus och Kustbryggan. <strong>Skapar:</strong> inget.</p>
+<h4>Behörighet per sakområde</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b11-1"> <span>Logga in som Vera. Hon har bara sakområdet LSO. I arbetskön ska inga tillstånd för brandfarlig eller explosiv vara synas.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b11-2"> <span>Logga in som Tilda och välj Organisation och behörighet. Organisationen och kommunerna visas. Ge Vera även Explosiv vara.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b11-3"> <span>Logga in som Vera. TV-Karin ska nu synas och gå att öppna.</span></label></li>
+</ul>
+<h4>Sekretess på ett ärende</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b11-4"> <span>Logga in som Hampus och öppna TS-Folkets hus. Tryck Sekretessmarkera ärendet, välj nivå och skriv skäl. En röd banner ska visas.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b11-5"> <span>Logga in som Vera. I arbetskön står ärendet som Sekretessmarkerat ärende. Öppna det. Du ska få en spärrsida.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b11-6"> <span>Logga in som Tilda och öppna TS-Folkets hus. Det ska gå, och tidslinjen ska visa att Tilda har läst ärendet.</span></label></li>
+</ul>
+<h4>Sekretess på en anläggning</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b11-7"> <span>Som Tilda: öppna Kustbryggan och tryck Sekretessmarkera anläggningen. Ärendena på anläggningen ska få bannern, och Vera ska inte kunna öppna dem.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b11-8"> <span>Häv båda markeringarna med Häv i bannern.</span></label></li>
+</ul>
+<h4>Hjälp</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b11-9"> <span>Som Hampus: tryck på frågetecknet uppe till höger. Välj en ärendetyp och läs processbeskrivningen.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b11-10"> <span>Fråga assistenten till exempel ”Hur lång kommuniceringsfrist gäller vid LBE?”. Svaret ska ange källan. Fråga något som inte står i riktlinjerna. Assistenten ska säga att den inte har något säkert svar.</span></label></li>
+</ul>
+<p><strong>Prövar:</strong> behörighet per sakområde (13), sekretessmarkering med nivåer, spärr och loggning (12), sekretess som ärvs från anläggningen (12), organisation med kommuner, hjälp och assistent (34).</p></div></details><details id="block-12" class="avsnitt block" data-block="12">
+<summary><span class="namn">Block 12: Fakturering</span><span class="kort-text">cirka 20 minuter <span class="framsteg" aria-live="polite"></span></span></summary>
+<div class="avsnitt-inre"><p>Fakturaunderlag på de beslutade ärendena, godkännande och underlag till Raindance.</p>
+<p><strong>Använder:</strong> TV-Karin, TB-Anna, TS-Böle, TS-Granen och TS-Hotell. <strong>Skapar:</strong> fakturaunderlag.</p>
+<h4>Fakturering efter beslut</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b12-1"> <span>Logga in som Hampus och öppna TS-Hotell, som inte är beslutad. Under Fakturering står att faktureringen blir möjlig när beslutet är fattat, och knapparna är grå.</span></label></li>
+</ul>
+<h4>Fakturaunderlag på tillstånden</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b12-2"> <span>Öppna TV-Karin. Fakturering visar Underlag saknas. Tryck Nytt fakturaunderlag. Fakturamottagaren ska vara föreslagen med adress.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b12-3"> <span>Lägg till Tillstånd explosiv vara, förvaring. Priset ska vara fast. Lägg till Avsyning med 1,5 timmar. Öppna Kontering och se ansvar, underkonto, verksamhet, aktivitet och objekt.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b12-4"> <span>Kontrollera vår referens, aviseringsdatum och avitext. Spara. Underlaget ska stå som Ny.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b12-5"> <span>Tryck Godkänn underlag. Det ska stå som Godkänd, med vem som godkände.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b12-6"> <span>Tryck Redigera och ändra antalet timmar. Underlaget ska bli Ny igen. Godkänn det på nytt.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b12-7"> <span>Öppna TB-Anna, skapa ett underlag med Tillstånd brandfarlig vara, hantering och godkänn det.</span></label></li>
+</ul>
+<h4>Fakturaunderlag på tillsynerna</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b12-8"> <span>Öppna TS-Böle, skapa ett underlag med Tillsyn LBE, 3 timmar, och godkänn det.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b12-9"> <span>Öppna TS-Granen. Tryck Ärendet debiteras inte, skriv varför och spara. Markeringen ska bli Debiteras inte.</span></label></li>
+</ul>
+<h4>Översikt och Raindance</h4>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b12-10"> <span>Välj Fakturering i menyn. Alla underlag visas med status och summor per status. Filtrera på kommun och månad, och rensa filtren.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b12-11"> <span>Logga in som Tilda. Avslå underlaget för TB-Anna med motivering.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b12-12"> <span>Tryck Skicka godkända underlag till Raindance. Underlagen för TV-Karin och TS-Böle ska bli Fakturerade. Ladda ner filen och öppna den i Excel.</span></label></li>
+</ul>
+<p><strong>Prövar:</strong> fakturaunderlag (24), förslag på fakturamottagare (24), tjänster, taxa och kontering, Ny till Godkänd med ändring till dagen före avisering, fakturering efter beslut, ärenden som inte debiteras, underlag till Raindance (25).</p></div></details><details id="block-13" class="avsnitt block" data-block="13">
+<summary><span class="namn">Block 13: Statistik och uppföljning</span><span class="kort-text">cirka 10 minuter <span class="framsteg" aria-live="polite"></span></span></summary>
+<div class="avsnitt-inre"><p>Statistiken räknas på allt som har skapats i block 1–12.</p>
+<p><strong>Använder:</strong> alla ärenden. <strong>Skapar:</strong> inget.</p>
+<ul>
+<li class="bock"><label><input type="checkbox" data-steg="b13-1"> <span>Logga in som Tilda och välj Statistik och uppföljning. Nyckeltalen visar öppna ärenden, inkomna, beslut, andel beslut inom tre månader och fakturerat.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b13-2"> <span>Under Tillsyner: tillsynerna från block 6–8 per månad och kommun, och att en fick föreläggande.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b13-3"> <span>Se tillstånden för brandfarlig och explosiv vara och fördelningen av beslutstyper.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b13-4"> <span>Under Handläggningstid (tre månader): andelen beslut inom tiden. Listan över ärenden som riskerar att passera kan vara tom, eftersom tiden är tre månader.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b13-5"> <span>Under Per handläggare: Hampus med öppna ärenden, beslut, snitt dagar till beslut och tiden från block 9.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b13-6"> <span>Under Fakturerat: summorna per kommun och per bolag från block 12.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b13-7"> <span>Välj kommun och en annan period. Siffrorna ska ändras. Tryck Ladda ner underlaget och öppna filen i Excel.</span></label></li>
+<li class="bock"><label><input type="checkbox" data-steg="b13-8"> <span>Logga in som Hampus och öppna sidan. Delen Per handläggare ska inte synas.</span></label></li>
+</ul>
+<p><strong>Prövar:</strong> statistik för tillsyn, tillstånd och beslut (29), uppföljning av handläggningstiden (31), chefsvy per handläggare (32), fakturerat per kommun och bolag (33), underlag till statistikverktyget.</p></div></details>
+<p style="margin-top:1.5rem"><button type="button" class="knapp sekundar" id="rensa">Ta bort mina bockar</button></p>
+
+<h2 style="margin-top:2rem">När ni är klara</h2>
+<p>Låt ärendena ligga kvar tills alla som ska testa har gjort det. Inför nästa testomgång: tryck Nollställ demodata under Testdata på tjänstens startsida.</p>
+</main>
+<footer><div class="inre"><span>Sundsvalls kommun, DigIT, och Medelpads räddningstjänstförbund</span><span>Under utveckling. All data i tjänsten är påhittad</span></div></footer>
+<script>
+// Öppna det avsnitt som länken pekar på, och följ länkar inom sidan.
+function oppnaHash() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const el = id && document.getElementById(id);
+  if (el && el.tagName === "DETAILS") { el.open = true; el.scrollIntoView(); }
+}
+window.addEventListener("hashchange", oppnaHash);
+oppnaHash();
+</script><script>
+// Bockarna sparas i webbläsaren (localStorage), per steg.
+const NYCKEL = "rtj-testguide-bockar";
+let bockar = {};
+try { bockar = JSON.parse(localStorage.getItem(NYCKEL) || "{}"); } catch (e) { bockar = {}; }
+const spara = () => { try { localStorage.setItem(NYCKEL, JSON.stringify(bockar)); } catch (e) {} };
+function visaFramsteg() {
+  document.querySelectorAll("details.block").forEach((d) => {
+    const alla = d.querySelectorAll("input[data-steg]");
+    const klara = [...alla].filter((i) => i.checked).length;
+    const f = d.querySelector(".framsteg");
+    f.textContent = klara ? `· ${klara} av ${alla.length} klara` : "";
+    d.classList.toggle("klart", klara === alla.length && alla.length > 0);
+  });
+}
+document.querySelectorAll("input[data-steg]").forEach((i) => {
+  i.checked = !!bockar[i.dataset.steg];
+  i.addEventListener("change", () => { if (i.checked) bockar[i.dataset.steg] = true; else delete bockar[i.dataset.steg]; spara(); visaFramsteg(); });
+});
+document.getElementById("rensa").addEventListener("click", () => {
+  if (!confirm("Ta bort alla dina bockar i testguiden?")) return;
+  bockar = {}; spara(); document.querySelectorAll("input[data-steg]").forEach((i) => (i.checked = false)); visaFramsteg();
+});
+visaFramsteg();
+</script>
+</body>
+</html>

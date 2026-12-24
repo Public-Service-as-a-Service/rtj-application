@@ -1,0 +1,14 @@
+{
+  "name": "rtj-mockgw",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gateway med påhittade svar för prototypen. Ersätter WSO2 och externa tjänster.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js && node test-process.js && node test-epost.js && node test-operaton.js"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

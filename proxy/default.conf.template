@@ -1,0 +1,34 @@
+# En ingång för hela prototypen. Dokploy pekar domänen på den här tjänsten, port 80.
+# Allt skyddas av SITE_PASSWORD och går vidare till frontend, som själv skickar /api till BFF:n.
+#   /             startsidan
+#   /mina-sidor   Mina sidor
+#   /admin        handläggarstödet
+
+map $http_x_forwarded_proto $xfp { default $http_x_forwarded_proto; '' $scheme; }
+
+set_real_ip_from 127.0.0.0/8;
+set_real_ip_from 10.0.0.0/8;
+set_real_ip_from 172.16.0.0/12;
+set_real_ip_from 192.168.0.0/16;
+real_ip_header X-Forwarded-For;
+real_ip_recursive on;
+
+# Adressen till frontend slås upp igen var femte sekund, så att proxyn fungerar när frontend byggs om.
+resolver 127.0.0.11 valid=5s ipv6=off;
+
+server {
+  listen 80 default_server;
+  server_name _;
+  client_max_body_size 60m;
+  set $up_frontend http://rtjp-frontend:80;
+
+  include /etc/nginx/access.conf;
+  # auth.conf: lösenord eller giltig kaka, och sätter kakan (se 18-access.sh)
+  include /etc/nginx/auth.conf;
+  add_header X-Robots-Tag "noindex, nofollow" always;
+
+  location / {
+    include /etc/nginx/proxy-common.conf;
+    proxy_pass $up_frontend;
+  }
+}

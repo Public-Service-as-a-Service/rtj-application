@@ -1,0 +1,10 @@
+# Hemligheter och lokala inställningar. Mallen .env.example ska checkas in.
+.env
+.env.*
+!.env.example
+!.env.example.local
+
+# Byggen
+node_modules/
+target/
+dist/

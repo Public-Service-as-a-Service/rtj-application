@@ -1,0 +1,54 @@
+#========================================
+# General settings
+#========================================
+logging:
+  level:
+    root: INFO
+openapi:
+  name: ${spring.application.name}
+  title: ${spring.application.name}
+  version: '@project.version@'
+spring:
+  application:
+    name: api-service-operaton
+  profiles:
+    # The environments: utveckling, test and produktion. The last two share addresses and keys in application-drift.yml.
+    group:
+      test: drift
+      produktion: drift
+  flyway:
+    enabled: true
+  security:
+    oauth2:
+      client:
+        registration:
+          messaging:
+            authorization-grant-type: client_credentials
+            provider: messaging
+          rtj-management:
+            authorization-grant-type: client_credentials
+            provider: rtj-management
+operaton:
+  # Models on the classpath that are deployed when the service starts, comma-separated. A model that is unchanged since
+  # the last start gives no new version. Empty means that models are only deployed through the API.
+  deploy-at-startup:
+  # Process variables whose history is never written, comma-separated. Empty means that every variable leaves history.
+  # See SensitiveVariableHistoryLevel.
+  history:
+    suppressed-variables:
+# No admin user is configured here. The engine used to create demo/demo on every fresh database, which is a known
+# login on a Cockpit reachable from outside. An environment that wants a Cockpit admin sets
+# OPERATON_BPM_ADMIN_USER_ID and OPERATON_BPM_ADMIN_USER_PASSWORD (the engine creates the user once, on a database
+# that lacks it); a user that already exists is left as it is.
+integration:
+  messaging:
+    connect-timeout: 5
+    read-timeout: 30
+    # Only produktion sends to real recipients. Every other environment must set redirect-email-to or it will not start.
+    real-recipients: false
+  rtj-management:
+    connect-timeout: 5
+    read-timeout: 30
+scheduler:
+  logger-worker:
+    cron: "*/5 * * * * *"

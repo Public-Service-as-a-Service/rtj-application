@@ -1,0 +1,182 @@
+# Utveckling: Räddningstjänsten. En Compose-tjänst i Dokploy.
+# Test och produktion har en egen fil, docker-compose.drift.yml. Skillnaderna står i docs/MILJOER.md.
+# Tjänstens domän pekas på tjänsten "rtjp-proxy", port 80, och startsidans domän på "rtjp-info", port 80. Alla namn börjar med rtjp- så att de inte krockar med
+# andra tjänster på Dokploys gemensamma nätverk. Övriga tjänster nås bara internt.
+# Värden med ${...} skrivs i Dokploys flik Environment (se .env.example).
+
+services:
+  rtjp-proxy:
+    build: ./proxy
+    restart: unless-stopped
+    environment:
+      SITE_USER: ${SITE_USER:-prototyp}
+      SITE_PASSWORD: ${SITE_PASSWORD:?Ange SITE_PASSWORD (minst 16 tecken)}
+      ALLOWED_CIDRS: ${ALLOWED_CIDRS:-}
+    depends_on: [rtjp-frontend]
+
+  # Startsidan för verksamheten (rtjmedelpad.sundsvall.dev): information, testguide och Öppna tjänsten.
+  rtjp-info:
+    build: ./infosida
+    restart: unless-stopped
+    environment:
+      # Knapparna till tjänsten går hit
+      PUBLIC_URL: ${PUBLIC_URL:?Ange PUBLIC_URL}
+
+  rtjp-frontend:
+    build: ./web/frontend
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: http://rtjp-bff:3000
+    depends_on: [rtjp-bff]
+
+  rtjp-bff:
+    build: ./web/backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      MILJO: utveckling
+      # All e-post går hit i stället för till den riktiga mottagaren
+      EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:?Ange EPOST_OMDIRIGERAS_TILL, adressen som all e-post i utveckling ska gå till}
+      PORT: 3000
+      BASE_URL_PREFIX: /api
+      SECRET_KEY: ${SECRET_KEY:?Ange SECRET_KEY}
+      ORIGIN: ${PUBLIC_URL:?Ange PUBLIC_URL, till exempel https://rtjmedelpad-dev.sundsvall.dev}
+      CREDENTIALS: "true"
+      MUNICIPALITY_ID: "2281"
+      # Allt som annars går via WSO2 går till gatewayen mockgw
+      API_BASE_URL: http://rtjp-mockgw:8080
+      CLIENT_KEY: prototyp
+      CLIENT_SECRET: prototyp
+      CITIZEN_MOCK_BASE_URL: http://rtjp-mockgw:8080
+      EMPLOYEE_MOCK_BASE_URL: http://rtjp-mockgw:8080
+      CITIZEN_PERSON_NUMBER: ${CITIZEN_PERSON_NUMBER:-191212121212,190101012383}
+      # Inloggningen i demon kräver inget eget lösenord. Prototypen skyddas av SITE_PASSWORD i proxyn.
+      DEMO_UTAN_LOSENORD: "true"
+      CITIZEN_LOGIN_PASSWORD: ${DEMO_PASSWORD:-}
+      EMPLOYEE_LOGIN_PASSWORD: ${DEMO_PASSWORD:-}
+      EMPLOYEE_PERSON_NUMBER: ${EMPLOYEE_PERSON_NUMBER:-190202022380,190303032387,190404042384}
+      # SAML används inte i prototypen (Test SSO loggar in handläggarna). Värdena krävs bara för att tjänsten ska starta.
+      SAML_ENTRY_SSO: https://ingen-idp.invalid/sso
+      SAML_CALLBACK_URL: ${PUBLIC_URL}/api/saml/login/callback
+      SAML_SUCCESS_REDIRECT: ${PUBLIC_URL}/admin/dashboard
+      SAML_FAILURE_REDIRECT: ${PUBLIC_URL}/admin
+      SAML_ISSUER: rtj-prototyp
+      SAML_IDP_PUBLIC_CERT: "MIIDGzCCAgOgAwIBAgIUP+8ef76vmVpGi74KRRY8dRzE5sowDQYJKoZIhvcNAQELBQAwHTEbMBkGA1UEAwwScHJvdG90eXAtaW5nZW4taWRwMB4XDTI2MTExNzEyNDkzM1oXDTM2MTExNDEyNDkzM1owHTEbMBkGA1UEAwwScHJvdG90eXAtaW5nZW4taWRwMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAntEyGYQqYa6EhO+SBuCl8TZ6d/OSPYwwBjPF9vkp7IxGQLLINhmlxjnHgtQKTjQnPqz3fhhfbbCibdQJF8R5CcbUzAa03NJxvCxjWFbXG6M1PfM+xNTXN84hWLgcFsDWbZL3codWGq7G9usXid9/dxKKzpA9i4WRErf7EoMLU+7SMUz1A7PWaUmx2Pf79R6ySBCox7Ev0DFvhKAn2IwezEQ/WKxAAnwIP/gcM+OaCkS9v0YRkxKzZO/Ewnmhme+nC5+JZCy6BE8CItmfdYnZELjzbn32QSaPjcZc6ZhXy5ujfi8/2kVo2H2uR9GgeIBdaG22qJZ3QBBoL/epMvoRpwIDAQABo1MwUTAdBgNVHQ4EFgQUi2KCcJGnUS6V3c0bYoxLAs067xYwHwYDVR0jBBgwFoAUi2KCcJGnUS6V3c0bYoxLAs067xYwDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAQEADNyBER/S7b1cd/a467ngLYiKP6q9ZR6mQwN+JB9Gs1HWdtjeZiBhPgnuJ74RRA+IDKLnBQe1oPE/k9F7V7pWd7c8/wv3UX3E3406/QvlDq9g7ymsh6HE/DT6X6YUsjPTXWyQpoXTju0+ZWriCRq74L1ekGWDDAKNqewOEvwoI9kpPSZGfJlU9JRflxM4TiizeIpnDzx7QztsYwXJV0YeoT0e0mBKB6PkGgimKr78ny36zEP/tHWTVQU0RDgrAsz2dFa3QvqXn4G/P2fq9gn+D02oZgM5XjfpdAQ81y7+7KVM7XM34ttKdbqvLGZJEiJYqth+INQKlBGKLIJ24tHNbg=="
+      ADMIN_GROUP: Raddningstjansten-AVD-CHEFER,Raddningstjansten-AVD-EDITOR
+      VIEWER_GROUP: Raddningstjansten-AVD-VIEWER
+      RTJ_MANAGEMENT_BASE_URL: http://rtjp-rtj:8080
+      # Anläggningsregistret (prototyp) sparas på volymen. Tas filen bort skapas registret om med startdatan.
+      ANLAGGNING_DATA: /data/anlaggningar.json
+      RTJ_NAMESPACE: EGENSOTNING
+      RTJ_DEFAULT_ASSIGNEE: bsk-handlaggare
+      RTJ_PROCESS_DEFINITION: Hantera ansökan om egensotning
+      EGENSOTNING_VALIDITY_WARNING_DAYS: "30"
+    volumes:
+      - rtjp-bff-data:/data
+    depends_on: [rtjp-mockgw, rtjp-rtj]
+
+  rtjp-rtj:
+    build:
+      context: ./rtj-management
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: utveckling
+      EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:?Ange EPOST_OMDIRIGERAS_TILL, adressen som all e-post i utveckling ska gå till}
+      # Ändra RTJ_OMSTART i Dokploy (till exempel 1 -> 2) och deploya för att starta om ärendetjänsten.
+      # Vid start skapar migreringen de tabeller som saknas i databasen.
+      OMSTART: ${RTJ_OMSTART:-1}
+      DB_HOST: rtjp-db
+      DB_NAME: rtj
+      DB_USER: rtj
+      DB_PASSWORD: ${DB_PASSWORD:?Ange DB_PASSWORD}
+      # Valfritt: riktiga Eneo i stället för den simulerade granskningen i mockgw
+      ENEO_URL: ${ENEO_URL:-http://rtjp-mockgw:8080/eneo}
+      ENEO_API_KEY: ${ENEO_API_KEY:-prototyp}
+    depends_on:
+      # restart: true startar om ärendetjänsten när databasen byts ut, så att migreringen skapar tabellerna.
+      rtjp-db:
+        condition: service_healthy
+        restart: true
+      rtjp-mockgw:
+        condition: service_started
+
+  rtjp-db:
+    # 10.6 som ärendetjänsten är testad mot. I 11.x skrivs id-nycklar i ett annat format och händelsetabellen fallerar.
+    image: mariadb:10.6
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: rtj
+      MARIADB_USER: rtj
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Ange DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Ange DB_ROOT_PASSWORD}
+    volumes:
+      - rtj-db-106:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  rtjp-mockgw:
+    build: ./mockgw
+    restart: unless-stopped
+    environment:
+      CITIZEN_PERSON_NUMBER: ${CITIZEN_PERSON_NUMBER:-191212121212,190101012383}
+      # Valfritt: fyll i MESSAGING_URL, TOKEN_URL, CLIENT_KEY och CLIENT_SECRET för att få e-posten på riktigt.
+      # Tomt = e-posten loggas bara. Andra mottagare än EPOST_OMDIRIGERAS_TILL stoppas alltid.
+      EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:?Ange EPOST_OMDIRIGERAS_TILL, adressen som all e-post i utveckling ska gå till}
+      MESSAGING_URL: ${MESSAGING_URL:-}
+      TOKEN_URL: ${TOKEN_URL:-}
+      CLIENT_KEY: ${CLIENT_KEY:-}
+      CLIENT_SECRET: ${CLIENT_SECRET:-}
+      # Egen sotning körs i den riktiga processmotorn. Brandfarlig och explosiv vara simuleras här i mockgw.
+      # Sätt OPERATON_URL=simulerad i Dokploy för att simulera även egen sotning igen.
+      OPERATON_URL: ${OPERATON_URL:-http://rtjp-operaton:8080}
+      # Den simulerade processmotorn anropar ärendetjänsten
+      RTJ_URL: http://rtjp-rtj:8080
+      NOTIS_HANDLAGGARE: ${NOTIS_HANDLAGGARE:-rtj-admin,rtj-editor}
+      MUNICIPALITY_ID: "2281"
+      RTJ_NAMESPACE: EGENSOTNING
+
+  # Processmotorn. Vid start läggs processmodellen för egen sotning in om den har ändrats.
+  # Motorns REST-gränssnitt saknar inloggning. Tjänsten ska därför aldrig få en egen domän.
+  rtjp-operaton:
+    build:
+      context: ./operaton
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: utveckling
+      JAVA_TOOL_OPTIONS: -Xmx768m -XX:+ExitOnOutOfMemoryError
+      EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:?Ange EPOST_OMDIRIGERAS_TILL, adressen som all e-post i utveckling ska gå till}
+      NOTIS_HANDLAGGARE: ${NOTIS_HANDLAGGARE:-rtj-admin,rtj-editor}
+      DB_HOST: rtjp-operaton-db
+      DB_PASSWORD: ${DB_PASSWORD:?Ange DB_PASSWORD}
+    depends_on:
+      rtjp-operaton-db:
+        condition: service_healthy
+        restart: true
+
+  rtjp-operaton-db:
+    image: mariadb:10.6
+    restart: unless-stopped
+    # Motorn startar inte med databasens vanliga isoleringsnivå
+    command: --transaction-isolation=READ-COMMITTED
+    environment:
+      MARIADB_DATABASE: operaton
+      MARIADB_USER: operaton
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Ange DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Ange DB_ROOT_PASSWORD}
+    volumes:
+      - rtjp-operaton-db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  rtj-db-106:
+  rtjp-operaton-db:
+  rtjp-bff-data:

@@ -1,0 +1,8 @@
+#========================================
+# Produktion (SPRING_PROFILES_ACTIVE=produktion). Enda miljön som skickar till riktiga mottagare.
+#========================================
+integration:
+  messaging:
+    real-recipients: true
+    # Ska vara tom. Är den satt stoppar tjänsten vid start, så att medborgarnas e-post inte hamnar fel i det tysta.
+    redirect-email-to: ${EPOST_OMDIRIGERAS_TILL:}

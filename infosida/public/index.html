@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Start – Räddningstjänsten Medelpad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;1,400;1,500&family=Inter+Tight:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚒</text></svg>">
+</head>
+<body>
+<a class="hoppa" href="#innehall">Hoppa till innehållet</a>
+<aside class="utveckling" aria-label="Under utveckling"><p><strong>Under utveckling.</strong> Lösningen är inte bara en prototyp, utan byggs vidare på. Den förändras kontinuerligt och kan ibland vara trasig.</p></aside>
+<header class="topp">
+  <div class="topp-inre">
+    <a class="logo" href="index.html">Räddningstjänsten <span>Medelpad</span></a>
+    <nav class="nav" aria-label="Huvudmeny"><a href="index.html" aria-current="page">Start</a><a href="behov.html">Behov och lösning</a><a href="testguide.html">Testguide</a><a href="sprint/index.html">Sprinten juni 2026</a></nav>
+    <a class="knapp" href="__PUBLIC_URL__" target="_blank" rel="noopener">Öppna tjänsten<span class="dold"> (öppnas i ny flik)</span></a>
+  </div>
+</header>
+
+
+<div class="hjalte">
+  <p class="ovan">Medelpads räddningstjänstförbund · Sundsvalls kommun</p>
+  <h1>En samlad lösning för <em>räddningstjänsten</em></h1>
+  <p class="ingress">Från ansökan och tillstånd till tillsyn, fakturering och uppföljning. Lösningen är under utveckling. Här ser ni hur era behov kan lösas och testar det som är byggt hittills.</p>
+  <ul class="meta">
+    <li><span class="etikett">Projekt</span>Räddningstjänsten Medelpad</li>
+    <li><span class="etikett">Läge</span>Under utveckling</li>
+    <li><span class="etikett">Omfattning</span>112 behov och krav</li>
+  </ul>
+  <div class="knappar"><a class="knapp" href="__PUBLIC_URL__" target="_blank" rel="noopener">Öppna tjänsten<span class="dold"> (öppnas i ny flik)</span></a><a class="knapp sekundar" href="testguide.html">Öppna testguiden</a></div>
+</div>
+<main id="innehall">
+
+<section aria-labelledby="losningen">
+  <h2 id="losningen" class="sektion-rubrik">Lösningen i <em>korthet</em></h2>
+  <p class="sektion-ingress">En tjänst för räddningstjänstens ansökningar, tillstånd, tillsyn och uppföljning. Den är byggd så att fler räddningstjänster kan använda den.</p>
+  <div class="rutnat">
+    <div class="kort"><h3>Mina sidor</h3><p>Den som söker loggar in med BankID, ansöker, följer sina ärenden, kompletterar, får beslut och kan överklaga.</p></div>
+    <div class="kort"><h3>Handläggarstödet</h3><p>Alla ärenden i en arbetskö med föreslagna nästa steg, notiser, meddelanden, fakturering och statistik.</p></div>
+    <div class="kort"><h3>Anläggningen i centrum</h3><p>Som verksamhetskortet i Daedalos. Tillsyn, remisser och ändringar startas därifrån.</p></div>
+  </div>
+</section>
+
+<section id="testa" aria-labelledby="testa-rubrik">
+  <h2 id="testa-rubrik" class="sektion-rubrik">Så <em>testar</em> ni</h2>
+  <p class="sektion-ingress">Testet följer processen i 13 block. Ärendena från ett block används i nästa, så gör blocken i ordning. Allt tar 4–5 timmar och kan delas upp på flera dagar.</p>
+  <ol class="steg">
+    <li><strong>Öppna testguiden</strong> och läs förberedelserna. <a href="testguide.html">Testguiden</a></li>
+    <li><strong>Öppna tjänsten</strong> och ange lösenordet ni har fått. <a href="__PUBLIC_URL__" target="_blank" rel="noopener">Öppna tjänsten<span class="dold"> (öppnas i ny flik)</span></a></li>
+    <li><strong>Välj vem du är</strong> på tjänstens startsida: Karin eller Anna på Mina sidor, eller Hampus, Tilda eller Vera i handläggarstödet.</li>
+    <li><strong>Följ blocken</strong> i testguiden och bocka av stegen. Bockarna sparas i din webbläsare.</li>
+  </ol>
+  <p class="notis" style="margin-top:1rem">Ärendena ligger kvar mellan testtillfällena. Börjar ni om från början finns knappen Nollställ demodata på tjänstens startsida.</p>
+</section>
+
+<section id="dokumentation" aria-labelledby="dok-rubrik">
+  <h2 id="dok-rubrik" class="sektion-rubrik"><em>Dokumentation</em></h2>
+  <p class="sektion-ingress">Era behov och hur lösningen fungerar, testguiden och en teknisk beskrivning för IT.</p>
+  <div class="rutnat">
+    <a class="kort" href="behov.html"><h3>Behov och lösning</h3><p>Era behov per område, hur lösningen fungerar, var det testas och frågorna att ta ställning till.</p><span class="till">Öppna →</span></a>
+    <a class="kort" href="testguide.html"><h3>Testguide</h3><p>13 block i processens ordning, med personerna och ärendena som återanvänds.</p><span class="till">Öppna →</span></a>
+    <a class="kort" href="https://claude.ai/artifact/6ZxXrp9uKKv6rdjhiTziX1#768a5e28-3039"><h3>För IT</h3><p>Arkitektur, återanvända och nya tjänster, arbetspaket och kravspårning.</p><span class="till">Öppna →</span></a>
+  </div>
+  <h3 style="margin-top:2rem">Områdena</h3>
+  <div class="rutnat"><a class="kort" href="behov.html#egen-sotning"><h3>Egen sotning</h3><p>Ansökan, automatiskt beslut och återkallelse</p></a><a class="kort" href="behov.html#tillstand"><h3>Tillstånd</h3><p>Brandfarlig och explosiv vara, från ansökan till registrering</p></a><a class="kort" href="behov.html#anlaggningar"><h3>Anläggningar</h3><p>Registret och verksamhetskortet</p></a><a class="kort" href="behov.html#tillsyn"><h3>Tillsyn</h3><p>Protokoll, brister, beslut och uppföljning</p></a><a class="kort" href="behov.html#remisser"><h3>Remisser, tips och dokumentation</h3><p>Yttranden, tips och räddningsinsatser</p></a><a class="kort" href="behov.html#andringar"><h3>Ändringar och överklagan</h3><p>Ändringsärenden, anmälningar och överklagan</p></a><a class="kort" href="behov.html#alla-arenden"><h3>I alla ärenden</h3><p>Arbetskö, meddelanden, sekretess och behörighet</p></a><a class="kort" href="behov.html#fakturering"><h3>Fakturering och statistik</h3><p>Fakturaunderlag, statistik och uppföljning</p></a></div>
+</section>
+
+<section aria-labelledby="sprint-rubrik">
+  <h2 id="sprint-rubrik" class="sektion-rubrik">Bakgrund: sprinten om <em>egensotning</em></h2>
+  <p class="sektion-ingress">Lösningen bygger vidare på prototyp-sprinten med räddningstjänsten den 2–3 juni 2026. Där finns processen, loggarna, restlistan, retrospektiven och deltagarna.</p>
+  <a class="knapp sekundar" href="sprint/index.html">Läs om sprinten</a>
+</section>
+
+</main>
+<footer><div class="inre"><span>Sundsvalls kommun, DigIT, och Medelpads räddningstjänstförbund</span><span>Under utveckling. All data i tjänsten är påhittad</span></div></footer>
+
+</body>
+</html>

@@ -1,0 +1,7 @@
+#========================================
+# Test (SPRING_PROFILES_ACTIVE=test). Riktiga tjänster, men all e-post går till testbrevlådan.
+#========================================
+integration:
+  messaging:
+    real-recipients: false
+    redirect-email-to: ${EPOST_OMDIRIGERAS_TILL:}

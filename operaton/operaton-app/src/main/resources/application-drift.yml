@@ -1,0 +1,29 @@
+#========================================
+# Shared by test and produktion, which load this profile. Never used on its own.
+# Every address and key comes from the environment (see docs/MILJOER.md), and all of them must be set.
+#========================================
+integration:
+  messaging:
+    url: ${MESSAGING_URL}
+  rtj-management:
+    url: ${RTJ_MANAGEMENT_URL}
+spring:
+  datasource:
+    url: jdbc:mariadb://${DB_HOST}:3306/${DB_NAME:operaton}
+    username: ${DB_USER:operaton}
+    password: ${DB_PASSWORD}
+  security:
+    oauth2:
+      client:
+        provider:
+          messaging:
+            token-uri: ${TOKEN_URL}
+          rtj-management:
+            token-uri: ${TOKEN_URL}
+        registration:
+          messaging:
+            client-id: ${CLIENT_KEY}
+            client-secret: ${CLIENT_SECRET}
+          rtj-management:
+            client-id: ${CLIENT_KEY}
+            client-secret: ${CLIENT_SECRET}

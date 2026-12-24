@@ -1,0 +1,85 @@
+'use strict';
+/* Egen sotning går till den riktiga motorn, resten simuleras: node test-operaton.js */
+const assert = require('assert');
+const http = require('http');
+
+const lyssna = s => new Promise(r => s.listen(0, '127.0.0.1', () => r(`http://127.0.0.1:${s.address().port}`)));
+const lasKropp = req => new Promise(r => { let b = ''; req.on('data', d => { b += d; }); req.on('end', () => r(b ? JSON.parse(b) : undefined)); });
+const svara = (res, status, kropp) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(kropp === undefined ? undefined : JSON.stringify(kropp)); };
+const vila = ms => new Promise(r => setTimeout(r, ms));
+const EGENSOTNING = 'Hantera ansökan om egensotning';
+
+(async () => {
+  // Motorn: 'pagar' väntar på ett meddelande, 'upptagen' börjar vänta först vid tredje försöket, 'fast' gör det aldrig.
+  const motor = []; const forsok = {};
+  const operaton = http.createServer(async (req, res) => {
+    const kropp = await lasKropp(req); const id = kropp?.businessKey;
+    motor.push(`${req.method} ${decodeURIComponent(req.url)}${id ? ` ${id}` : ''}`);
+    if (req.url.includes('/process-definitions')) return svara(res, 200, { processDefinitions: [{ id: 'egensotning-process:1:x', key: 'egensotning-process', name: EGENSOTNING }] });
+    if (req.method === 'GET') return svara(res, 200, { processInstances: ['pagar', 'upptagen', 'fast'].map(businessKey => ({ businessKey })) });
+    if (req.url.endsWith('/process-instances')) return svara(res, 200, { id: 'instans-i-motorn', businessKey: id });
+    forsok[id] = (forsok[id] || 0) + 1;
+    if (id === 'pagar' || (id === 'upptagen' && forsok[id] === 3)) return svara(res, 204);
+    return svara(res, 404, { title: 'Not Found', status: 404 });
+  });
+  const arendetjanst = [];
+  const rtj = http.createServer(async (req, res) => {
+    const kropp = await lasKropp(req); const id = req.url.split('/')[4];
+    if (req.method === 'GET') return id === 'borta' ? svara(res, 404, {}) : svara(res, 200, { id, status: id === 'avgjort' ? 'DECIDED' : 'UNDER_MANUAL_REVIEW' });
+    arendetjanst.push(`${req.method} ${req.url.split('/').slice(4).join('/')} ${kropp?.value || kropp?.status || ''}`.trim());
+    if (req.url.endsWith('/verify')) return svara(res, 200, { outcome: 'COMPLETE' });
+    svara(res, 204);
+  });
+  Object.assign(process.env, { RTJ_URL: await lyssna(rtj), PROCESS_DELAY_MS: '10', OPERATON_VANTA_MS: '10', OPERATON_FORSOK: '4' });
+  const { server } = require('./server');
+  const gw = await lyssna(server);
+  const anropa = async (metod, vag, kropp) => {
+    const r = await fetch(`${gw}/operaton/2281${vag}`, { method: metod, headers: { 'Content-Type': 'application/json' }, body: kropp && JSON.stringify(kropp) });
+    const text = await r.text();
+    return { status: r.status, kropp: text ? JSON.parse(text) : undefined };
+  };
+  const starta = async (namn, businessKey) => {
+    const { kropp } = await anropa('GET', `/process-definitions?name=${encodeURIComponent(namn)}`);
+    return anropa('POST', '/process-instances', { processDefinitionKey: kropp.processDefinitions[0].key, businessKey, variables: { errandId: businessKey } });
+  };
+  const besluta = async businessKey => (await anropa('POST', '/message', { messageName: 'manual-review-completed', businessKey, processVariables: { manuelltGodkand: true } })).status;
+
+  process.env.OPERATON_URL = `${await lyssna(operaton)}/`;
+
+  assert.strictEqual((await starta(EGENSOTNING, 'ny')).kropp.id, 'instans-i-motorn');
+  assert.deepStrictEqual(motor.splice(0), [`GET /2281/process-definitions?name=${EGENSOTNING}`, 'POST /2281/process-instances ny'], 'egen sotning startas i motorn');
+
+  await starta('Hantera ansökan om tillstånd för brandfarlig vara', 'brand');
+  await starta('Hantera ansökan om tillstånd för explosiv vara', 'sprang');
+  assert.strictEqual((await anropa('POST', '/message', { messageName: 'komplettering-received', businessKey: 'brand' })).status, 204);
+  await vila(100);
+  assert.deepStrictEqual(motor.splice(0), [], 'tillstånden når aldrig motorn');
+  assert.deepStrictEqual(arendetjanst.splice(0).sort(), ['POST brand/brandfarlig-vara-details/verify', 'POST brand/brandfarlig-vara-details/verify', 'POST sprang/explosiv-vara-details/verify'], 'tillstånden simuleras, egen sotning gör det inte');
+
+  assert.strictEqual(await besluta('pagar'), 204);
+  assert.deepStrictEqual(motor.splice(0), ['POST /2281/message pagar']);
+  assert.strictEqual(await besluta('upptagen'), 204, 'nya försök tills processen väntar på meddelandet');
+  assert.strictEqual(await besluta('fast'), 404, 'en process som aldrig väntar på meddelandet ger fel');
+  assert.strictEqual(forsok.fast, 4);
+  assert.strictEqual(await besluta('avgjort'), 404, 'ett avgjort ärende får inte ett beslut till');
+  assert.strictEqual(await besluta('borta'), 404);
+  await vila(100);
+  assert.deepStrictEqual(arendetjanst.splice(0), [], 'simuleringen rör inte ärenden som motorn har');
+
+  assert.strictEqual(await besluta('gammalt'), 204);
+  await vila(100);
+  assert.deepStrictEqual(arendetjanst.splice(0).slice(-2), ['POST gammalt/decisions APPROVED', 'PATCH gammalt DECIDED'], 'ärenden från före inkopplingen slutförs av simuleringen');
+
+  process.env.OPERATON_URL = 'http://127.0.0.1:1';
+  assert.strictEqual((await anropa('GET', `/process-definitions?name=${encodeURIComponent(EGENSOTNING)}`)).status, 503, 'står motorn still blir det fel, inte en tyst simulering');
+  assert.strictEqual(await besluta('pagar'), 503);
+
+  for (const avstangd of ['', 'simulerad']) {
+    process.env.OPERATON_URL = avstangd;
+    assert.strictEqual((await starta(EGENSOTNING, `utan-motor-${avstangd}`)).status, 200, 'utan motor simuleras allt');
+  }
+
+  console.log('mockgw mot riktiga Operaton: OK');
+  await vila(100);
+  for (const s of [server, operaton, rtj]) { s.close(); s.closeAllConnections(); }
+})().catch(e => { console.error(e); process.exit(1); });

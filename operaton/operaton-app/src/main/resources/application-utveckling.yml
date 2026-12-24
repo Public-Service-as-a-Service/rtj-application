@@ -1,0 +1,49 @@
+#========================================
+# Development (SPRING_PROFILES_ACTIVE=utveckling). Messages go to the mock gateway and only ever to the developer,
+# also the ones whose recipient is written in a process model.
+#========================================
+integration:
+  messaging:
+    url: ${MESSAGING_URL:http://rtjp-mockgw:8080/messaging}
+    redirect-email-to: ${EPOST_OMDIRIGERAS_TILL:}
+    redirect-sms-to: ${SMS_OMDIRIGERAS_TILL:}
+  rtj-management:
+    url: ${RTJ_MANAGEMENT_URL:http://rtjp-rtj:8080}
+    case-workers: ${NOTIS_HANDLAGGARE:rtj-admin,rtj-editor}
+operaton:
+  # Only egensotning. The other models wait for messages that nobody sends yet.
+  deploy-at-startup: bpmn/egensotning.bpmn
+# Every second instead of every fifth, so that whoever tries the prototype does not wait for each step.
+scheduler:
+  rtj-verify-egensotning:
+    cron: "* * * * * *"
+  rtj-validate-egensotning-documents:
+    cron: "* * * * * *"
+  rtj-notify-case-workers:
+    cron: "* * * * * *"
+  rtj-update-errand:
+    cron: "* * * * * *"
+  rtj-add-errand-decision:
+    cron: "* * * * * *"
+  send-email:
+    cron: "* * * * * *"
+spring:
+  datasource:
+    url: jdbc:mariadb://${DB_HOST:localhost}:3306/${DB_NAME:operaton}
+    username: ${DB_USER:operaton}
+    password: ${DB_PASSWORD}
+  security:
+    oauth2:
+      client:
+        provider:
+          messaging:
+            token-uri: ${TOKEN_URL:http://rtjp-mockgw:8080/token}
+          rtj-management:
+            token-uri: ${TOKEN_URL:http://rtjp-mockgw:8080/token}
+        registration:
+          messaging:
+            client-id: ${CLIENT_KEY:prototyp}
+            client-secret: ${CLIENT_SECRET:prototyp}
+          rtj-management:
+            client-id: ${CLIENT_KEY:prototyp}
+            client-secret: ${CLIENT_SECRET:prototyp}

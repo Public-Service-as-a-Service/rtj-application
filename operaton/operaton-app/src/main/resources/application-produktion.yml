@@ -1,0 +1,9 @@
+#========================================
+# Production (SPRING_PROFILES_ACTIVE=produktion). The only environment that sends to real recipients.
+#========================================
+integration:
+  messaging:
+    real-recipients: true
+    # Must be empty. If set, the engine refuses to start rather than quietly sending citizens' email elsewhere.
+    redirect-email-to: ${EPOST_OMDIRIGERAS_TILL:}
+    redirect-sms-to: ${SMS_OMDIRIGERAS_TILL:}

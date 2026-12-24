@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sprinten: Demo – Handläggning – Räddningstjänsten Medelpad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;1,400;1,500&family=Inter+Tight:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../stil.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚒</text></svg>">
+</head>
+<body>
+<a class="hoppa" href="#innehall">Hoppa till innehållet</a>
+<aside class="utveckling" aria-label="Under utveckling"><p><strong>Under utveckling.</strong> Lösningen är inte bara en prototyp, utan byggs vidare på. Den förändras kontinuerligt och kan ibland vara trasig.</p></aside>
+<header class="topp">
+  <div class="topp-inre">
+    <a class="logo" href="../index.html">Räddningstjänsten <span>Medelpad</span></a>
+    <nav class="nav" aria-label="Huvudmeny"><a href="../index.html">Start</a><a href="../behov.html">Behov och lösning</a><a href="../testguide.html">Testguide</a><a href="../sprint/index.html" aria-current="page">Sprinten juni 2026</a></nav>
+    <a class="knapp" href="__PUBLIC_URL__" target="_blank" rel="noopener">Öppna tjänsten<span class="dold"> (öppnas i ny flik)</span></a>
+  </div>
+</header>
+<nav class="undernav" aria-label="Sprintens sidor"><div class="undernav-inre"><a href="index.html">Processen</a><a href="dagsschema.html">Dagsschema</a><a href="forberedelser.html">Förberedelser</a><a href="faser.html">Faser</a><a href="leverabler.html">Leverabler</a><a href="sprintlogg.html">Sprintlogg</a><a href="teknisk-logg.html">Teknisk logg</a><a href="restlista.html">Restlista</a><a href="retrospektiv.html">Retrospektiv</a><a href="principer.html">Principer</a><a href="deltagare.html">Deltagare</a><a href="demo.html" class="demo" aria-current="page">Demo</a></div></nav>
+<main id="innehall">
+<div class="sprint"><p class="notis">Så såg demon ut efter sprinten i juni 2026. Den har ersatts av tjänsten som nu utvecklas, och inloggningen och gränssnittet ser annorlunda ut i dag. Testa enligt <a href="../testguide.html">testguiden</a>.</p><p>Demo · Handläggare</p>
+<h1>Handläggargränssnittet</h1>
+<p>Logga in i admin, hitta inkomna ärenden, tilldela dig själv och fatta beslut.
+Handläggare</p>
+<h2>Handläggargränssnittet — <em>granska och besluta</em></h2>
+<p>Som handläggare loggar du in i admin-gränssnittet och går igenom inkomna ärenden, tilldelar dig själv och fattar beslut. Guiden förutsätter att du först gjort en ansökan som medborgare — annars finns inget ärende att handlägga. Den fungerar oavsett vilken testanvändare du valt i Del 1.</p>
+<div class="nedladdning"><div><strong>Guide — Handläggning (PDF)</strong><small>Samma steg som nedan, i nedladdningsbart format för utskrift eller offline-bruk.</small></div><a class="knapp" href="../bilagor/Demoguide_Handlaggning.pdf" download>Ladda ner</a></div>
+
+<div class="steg-nr">6</div>
+<h3>Logga in i <em>handläggargränssnittet</em></h3>
+<p>Öppna en ny webbläsarflik och gå till handläggargränssnittets URL:</p>
+<p>Handläggar-URL</p>
+<p>&lt;<strong>PUBLIC_URL</strong>&gt;</p>
+<p>Klicka på <strong>"Logga in med Test SSO"</strong>. En dialog öppnas där du kan välja en testanvändare. Välj <strong>Tilda Chef (admin)</strong> för denna demo — den har full behörighet att hantera och besluta i ärenden.</p>
+<p>Användare Tilda Chef (admin)</p>
+<p>Lösenord password</p>
+<p>Övriga testanvändare finns för att demonstrera olika behörighetsnivåer: <strong>Hampus Handläggare (editor)</strong> har också full behörighet, medan <strong>Vera Läsare (viewer)</strong> bara kan se ärenden utan att fatta beslut. För denna guide håller vi oss till Tilda.</p>
+<div class="steg-nr">7</div>
+<h3>Översikt över <em>verksamheten</em></h3>
+<p>Första vyn är en statistiksida med en överblick över egensotningsärendena.</p>
+<div class="tabellram"><table>
+<thead>
+<tr>
+<th>Nyckeltal</th>
+<th>Beskrivning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Totalt</td>
+<td>Hur många ärenden som inkommit totalt.</td>
+</tr>
+<tr>
+<td>I kö (otilldelade)</td>
+<td>Ärenden som ännu inte tilldelats någon handläggare.</td>
+</tr>
+<tr>
+<td>Beslutade</td>
+<td>Ärenden där beslut är fattat — godkänt eller avslag.</td>
+</tr>
+<tr>
+<td>Snitt handläggningstid</td>
+<td>Genomsnittlig tid från inkommen ansökan till fattat beslut.</td>
+</tr>
+</tbody>
+</table></div>
+<p>På sidan finns också två diagram: <strong>Ärenden per status</strong> och <strong>Ärenden per handläggare</strong>. Du kan filtrera statistiken på <em>Allt</em>, <em>30 dagar</em> eller <em>12 mån</em> i övre högra hörnet.</p>
+<p>Gör så här</p>
+<p>Klicka på den röda knappen <strong>"Visa inkomna ärenden"</strong> för att gå vidare till ärendelistan.</p>
+<div class="steg-nr">8</div>
+<h3>Hitta din <em>ansökan</em> i listan</h3>
+<p>Du kommer till en lista över <strong>Inkomna ärenden</strong>. Här ser du alla ärenden med ärendenummer, titel, status, sökandes e-post och inkommet datum. Längst upp finns en <strong>filterfunktion</strong> där du kan söka eller filtrera på datumintervall.</p>
+<p>Gör så här</p>
+<p>Leta upp den ansökan du själv just skickat in — den ska ha status <strong>"Ny"</strong> och din egen e-postadress som sökande. Klicka på ärenderaden för att öppna ärendet.</p>
+<div class="steg-nr">9</div>
+<h3>Granska och <em>tilldela</em> ärendet till dig själv</h3>
+<p>Nu ser du hela ärendet med all information samlad:</p>
+<ul>
+<li><strong>Översikt</strong> — sökandens namn, e-post, fastighetsbeteckning och adress.</li>
+<li><strong>Sotningsobjekt</strong> — typ, fabrikat, bränsleslag, sotningsintervall.</li>
+<li><strong>Händelselogg</strong> — statusändringar (t.ex. Inskickad → Behandlas).</li>
+<li><strong>Intressenter</strong> — sökanden med kontaktuppgifter.</li>
+<li><strong>Bilagor</strong> — utbildningsintyg och brandskyddskontroll, möjliga att ladda ner och granska.</li>
+</ul>
+<p>Ärendet har just nu status <strong>"Ny"</strong> och ligger under <strong>"Behandlas"</strong> i handläggningsprocessen i höger sidopanel.</p>
+<p>Gör så här</p>
+<p>Klicka på knappen <strong>"Tilldela mig själv"</strong> i sidopanelen till höger. Statusen ändras till <strong>"Pågående"</strong> och du blir registrerad som ansvarig handläggare.</p>
+<div class="steg-nr">10</div>
+<h3>Fatta beslut — <em>godkänn ansökan</em></h3>
+<p>När du tagit över ärendet visas två knappar längst ned: <strong>Godkänn</strong> (grön) och <strong>Avslå</strong> (röd). En info-ruta bekräftar att du tilldelats som handläggare.</p>
+<p>Klicka på <strong>"Godkänn"</strong>. En förhandsgranskning av beslutet öppnas — det är beslutsdokumentet som kommer att skickas till sökanden.</p>
+<h4>Beslutsdokumentet innehåller</h4>
+<div class="tabellram"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Beslutsdatum</td>
+<td>Dagens datum.</td>
+</tr>
+<tr>
+<td>Ärendenummer + beslutsid</td>
+<td>Unika referenser för spårbarhet.</td>
+</tr>
+<tr>
+<td>Sökande + fastighet</td>
+<td>Sökandens namn, fastighetsbeteckning och adress.</td>
+</tr>
+<tr>
+<td>Beslutet</td>
+<td>"Ansökan om egensotning beviljas."</td>
+</tr>
+<tr>
+<td>Sotningsobjekt som omfattas</td>
+<td>Tabell över de objekt beslutet gäller.</td>
+</tr>
+<tr>
+<td>Motivering</td>
+<td>Räddningstjänstens bedömning av att sökanden har tillräcklig kunskap.</td>
+</tr>
+<tr>
+<td>Villkor</td>
+<td>När medgivandet gäller, dokumentationskrav och ägarbytes-klausul.</td>
+</tr>
+<tr>
+<td>Lagstöd</td>
+<td>3 kap. 4 § andra stycket lagen (2003:778) om skydd mot olyckor (LSO).</td>
+</tr>
+<tr>
+<td>Hur du överklagar</td>
+<td>Information om överklagandeprocessen till Länsstyrelsen.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Gör så här</p>
+<p>Granska beslutet. Om du vill ändra något, klicka på <strong>"Redigera"</strong>. När du är nöjd, klicka på den gröna knappen <strong>"Godkänn"</strong> nederst till höger för att fatta beslutet.</p>
+<div class="steg-nr">11</div>
+<h3>Ärendet är <em>beslutat</em></h3>
+<p>När du klickat Godkänn:</p>
+<ul>
+<li>Ärendets status ändras till <strong>"Beslutad"</strong>.</li>
+<li>Handläggningsprocessen visar nu fyra avklarade steg: Inskickad, Behandlas, Pågående, Beslutad.</li>
+<li>Beslutet kan laddas ner som PDF och visas inbäddat i ärendevyn.</li>
+<li>Ett meddelande <strong>skickas automatiskt till sökandens e-post</strong> med information om att beslutet finns att se på Mina sidor.</li>
+</ul>
+<p>Beslutet har också tilldelats ett <strong>giltighetsdatum</strong> (t.ex. 2026-06-10 till 2032-09-01). Tidsbegränsningen är byggd som en timer i processmotorn — när giltigheten närmar sig sitt slut kan systemet automatiskt skicka en påminnelse om förlängning.</p>
+<div class="steg-nr">12</div>
+<h3>Återgå till <em>Mina sidor</em> för att se beslutet · valfritt</h3>
+<p>Vill du se hur beslutet ser ut från medborgarens perspektiv? Då gör du så här:</p>
+<ul>
+<li><strong>A.</strong> Logga ut från handläggargränssnittet — klicka på person-ikonen uppe till höger och välj <strong>"Logga ut"</strong>.</li>
+<li><strong>B.</strong> Stäng webbläsarfönstret helt innan du loggar in som medborgare igen.</li>
+<li><strong>C.</strong> Gå tillbaka till <a href="__PUBLIC_URL__" target="_blank" rel="noopener"><strong>PUBLIC_URL</strong><span class="dold"> (öppnas i ny flik)</span></a> och logga in som <strong>Karin Boström</strong> (eller den testanvändare du använde).</li>
+<li><strong>D.</strong> Öppna <strong>"Mina beslut"</strong> i sidomenyn. Där ser du en lista över fattade beslut med ärendenummer, titel, status, datum och giltighet. Klicka på <strong>"Visa"</strong> eller <strong>"Ladda ner"</strong> för att se beslutsdokumentet.</li>
+</ul>
+<p>Klart!</p>
+<p>Du har nu sett hela kedjan: medborgarens ansökan → handläggarens granskning → beslut → medborgarens bekräftelse. Detta är processen vi vill automatisera och förenkla — och som du sett finns redan grundflödet på plats.</p>
+<p><a href="demo-anna.html">← Föregående Anna Sundberg · manuell hantering</a>  <a href="demo.html">Avsluta → Tillbaka till demo-översikten</a></p></div>
+</main>
+<footer><div class="inre"><span>Sundsvalls kommun, DigIT, och Medelpads räddningstjänstförbund</span><span>Under utveckling. All data i tjänsten är påhittad</span></div></footer>
+
+</body>
+</html>

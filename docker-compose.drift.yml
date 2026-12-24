@@ -1,0 +1,125 @@
+# Test och produktion. En Compose-tjänst per miljö i Dokploy, med MILJO=test eller MILJO=produktion.
+# Här finns inget påhittat: ingen mockgw och ingen inloggning utan lösenord. Domänen pekas på "frontend", port 80.
+# Alla värden skrivs i Dokploys flik Environment (se docs/MILJOER.md). Saknas ett värde startar inte tjänsten.
+#
+# Adresserna mellan tjänsterna innehåller miljöns namn, så att test och produktion kan ligga på samma server.
+
+services:
+  frontend:
+    build: ./web/frontend
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: http://rtj-${MILJO:?Ange MILJO, test eller produktion}-bff:3000
+    depends_on: [bff]
+
+  bff:
+    build: ./web/backend
+    restart: unless-stopped
+    networks:
+      default:
+        aliases: ["rtj-${MILJO}-bff"]
+    environment:
+      NODE_ENV: production
+      MILJO: ${MILJO}
+      # Krävs i test, ska vara tom i produktion
+      EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:-}
+      PORT: 3000
+      BASE_URL_PREFIX: /api
+      ORIGIN: ${PUBLIC_URL:?Ange PUBLIC_URL}
+      CREDENTIALS: "true"
+      MUNICIPALITY_ID: "2281"
+      RTJ_MANAGEMENT_BASE_URL: http://rtj-${MILJO}-rtj:8080
+      RTJ_NAMESPACE: EGENSOTNING
+      RTJ_DEFAULT_ASSIGNEE: ${RTJ_DEFAULT_ASSIGNEE:-bsk-handlaggare}
+      RTJ_PROCESS_DEFINITION: Hantera ansökan om egensotning
+      ANLAGGNING_DATA: /data/anlaggningar.json
+      SECRET_KEY: ${SECRET_KEY:?Ange SECRET_KEY}
+      API_BASE_URL: ${API_BASE_URL:?Ange API_BASE_URL}
+      CLIENT_KEY: ${CLIENT_KEY:?Ange CLIENT_KEY}
+      CLIENT_SECRET: ${CLIENT_SECRET:?Ange CLIENT_SECRET}
+      # Handläggarnas inloggning
+      SAML_ENTRY_SSO: ${SAML_ENTRY_SSO:?Ange SAML_ENTRY_SSO}
+      SAML_ISSUER: ${SAML_ISSUER:?Ange SAML_ISSUER}
+      SAML_IDP_PUBLIC_CERT: ${SAML_IDP_PUBLIC_CERT:?Ange SAML_IDP_PUBLIC_CERT}
+      ADMIN_GROUP: ${ADMIN_GROUP:?Ange ADMIN_GROUP}
+      SAML_CALLBACK_URL: ${PUBLIC_URL}/api/saml/login/callback
+      SAML_SUCCESS_REDIRECT: ${PUBLIC_URL}/admin/dashboard
+      SAML_FAILURE_REDIRECT: ${PUBLIC_URL}/admin
+      SAML_PRIVATE_KEY: ${SAML_PRIVATE_KEY:-}
+      SAML_PUBLIC_KEY: ${SAML_PUBLIC_KEY:-}
+      VIEWER_GROUP: ${VIEWER_GROUP:-}
+      # Medborgarnas inloggning med BankID via OneGate. Krävs i produktion.
+      CITIZEN_AUTH_MODE: ${CITIZEN_AUTH_MODE:-mock}
+      SAML_CITIZEN_ENTRY_SSO: ${SAML_CITIZEN_ENTRY_SSO:-}
+      SAML_CITIZEN_CALLBACK_URL: ${PUBLIC_URL}/api/saml/citizen/login/callback
+      SAML_CITIZEN_ISSUER: ${SAML_CITIZEN_ISSUER:-}
+      SAML_CITIZEN_IDP_PUBLIC_CERT: ${SAML_CITIZEN_IDP_PUBLIC_CERT:-}
+      SAML_CITIZEN_PRIVATE_KEY: ${SAML_CITIZEN_PRIVATE_KEY:-}
+      SAML_CITIZEN_PUBLIC_CERT: ${SAML_CITIZEN_PUBLIC_CERT:-}
+      # Testpersoner. Används bara i test, och bara om lösenorden är satta.
+      CITIZEN_PERSON_ID: ${CITIZEN_PERSON_ID:-}
+      CITIZEN_PERSON_NUMBER: ${CITIZEN_PERSON_NUMBER:-}
+      CITIZEN_LOGIN_PASSWORD: ${CITIZEN_LOGIN_PASSWORD:-}
+      EMPLOYEE_LOGIN_PASSWORD: ${EMPLOYEE_LOGIN_PASSWORD:-}
+    volumes:
+      - bff-data:/data
+    depends_on: [rtj]
+
+  rtj:
+    build:
+      context: ./rtj-management
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    networks:
+      default:
+        aliases: ["rtj-${MILJO}-rtj"]
+    environment:
+      SPRING_PROFILES_ACTIVE: ${MILJO}
+      EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:-}
+      DB_HOST: rtj-${MILJO}-db
+      DB_PASSWORD: ${DB_PASSWORD:?Ange DB_PASSWORD}
+      TOKEN_URL: ${TOKEN_URL:?Ange TOKEN_URL}
+      CLIENT_KEY: ${CLIENT_KEY:?Ange CLIENT_KEY}
+      CLIENT_SECRET: ${CLIENT_SECRET:?Ange CLIENT_SECRET}
+      OPERATON_URL: ${OPERATON_URL:?Ange OPERATON_URL}
+      CITIZEN_URL: ${CITIZEN_URL:?Ange CITIZEN_URL}
+      TEMPLATING_URL: ${TEMPLATING_URL:?Ange TEMPLATING_URL}
+      MESSAGING_URL: ${MESSAGING_URL:?Ange MESSAGING_URL}
+      ENEO_URL: ${ENEO_URL:?Ange ENEO_URL}
+      ENEO_API_KEY: ${ENEO_API_KEY:?Ange ENEO_API_KEY}
+      ENEO_SPACE_ID: ${ENEO_SPACE_ID:?Ange ENEO_SPACE_ID}
+      ENEO_ASSISTANT_BRANDSKYDDSKONTROLL: ${ENEO_ASSISTANT_BRANDSKYDDSKONTROLL:?Ange ENEO_ASSISTANT_BRANDSKYDDSKONTROLL}
+      ENEO_ASSISTANT_EGENSOTNING: ${ENEO_ASSISTANT_EGENSOTNING:?Ange ENEO_ASSISTANT_EGENSOTNING}
+      ENEO_TOKEN_URL: ${ENEO_TOKEN_URL:?Ange ENEO_TOKEN_URL}
+      ENEO_CLIENT_ID: ${ENEO_CLIENT_ID:?Ange ENEO_CLIENT_ID}
+      ENEO_CLIENT_SECRET: ${ENEO_CLIENT_SECRET:?Ange ENEO_CLIENT_SECRET}
+      LANTMATERIET_OAUTH2_CLIENT_ID: ${LANTMATERIET_OAUTH2_CLIENT_ID:?Ange LANTMATERIET_OAUTH2_CLIENT_ID}
+      LANTMATERIET_OAUTH2_CLIENT_SECRET: ${LANTMATERIET_OAUTH2_CLIENT_SECRET:?Ange LANTMATERIET_OAUTH2_CLIENT_SECRET}
+    depends_on:
+      db:
+        condition: service_healthy
+        restart: true
+
+  db:
+    # 10.6 som ärendetjänsten är testad mot, se docker-compose.yml.
+    image: mariadb:10.6
+    restart: unless-stopped
+    networks:
+      default:
+        aliases: ["rtj-${MILJO}-db"]
+    environment:
+      MARIADB_DATABASE: rtj
+      MARIADB_USER: rtj
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Ange DB_ROOT_PASSWORD}
+    volumes:
+      - db-106:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  db-106:
+  bff-data:

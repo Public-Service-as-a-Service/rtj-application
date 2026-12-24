@@ -1,0 +1,8 @@
+#========================================
+# Test (SPRING_PROFILES_ACTIVE=test). Real services, but every email goes to the test mailbox.
+#========================================
+integration:
+  messaging:
+    real-recipients: false
+    redirect-email-to: ${EPOST_OMDIRIGERAS_TILL:}
+    redirect-sms-to: ${SMS_OMDIRIGERAS_TILL:}

@@ -1,0 +1,54 @@
+[
+	{
+		"id": "se.sundsvall.operaton.SendEmail",
+		"name": "Send Email"
+	},
+	{
+		"id": "se.sundsvall.operaton.SendSms",
+		"name": "Send Sms"
+	},
+	{
+		"id": "se.sundsvall.operaton.LogMessage",
+		"name": "Log Message"
+	},
+	{
+		"id": "se.sundsvall.operaton.RtjAddErrandDecision",
+		"name": "Rtj Add Errand Decision"
+	},
+	{
+		"id": "se.sundsvall.operaton.RtjCreatePermit",
+		"name": "Rtj Create Permit"
+	},
+	{
+		"id": "se.sundsvall.operaton.RtjCreateRemiss",
+		"name": "Rtj Create Remiss"
+	},
+	{
+		"id": "se.sundsvall.operaton.RtjNotifyCaseWorkers",
+		"name": "Rtj Notify Case Workers"
+	},
+	{
+		"id": "se.sundsvall.operaton.RtjRevokePermit",
+		"name": "Rtj Revoke Permit"
+	},
+	{
+		"id": "se.sundsvall.operaton.RtjUpdateErrand",
+		"name": "Rtj Update Errand"
+	},
+	{
+		"id": "se.sundsvall.operaton.RtjValidateEgensotningDocuments",
+		"name": "Rtj Validate Egensotning Documents"
+	},
+	{
+		"id": "se.sundsvall.operaton.RtjVerifyBrandfarligVara",
+		"name": "Rtj Verify Brandfarlig Vara"
+	},
+	{
+		"id": "se.sundsvall.operaton.RtjVerifyEgensotning",
+		"name": "Rtj Verify Egensotning"
+	},
+	{
+		"id": "se.sundsvall.operaton.RtjVerifyExplosivVara",
+		"name": "Rtj Verify Explosiv Vara"
+	}
+]

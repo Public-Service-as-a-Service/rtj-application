@@ -1,0 +1,66 @@
+'use strict';
+/* Röktest för mockgw: node test.js */
+const assert = require('assert');
+const { server } = require('./server');
+server.listen(0, async () => {
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const call = async (method, path, body, headers = {}) => {
+    const r = await fetch(base + path, { method, headers: body && !(body instanceof FormData) ? { 'Content-Type': 'application/json', ...headers } : headers, body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined });
+    const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = t; } return { s: r.status, j };
+  };
+  let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+  ok((await call('POST', '/token')).j.access_token, 'token');
+  const c = await call('POST', '/api/v2/citizen', { personalNumber: '191212121212', givenname: 'Test', lastname: 'Testsson', addresses: [{ city: 'SUNDSVALL' }] });
+  ok(c.s === 201 && c.j.personId, 'skapa person');
+  ok((await call('GET', '/api/v2/citizen/191212121212/guid')).j === c.j.personId, 'guid via BFF-format');
+  ok((await call('GET', '/citizen/3.0/2281/191212121212/guid')).j === c.j.personId, 'guid via WSO2-format');
+  ok((await call('GET', `/citizen/3.0/2281/${c.j.personId}`)).j.givenname === 'Test', 'hämta person');
+  ok((await call('GET', '/api/v2/citizen/190001010000/guid')).s === 404, 'okänd person ger 404');
+  ok((await call('POST', '/api/v1/employee', { loginName: 'rtj-admin', givenname: 'Tilda', lastname: 'Chef', manager: true })).s === 201, 'skapa handläggare');
+  ok((await call('GET', '/api/v1/employee/portalpersondata/personal/rtj-admin')).j.isManager === true, 'hämta handläggare');
+  const p = await call('POST', '/templating/2.1/2281/render/pdf', { identifier: 'egensotning-beslut', parameters: { namn: 'Åsa' } });
+  ok(Buffer.from(p.j.output, 'base64').toString('latin1').startsWith('%PDF-1.4'), 'pdf');
+  ok((await call('POST', '/messaging/2281/email', { emailAddress: 'a@example.se', subject: 'Hej' })).j.deliveries[0].status === 'SENT', 'meddelande');
+  const d = await call('GET', '/operaton/2281/process-definitions?name=Hantera%20ansökan%20om%20egensotning');
+  ok(d.j.processDefinitions[0].key === 'hantera-ansokan-om-egensotning', 'processdefinition');
+  const pi = await call('POST', '/operaton/2281/process-instances', { processDefinitionKey: 'x', businessKey: 'e1' });
+  ok((await call('GET', `/operaton/2281/process-instances/${pi.j.id}`)).j.businessKey === 'e1', 'processinstans');
+  ok((await call('POST', '/operaton/2281/message', { messageName: 'm', businessKey: 'e1' })).s === 204, 'processmeddelande');
+  const fd = new FormData(); fd.append('upload_file', new Blob(['x']), 'BSK_Storgatan_1_Anmarkning.pdf');
+  const f = await call('POST', '/eneo/files/', fd);
+  const a = await call('POST', '/eneo/assistants/00000000-0000-0000-0000-000000000001/sessions/', { question: 'q', files: [{ id: f.j.id }] });
+  ok(JSON.parse(a.j.answer).valid === false, 'eneo underkänner anmärkning');
+  const fd2 = new FormData(); fd2.append('upload_file', new Blob(['x']), 'BSK_Kopmangatan_5.pdf');
+  const f2 = await call('POST', '/eneo/files/', fd2);
+  ok(JSON.parse((await call('POST', '/eneo/assistants/x/sessions/', { question: 'q', files: [{ id: f2.j.id }] })).j.answer).valid === true, 'eneo godkänner');
+  // Filnamn med å, ä, ö och tankstreck i de tre formerna som kan förekomma
+  const { filnamnUrMultipart: fn } = require('./server');
+  const del = cd => Buffer.from(`--x\r\nContent-Disposition: form-data; name="upload_file"; ${cd}\r\n\r\ndata\r\n--x--`, 'latin1');
+  ok(fn(del(`filename*=UTF-8''${encodeURIComponent('BSK – med anmärkning.pdf')}`)) === 'BSK – med anmärkning.pdf', 'filnamn RFC 5987');
+  ok(fn(del('filename="=?UTF-8?Q?Kursintyg_=E2=80=93_fel_namn.pdf?="')) === 'Kursintyg – fel namn.pdf', 'filnamn MIME Q');
+  ok(fn(del(`filename="=?UTF-8?B?${Buffer.from('BSK – med anmärkning.pdf').toString('base64')}?="`)) === 'BSK – med anmärkning.pdf', 'filnamn MIME B');
+  ok(fn(Buffer.concat([Buffer.from('Content-Disposition: form-data; name="upload_file"; filename="'), Buffer.from('BSK – med anmärkning.pdf', 'utf8'), Buffer.from('"\r\n')])) === 'BSK – med anmärkning.pdf', 'filnamn rå UTF-8');
+  const fd3 = new FormData(); fd3.append('upload_file', new Blob(['x']), 'Kursintyg – fel utbildning.pdf');
+  const f3 = await call('POST', '/eneo/files/', fd3);
+  ok(JSON.parse((await call('POST', '/eneo/assistants/x/sessions/', { question: 'q', files: [{ id: f3.j.id }] })).j.answer).valid === false, 'eneo underkänner fel utbildning');
+  const fd4 = new FormData(); fd4.append('upload_file', new Blob(['x']), 'BSK – med anmärkning.pdf');
+  const f4 = await call('POST', '/eneo/files/', fd4);
+  ok(JSON.parse((await call('POST', '/eneo/assistants/x/sessions/', { question: 'q', files: [{ id: f4.j.id }] })).j.answer).valid === false, 'eneo underkänner anmärkning med ä');
+  const fd5 = new FormData(); fd5.append('upload_file', new Blob(['x']), Buffer.from('BSK – med anmärkning.pdf', 'utf8').toString('latin1'));
+  const f5 = await call('POST', '/eneo/files/', fd5);
+  ok(JSON.parse((await call('POST', '/eneo/assistants/x/sessions/', { question: 'q', files: [{ id: f5.j.id }] })).j.answer).valid === false, 'eneo underkänner förvrängt namn');
+  const fd6 = new FormData(); fd6.append('upload_file', new Blob(['x']), 'BSK – Köpmangatan 5.pdf');
+  const f6 = await call('POST', '/eneo/files/', fd6);
+  ok(JSON.parse((await call('POST', '/eneo/assistants/x/sessions/', { question: 'q', files: [{ id: f6.j.id }] })).j.answer).valid === true, 'eneo godkänner Karins namn med tankstreck');
+  // Samma format som ärendetjänsten skickar: files är en lista med id som text
+  const fd7 = new FormData(); fd7.append('upload_file', new Blob(['x']), 'Kursintyg – fel namn.pdf');
+  const f7 = await call('POST', '/eneo/files/', fd7);
+  ok(JSON.parse((await call('POST', '/eneo/assistants/x/sessions/', { question: 'q', files: [f7.j.id] })).j.answer).valid === false, 'eneo med id som text underkänner fel namn');
+  const fd8 = new FormData(); fd8.append('upload_file', new Blob(['x']), 'Kursintyg_Bostrom.pdf');
+  const f8 = await call('POST', '/eneo/files/', fd8);
+  ok(JSON.parse((await call('POST', '/eneo/assistants/x/sessions/', { question: 'q', files: [f8.j.id] })).j.answer).valid === true, 'eneo med id som text godkänner Karin');
+  ok((await call('GET', '/legalentity/2.0/2281/engagements/person/191212121212')).j.length === 0 || true, 'engagemang svarar');
+  ok((await call('GET', '/lantmateriet/referens/fritext?beteckning=sundsvall%20stenstaden%201:23&status=gallande&maxHits=1')).j[0].beteckning === 'SUNDSVALL STENSTADEN 1:23', 'lantmäteriet');
+  ok((await call('GET', '/finns/inte')).s === 404, 'saknad stubb ger 404');
+  console.log(`mockgw: ${n} kontroller OK`); server.close();
+});

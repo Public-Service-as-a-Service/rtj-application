@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sprinten: Sprintlogg – Räddningstjänsten Medelpad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;1,400;1,500&family=Inter+Tight:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../stil.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚒</text></svg>">
+</head>
+<body>
+<a class="hoppa" href="#innehall">Hoppa till innehållet</a>
+<aside class="utveckling" aria-label="Under utveckling"><p><strong>Under utveckling.</strong> Lösningen är inte bara en prototyp, utan byggs vidare på. Den förändras kontinuerligt och kan ibland vara trasig.</p></aside>
+<header class="topp">
+  <div class="topp-inre">
+    <a class="logo" href="../index.html">Räddningstjänsten <span>Medelpad</span></a>
+    <nav class="nav" aria-label="Huvudmeny"><a href="../index.html">Start</a><a href="../behov.html">Behov och lösning</a><a href="../testguide.html">Testguide</a><a href="../sprint/index.html" aria-current="page">Sprinten juni 2026</a></nav>
+    <a class="knapp" href="__PUBLIC_URL__" target="_blank" rel="noopener">Öppna tjänsten<span class="dold"> (öppnas i ny flik)</span></a>
+  </div>
+</header>
+<nav class="undernav" aria-label="Sprintens sidor"><div class="undernav-inre"><a href="index.html">Processen</a><a href="dagsschema.html">Dagsschema</a><a href="forberedelser.html">Förberedelser</a><a href="faser.html">Faser</a><a href="leverabler.html">Leverabler</a><a href="sprintlogg.html" aria-current="page">Sprintlogg</a><a href="teknisk-logg.html">Teknisk logg</a><a href="restlista.html">Restlista</a><a href="retrospektiv.html">Retrospektiv</a><a href="principer.html">Principer</a><a href="deltagare.html">Deltagare</a><a href="demo.html" class="demo">Demo</a></div></nav>
+<main id="innehall">
+<div class="sprint"><p>Löpande dokumentation</p>
+<h1>Sprint<em>logg</em></h1>
+<p>Noteringar, beslut och aktiviteter dokumenterade dag för dag — så att ingenting tappas mellan sprintens pass.</p>
+<h2>Dag 1 — Medborgarens ansökan Tis 2/6</h2>
+<p>Noteringar</p>
+<ul>
+<li><strong>AI för dokumentverifiering.</strong> Processmotorn integrerar med AI-plattformen <em>Eneo</em> för att kontrollera dokumentation. <em>Avgränsas och exemplifieras inte i nuvarande sprint.</em></li>
+<li><strong>Automatisera kompletteringsutskick.</strong> Önskemål att processmotorn sköter hanteringen. Dagens e-tjänst kräver att handläggare manuellt för över PDF till Daedalos och fyller på ärendet.</li>
+<li><strong>Upphörande vid flytt.</strong> Hur säkerställer vi att beslutet upphör om sökanden flyttar från fastigheten?</li>
+<li><strong>Tal till text</strong> för räddningstjänsten generellt — värt att titta vidare på.</li>
+<li><strong>Annan adress än folkbokföring.</strong> Skapa möjlighet att ange annan adress/fastighet.</li>
+<li><strong>Loggning.</strong> Viktig del — vi behöver bestämma vad som ska visas i gränssnittet.</li>
+<li><strong>Notifiering vid ändring/komplettering</strong> av ärende ska finnas. Gäller inte byte av handläggare.</li>
+<li><strong>Kundbild</strong> läggs till i prototypen.</li>
+<li><strong>Automatiserade beslut</strong> erbjuds i version 1, men manuellt steg ska finnas som möjlighet.</li>
+<li><strong>Öppna upp för fler ärendetyper.</strong> Frågeställning — hur bygger vi denna del så att den kan återanvändas för handläggning av andra ärendetyper?</li>
+</ul>
+<p>Beslut</p>
+<ul>
+<li><strong>Tre parametrar för beslut.</strong> Utbildningsbevis, koppling till berörd fastighet och ett BSK-beslut (brandskyddskontroll). Fastighetskopplingen säkerställs via våra API:er (fastighetsdata från Lantmäteriet samt invånarregister). Utbildningsbeviset bifogas i ärendet — vi utreder om AI kan verifiera. Ansvar att redovisa godkänd BSK läggs på sökanden att bifoga, då integration mot RITZ (system hos sotaren) saknas.</li>
+<li><strong>Statistik och uppföljning</strong> ska erbjudas i handläggar-/administratörsgränssnittet. <em>Avgränsas och exemplifieras inte i nuvarande sprint.</em></li>
+<li><strong>En applikation, två gränssnitt.</strong> Hanteringen byggs i en applikation med en del för medborgaren (Mina sidor) och en del för handläggare/administratör. Inga automatiserade avslag. Ansökan kan endast göras av privatperson — inte av företag.</li>
+<li><strong>Dagens e-tjänst ersätts</strong> av ett webbformulär direkt på Mina sidor.</li>
+<li><strong>En fastighet per beslut.</strong> Vill man ansöka om egensotning på flera fastigheter krävs ett ärende per fastighet.</li>
+</ul>
+<p>Aktiviteter</p>
+<ul>
+<li><strong>Behörighet uppsatt.</strong> AD-koppling (fake ID) för administratör/handläggare och Bank-ID för medborgare (mockad).</li>
+<li><strong>Gränssnitt justerat</strong> efter befintlig e-tjänst och information på Medelpads räddningstjänsts hemsida.</li>
+<li><strong>Dokumentuppladdning</strong> möjliggjord för BSK och utbildningsbevis.</li>
+<li><strong>Lab-/dev-miljö uppsatt</strong> där ett ärende kan registreras på Mina sidor, skickas in och öppnas i handläggar-/administratörsgränssnitt.</li>
+</ul>
+<h2>Dag 2 — Handläggarens vy Ons 3/6</h2>
+<p>Noteringar</p>
+<ul>
+<li><strong>UX/UI-designer</strong> behöver granska lösning.</li>
+<li><strong>Geografisk avgränsning.</strong> Lägg till en regel att ansökan inte kan skickas in om fastigheten inte finns inom relevant kommun.</li>
+<li><strong>Obligatoriska bilagor.</strong> Gör det obligatoriskt att bifoga två filer (BSK och utbildningsbevis).</li>
+<li><strong>Rapportör</strong> är inte väsentligt för processen — det räcker med namn. Justeras i gränssnittet.</li>
+<li><strong>Motivering vid annan fastighet.</strong> Vi lägger till funktionalitet för att kunna motivera ansökan om egensotning på annan fastighet där man inte är folkbokförd eller ägare till.</li>
+<li><strong>Avslagstext.</strong> Vid avslag behövs ingen specifik beslutstext — det läggs under motivering.</li>
+<li><strong>Förklarande text</strong> ska läggas till för begreppet <em>"sotningsintervall"</em>.</li>
+</ul>
+<p>Beslut</p>
+<ul>
+<li><strong>Grafiskt gränssnitt</strong> utgår från <a href="https://sverigesraddningstjanster.se/">sverigesraddningstjanster.se</a>.</li>
+<li><strong>Beslut på Mina sidor.</strong> Beslut finns på Mina sidor och notifieras via mail eller telefon. Val av notifieringssätt görs av medborgaren på Mina sidor.</li>
+<li><strong>Begäran om komplettering.</strong> Statusen väljs i handläggningsgränssnittet och meddelande skrivs till sökande. Meddelandet finns på Mina sidor och sökande notifieras.</li>
+<li><strong>Beslutsmallar.</strong> Vid automatiskt godkännande skapas beslutsmall av systemet och sparas på Mina sidor — sökande notifieras. Vid avslag editeras mallen manuellt med anledning. Vid manuellt godkännande är det valfritt att editera mall eller använda en automatiskt genererad.</li>
+<li><strong>Handläggare krävs.</strong> För att kunna godkänna eller avslå ett ärende behöver ärendet ha en handläggare.</li>
+<li><strong>Giltighetstid 6 år.</strong> Vi utgår från att ett beslut om egensotning är giltigt i 6 år. Detta kan ändras efter slutgiltigt beslut hos respektive räddningstjänst.</li>
+</ul>
+<p>Aktiviteter</p>
+<ul>
+<li><strong>Registreringsgränssnittet</strong> justeras efter nya behov — fokus på bilagor och visualisering av status.</li>
+<li><strong>Gränssnittet anpassas</strong> efter grafisk design.</li>
+<li><strong>Handläggningsgränssnitt</strong> tas fram i en första version med fokus på att besluta i ärendet, statusar och möjlighet att byta handläggare.</li>
+<li><strong>Mallhantering</strong> diskuteras och förslag tas fram för test.</li>
+<li><strong>Påminnelse vid utgång.</strong> Beslut om egensotning är giltigt i prototypen i 6 år. När 90 dagar återstår skickas meddelande ut till kund om att en ny förenklad ansökan behöver göras.</li>
+</ul>
+<hr /></div>
+</main>
+<footer><div class="inre"><span>Sundsvalls kommun, DigIT, och Medelpads räddningstjänstförbund</span><span>Under utveckling. All data i tjänsten är påhittad</span></div></footer>
+
+</body>
+</html>

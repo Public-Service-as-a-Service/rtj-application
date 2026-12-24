@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sprinten: Demo – Karin Boström – Räddningstjänsten Medelpad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;1,400;1,500&family=Inter+Tight:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../stil.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚒</text></svg>">
+</head>
+<body>
+<a class="hoppa" href="#innehall">Hoppa till innehållet</a>
+<aside class="utveckling" aria-label="Under utveckling"><p><strong>Under utveckling.</strong> Lösningen är inte bara en prototyp, utan byggs vidare på. Den förändras kontinuerligt och kan ibland vara trasig.</p></aside>
+<header class="topp">
+  <div class="topp-inre">
+    <a class="logo" href="../index.html">Räddningstjänsten <span>Medelpad</span></a>
+    <nav class="nav" aria-label="Huvudmeny"><a href="../index.html">Start</a><a href="../behov.html">Behov och lösning</a><a href="../testguide.html">Testguide</a><a href="../sprint/index.html" aria-current="page">Sprinten juni 2026</a></nav>
+    <a class="knapp" href="__PUBLIC_URL__" target="_blank" rel="noopener">Öppna tjänsten<span class="dold"> (öppnas i ny flik)</span></a>
+  </div>
+</header>
+<nav class="undernav" aria-label="Sprintens sidor"><div class="undernav-inre"><a href="index.html">Processen</a><a href="dagsschema.html">Dagsschema</a><a href="forberedelser.html">Förberedelser</a><a href="faser.html">Faser</a><a href="leverabler.html">Leverabler</a><a href="sprintlogg.html">Sprintlogg</a><a href="teknisk-logg.html">Teknisk logg</a><a href="restlista.html">Restlista</a><a href="retrospektiv.html">Retrospektiv</a><a href="principer.html">Principer</a><a href="deltagare.html">Deltagare</a><a href="demo.html" class="demo" aria-current="page">Demo</a></div></nav>
+<main id="innehall">
+<div class="sprint"><p class="notis">Så såg demon ut efter sprinten i juni 2026. Den har ersatts av tjänsten som nu utvecklas, och inloggningen och gränssnittet ser annorlunda ut i dag. Testa enligt <a href="../testguide.html">testguiden</a>.</p><p>Demo · Medborgare</p>
+<h1>Karin Boström — <em>happy-path</em></h1>
+<p>Komplett ansökan med godkänd brandskyddskontroll och utbildningsintyg som leder till automatiskt godkännande.
+Medborgare · Happy-path</p>
+<h2>Karin Boström — <em>komplett ansökan</em></h2>
+<p>Karin är fastighetsägare på Köpmangatan 5 och har alla papper i ordning. När hon skickar in sin ansökan om egensotning matchar bilagorna kraven och systemet kan fatta beslut automatiskt.</p>
+<div class="nedladdning"><div><strong>Guide — Karins ansökan (PDF)</strong><small>Samma steg som nedan, i nedladdningsbart format för utskrift eller offline-bruk.</small></div><a class="knapp" href="../bilagor/Demoguide_Karin_Ansokan.pdf" download>Ladda ner</a></div>
+
+<div class="steg-nr">1</div>
+<h3>Logga in på <em>Mina sidor</em></h3>
+<p>För att logga in som medborgare, gå till demo-URL:</p>
+<p>Demo-URL</p>
+<p>&lt;<strong>PUBLIC_URL</strong>&gt;</p>
+<p>Klicka på <strong>"Logga in med BankID"</strong>. En dialog öppnas där du kan välja en testanvändare — för att demon ska fungera ihop med våra exempelfiler, välj <strong>Karin Boström</strong>.</p>
+<p>Användare Karin Boström</p>
+<p>Lösenord password</p>
+<p>Övriga testanvändare (Anna Sundberg, Erik Lindqvist) finns för att kunna testa flera samtidiga ärenden. För Karin-flödet håller vi oss till Karin.</p>
+<h4>Bekanta dig med gränssnittet</h4>
+<p>Du landar på <strong>"Din översikt"</strong> med två snabbknappar: <em>Ny ansökan om egensotning</em> och <em>Mina ärenden</em>. I sidomenyn (de tre strecken) finns: Översikt, Ny ansökan, Mina ärenden och Mina beslut.</p>
+<div class="steg-nr">2</div>
+<h3>Välj att skapa <em>ett nytt ärende</em></h3>
+<p>Välj <strong>"Skapa nytt ärende"</strong> och därefter <strong>"Ansökan om egen sotning"</strong>. Du kan också utforska tidigare ärenden för att se hur historiken visas.</p>
+<div class="steg-nr">3</div>
+<h3>Fyll i <em>ansökningsformuläret</em></h3>
+<p>Använd uppgifterna nedan — samma fiktiva person och fastighet som i bilagorna, så att AI-valideringen känner igen att dokumenten matchar sökanden.</p>
+<div class="tabellram"><table>
+<thead>
+<tr>
+<th>Fält</th>
+<th>Värde</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Personuppgifter</td>
+<td></td>
+</tr>
+<tr>
+<td>Förnamn</td>
+<td>Karin</td>
+</tr>
+<tr>
+<td>Efternamn</td>
+<td>Boström</td>
+</tr>
+<tr>
+<td>E-post</td>
+<td>Din egen e-postadress (för beslut och kommunikation)</td>
+</tr>
+<tr>
+<td>Telefon</td>
+<td>070-123 45 67</td>
+</tr>
+<tr>
+<td>Gatuadress</td>
+<td>Köpmangatan 5</td>
+</tr>
+<tr>
+<td>Postnummer</td>
+<td>861 33</td>
+</tr>
+<tr>
+<td>Ort</td>
+<td>TIMRÅ</td>
+</tr>
+<tr>
+<td>Uppgifter om sotningsobjekten</td>
+<td></td>
+</tr>
+<tr>
+<td>Fastighetsbeteckning</td>
+<td>TIMRÅ BÖLE 1:10</td>
+</tr>
+<tr>
+<td>Äganderätt</td>
+<td>Kryssa i "Jag äger fastigheten"</td>
+</tr>
+<tr>
+<td>Sotningsobjekt 1</td>
+<td></td>
+</tr>
+<tr>
+<td>Typ</td>
+<td>Braskamin</td>
+</tr>
+<tr>
+<td>Fabrikat</td>
+<td>Valfritt — t.ex. Contura</td>
+</tr>
+<tr>
+<td>Tillverkningsår</td>
+<td>Valfritt — t.ex. 2015</td>
+</tr>
+<tr>
+<td>Bränsleslag</td>
+<td>Valfritt — t.ex. Ved</td>
+</tr>
+<tr>
+<td>Bränslemängd/år</td>
+<td>Valfritt — t.ex. 3 m³</td>
+</tr>
+<tr>
+<td>Sotningsintervall</td>
+<td>Valfritt — t.ex. 156 veckor</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tips: Uppgifterna i sotningsobjektet kommer från brandskyddskontrollen på Köpmangatan 5. Öppna gärna <code>BSK_Kopmangatan_5.pdf</code> bredvid och kolla att uppgifterna stämmer.</p>
+<div class="steg-nr">4</div>
+<h3>Bifoga <em>två dokument</em></h3>
+<p>Två dokument krävs: en brandskyddskontroll (BSK) och ett utbildningsintyg. För Karin är båda godkända och utan anmärkningar — det är därför vi använder hennes profil för att demonstrera <strong>automatiskt godkännande</strong>.</p>
+<ul>
+<li>📄</li>
+</ul>
+<p>BSK_Kopmangatan_5.pdf</p>
+<p>Ladda upp under Brandskyddskontroll (BSK)</p>
+<p><a href="../bilagor/BSK_Kopmangatan_5.pdf">Ladda ner</a>
+- 📄</p>
+<p>Kursintyg_Bostrom.pdf</p>
+<p>Ladda upp under Utbildningsintyg</p>
+<p><a href="../bilagor/Kursintyg_Bostrom.pdf">Ladda ner</a></p>
+<p>Vill du istället testa manuell hantering med problematiska dokument? Logga ut och välj Anna Sundbergs flöde.</p>
+<div class="steg-nr">5</div>
+<h3>Skicka in <em>ansökan</em></h3>
+<p>När fälten är ifyllda och båda dokumenten uppladdade, klicka på <strong>"Skicka ansökan"</strong>.</p>
+<p>Vad händer nu?</p>
+<p>AI-stödet granskar dokumenten. Eftersom Karins dokument är godkända får ärendet ett <strong>automatiskt godkännande</strong> och en bekräftelse skickas till din angivna e-post. Processen fattar inga automatiska avslag — för att se manuell handläggning, använd Annas flöde.</p>
+<p><a href="demo.html">← Tillbaka Demo-översikten</a>  <a href="demo-anna.html">Nästa scenario → Anna Sundberg · manuell hantering</a></p>
+<hr /></div>
+</main>
+<footer><div class="inre"><span>Sundsvalls kommun, DigIT, och Medelpads räddningstjänstförbund</span><span>Under utveckling. All data i tjänsten är påhittad</span></div></footer>
+
+</body>
+</html>

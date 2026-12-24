@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sprinten: Teknisk logg – Räddningstjänsten Medelpad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;1,400;1,500&family=Inter+Tight:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../stil.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚒</text></svg>">
+</head>
+<body>
+<a class="hoppa" href="#innehall">Hoppa till innehållet</a>
+<aside class="utveckling" aria-label="Under utveckling"><p><strong>Under utveckling.</strong> Lösningen är inte bara en prototyp, utan byggs vidare på. Den förändras kontinuerligt och kan ibland vara trasig.</p></aside>
+<header class="topp">
+  <div class="topp-inre">
+    <a class="logo" href="../index.html">Räddningstjänsten <span>Medelpad</span></a>
+    <nav class="nav" aria-label="Huvudmeny"><a href="../index.html">Start</a><a href="../behov.html">Behov och lösning</a><a href="../testguide.html">Testguide</a><a href="../sprint/index.html" aria-current="page">Sprinten juni 2026</a></nav>
+    <a class="knapp" href="__PUBLIC_URL__" target="_blank" rel="noopener">Öppna tjänsten<span class="dold"> (öppnas i ny flik)</span></a>
+  </div>
+</header>
+<nav class="undernav" aria-label="Sprintens sidor"><div class="undernav-inre"><a href="index.html">Processen</a><a href="dagsschema.html">Dagsschema</a><a href="forberedelser.html">Förberedelser</a><a href="faser.html">Faser</a><a href="leverabler.html">Leverabler</a><a href="sprintlogg.html">Sprintlogg</a><a href="teknisk-logg.html" aria-current="page">Teknisk logg</a><a href="restlista.html">Restlista</a><a href="retrospektiv.html">Retrospektiv</a><a href="principer.html">Principer</a><a href="deltagare.html">Deltagare</a><a href="demo.html" class="demo">Demo</a></div></nav>
+<main id="innehall">
+<div class="sprint"><p>Bakom kulisserna</p>
+<h1>Teknisk <em>logg</em></h1>
+<p>Frontend och backend dag för dag — commits, moduler och leveranser från BFF + React/MUI och tjänsterna rtj-management och operaton.
+Översikt</p>
+<h2>Tre dagar i <em>siffror</em></h2>
+<p>Egensotnings-POC:en byggdes färdig under sprinten. Frontend (BFF + React/MUI) och backend (rtj-management + operaton) loggas separat per dag.</p>
+<div class="steg-nr">17</div>
+<p>Commits</p>
+<p>~26 400</p>
+<p>Rader tillagda</p>
+<div class="steg-nr">2</div>
+<p>Tjänst-repon</p>
+<p>2 + 1</p>
+<p>Sprintdagar + förberedelser</p>
+<p>Förberedelser · Måndag 1 juni 2026</p>
+<h2>Grund &amp; infrastruktur</h2>
+<p>Frontend BFF + React/MUI</p>
+<p>Grundplåten på plats — BFF + React-frontend, admin-inloggning och tema.</p>
+<ul>
+<li><strong>Grundplåt för BFF + frontend</strong></li>
+</ul>
+<p>Initial POC-uppsättning av Express BFF och React/MUI-frontend.
+- <strong>Admin-inloggning via SAML</strong></p>
+<p>Mot fejk-SSO-IdP (ersatte tidig Entra-mock) med AD-grupp-allowlist.
+- <strong>Admin-dashboard</strong></p>
+<p>Hämtar inloggad användare via Employee 2.0. Wrapper- och profil-dialog-komponenter.
+- <strong>Tema</strong></p>
+<p>Ljust/mörkt läge, fonter, knapp-radius och 1080 px-layout.
+- <strong>Employee delar API_BASE_URL med Citizen</strong></p>
+<p>Förenkling av konfigurationen.</p>
+<p>Backend rtj-management + operaton</p>
+<p>Två tjänst-repon initierade med Dockerfile och integrationskontrakt.</p>
+<ul>
+<li><strong>operaton: POC-stacken in i repot</strong><code>4090b99</code></li>
+</ul>
+<p>1 786 rader. "add rtj poc stuff".
+- <strong>operaton: multistegs-Dockerfile</strong><code>00f1ffc</code></p>
+<p>Källbaserade Dokploy/CI-byggen, plus .dockerignore.
+- <strong>rtj-management: integrationskontrakt</strong><code>b22ea5c</code></p>
+<p>964 rader. Uppfräschat operaton-kontrakt, service-/mapper-enhetstester och multistegs-Dockerfile.
+- <strong>Metarepo: docker-compose + underlag</strong></p>
+<p>Lokal stack via compose. Importerade besluts-docx/pdf, statistik-xlsx, .oeflow-flöde och sprint-HTML.</p>
+<p>Dag 1 · Tisdag 2 juni 2026</p>
+<h2>Egensotningsdomänen + automatik</h2>
+<p>Frontend BFF + React/MUI</p>
+<p>MVC-flöde för ärenden, ansökningsformulär och stora API-kontraktslyftet.</p>
+<ul>
+<li><strong>MVC-flöde för ärenden + engagements</strong></li>
+</ul>
+<p>Inklusive firmatecknare.
+- <strong>Ansökningsformulär för medborgare</strong></p>
+<p>Med uppladdning och visning av dokument.
+- <strong>Obligatoriska, typade bilagor</strong></p>
+<p>Separata fält för Brandskyddskontroll (BSK) och Utbildningsintyg. Servern taggar category.
+- <strong>UUID-check-util + städskript för orphan-ärenden</strong></p>
+<p>Bakåtkompatibel validering.
+- <strong>API-kontraktslyft (v2.2)</strong></p>
+<p>Ett-anrops-ansökan (multipart application + filer), process-historik/audit, status-badges och vertikal stepper.
+- <strong>Personnummermaskning i BFF</strong></p>
+<p>Fullständigt personnummer exponeras aldrig mot klienten.
+- <strong>Dokploy-deploy + härdad nginx-proxy</strong></p>
+<p>Två tjänster. Proxyn resolvar backend per request — frontend 502:ar inte vid uppstart. BACKEND_URL = Dokploys app-namn.</p>
+<p>Backend rtj-management + operaton</p>
+<p>Verifieringssteg, atomär submit och fröet till LBE-domänen.</p>
+<ul>
+<li><strong>rtj: automatiska kontroller, auto-godkännande och sotningsobjekt</strong><code>c9db3b7</code></li>
+</ul>
+<p>4 017 rader / 49 filer. De tre verifieringsstegen (bilaga finns, folkbokförd, återansökan) och per-eldstad-objekt.
+- <strong>rtj: ett-anrops ansökningsinskickning (multipart)</strong><code>6cd0dd5</code></p>
+<p>724 rader. Atomär submit som skapar errand + detaljer + sotningsobjekt + sökande-stakeholder + bilagor och startar processen i en transaktion.
+- <strong>rtj: första BRANDFARLIG_VARA-modulen</strong><code>7af0721</code></p>
+<p>2 911 rader / 38 filer. Fröet till LBE-domänen.
+- <strong>operaton: egensotning verify-worker + omdesignad BPMN</strong><code>1a01854</code></p>
+<p>Verifieringsworker kopplad till ny processdesign.</p>
+<p>Dag 2 · Onsdag 3 juni 2026</p>
+<h2>LBE-expansion, beslut/PDF, demo-prep</h2>
+<p>Frontend BFF + React/MUI</p>
+<p>Mock-BankID, redigering, beslutsmallar, händelselogg och 502-tålighet.</p>
+<ul>
+<li><strong>Mock-BankID med flera testanvändare</strong></li>
+</ul>
+<p>Parallella listor CITIZEN_PERSON_ID / CITIZEN_PERSON_NUMBER. Lösenordsskyddad dialog med personval (visar första 8 tecknen av personId). Namnet hämtas från Citizen 3.0.
+- <strong>Uppdatera ärende (medborgare)</strong></p>
+<p>Redigera samtliga uppgifter (utom id/personnummer) så länge ärendet inte är avgjort. Orkestrerar errand, egensotning-details, intressent och sotningsobjekt i ett anrop. Loggas för båda roller.
+- <strong>Beslutsmallar via Templating 2.1</strong></p>
+<p>Dialog med förhandsgranskning + fri beslutstext. Besluts-PDF (lagrad vid manuellt beslut, annars renderad on-demand). Mina beslut-vy och inbäddad PDF-visare. Personnummer maskas i PDF:en.
+- <strong>Tilldela handläggare</strong></p>
+<p>"Tilldela mig själv" / "ta över ärendet". Status sätts till Pågående vid tilldelning. Spärrat på beslutade/avslagna ärenden.
+- <strong>Händelselogg</strong></p>
+<p>Loggar vem som gjort vad (via Notes). Handläggaridentitet döljs för medborgaren, som bara ser sina egna händelser.
+- <strong>Beslutsfattning</strong></p>
+<p>Godkänn/Avslå visas endast när ärendet är tilldelat och pågående.
+- <strong>Sökandens namn på ärendekortet</strong></p>
+<p>Tydligare identifiering.
+- <strong>Graciös 502-hantering</strong></p>
+<p>Tydlig "tjänsten tillfälligt otillgänglig"-felruta med försök-igen-knapp. React Query-retry med backoff mot rtj-flakighet.
+- <strong>Manuell granskning neutralt presenterad</strong></p>
+<p>Visas som "Pågående/Behandlas" för medborgaren (orsaken döljs). Handläggaren ser fullständig orsak. Avslöjande alert togs bort på medborgarsidan.</p>
+<p>Backend rtj-management + operaton</p>
+<p>Stor LBE-expansion, läsbart ärendenummer, mottagningsbevis och demo-reset.</p>
+<ul>
+<li><strong>rtj: LBE — brandfarlig &amp; explosiv vara + tillståndsmodell (permit)</strong><code>8e53530</code></li>
+</ul>
+<p>9 926 rader / 109 filer — dagens största leverans.
+- <strong>rtj: LBE — remiss, återkallande, anläggningstyp + statusutökningar</strong><code>4740cae</code></p>
+<p>2 607 rader / 74 filer (v2).
+- <strong>rtj: läsbart errandNumber RTJ-&lt;år&gt;-<hex></strong><code>787f919</code></p>
+<p>Genereras vid skapande.
+- <strong>rtj: egensotning — personnummer-validering + två typade bilagor</strong><code>3d0aa41</code></p>
+<p>Robust citizen-felhantering.
+- <strong>rtj: refaktor av bilagetyp</strong><code>2195487</code></p>
+<p>sotningsprotokoll → brandskyddskontroll.
+- <strong>rtj: mottagningsbevis vid tilldelning</strong><code>1d313c6</code></p>
+<p>408 rader. Skickas när handläggare tilldelas.
+- <strong>rtj: nattlig DB-reset 03:00 för demo</strong><code>589dde3</code></p>
+<p>Säkrar reproducerbar demo-miljö.
+- <strong>operaton: LBE verify-workers + BPMN</strong><code>955ef09</code></p>
+<p>1 271 rader. Brandfarlig &amp; explosiv vara.
+- <strong>operaton: LBE permit-/remiss-/återkalla-workers + BPMN-wiring (v2)</strong><code>0d0d6eb</code></p>
+<p>805 rader.
+- <strong>operaton: nattlig process-reset 03:00</strong><code>c0ad5af</code></p>
+<p>Speglar DB-resetten.</p>
+<p>Konkreta artefakter</p>
+<h2>Vad som <em>tillkom</em> i koden</h2>
+<p>Nya domänmoduler i rtj-management</p>
+<p>permit remiss maintenance types/brandfarligvara types/explosivvara core/egensotning (utbyggt) attachments decisions statushistory notifications</p>
+<p>Nya operaton-workers</p>
+<p>VerifyEgensotningWorker VerifyBrandfarligVaraWorker VerifyExplosivVaraWorker CreatePermitWorker RtjRevokePermitWorker RtjCreateRemissWorker RtjAddErrandDecisionWorker RtjUpdateErrandWorker</p>
+<p>Nya Flyway-migrationer (V5–V12)</p>
+<p>brandfarlig_vara egensotning_details egensotning_sotningsobjekt explosiv_vara permit egensotning_decision_validity remiss anlaggning_typ</p>
+<hr /></div>
+</main>
+<footer><div class="inre"><span>Sundsvalls kommun, DigIT, och Medelpads räddningstjänstförbund</span><span>Under utveckling. All data i tjänsten är påhittad</span></div></footer>
+
+</body>
+</html>

@@ -1,0 +1,56 @@
+# Miljöer
+
+| | Utveckling | Test | Produktion |
+|---|---|---|---|
+| Fil i Dokploy | `docker-compose.yml` | `docker-compose.drift.yml` | `docker-compose.drift.yml` |
+| Miljön anges med | står i filen | `MILJO=test` | `MILJO=produktion` |
+| E-post går till | `EPOST_OMDIRIGERAS_TILL` (måste anges) | `EPOST_OMDIRIGERAS_TILL` (måste anges) | riktiga mottagare |
+| Externa tjänster | påhittade svar i `mockgw` | riktiga, testadresser | riktiga |
+| Processmotorn | riktig för egen sotning, simulerad för övriga | egen motor (`OPERATON_URL`) | egen motor (`OPERATON_URL`) |
+| Inloggning | välj person, inget lösenord | SAML, eller testpersoner med lösenord | SAML, och BankID via OneGate |
+| Nollställa demodata | ja | nej | nej |
+| Kontroll av dubbla ansökningar om egen sotning | av | på | på |
+
+`MILJO` styr webbens backend. Ärendetjänsten och processmotorn har en Spring-profil med samma namn
+(`SPRING_PROFILES_ACTIVE`): `utveckling`, `test` eller `produktion`. Test och produktion delar `application-drift.yml`.
+
+## E-post
+
+Ärendetjänsten, processmotorn och webbens backend byter mottagare precis innan e-posten skickas. Det gäller även adresser
+som står i processmodellerna, som polisens i explosiv vara. Den tänkta mottagaren står i ämnesraden:
+`[Till anna@example.se] Beslut i ditt ärende`.
+
+- Utanför produktion startar tjänsterna inte om `EPOST_OMDIRIGERAS_TILL` är tom.
+- I produktion startar de inte om den är satt, så att medborgarnas e-post inte hamnar fel i det tysta.
+- SMS från processmotorn är spärrat utanför produktion, om inte `SMS_OMDIRIGERAS_TILL` är satt.
+
+I utveckling loggas e-posten i `mockgw` men skickas inte. Fyll i `MESSAGING_URL`, `TOKEN_URL`, `CLIENT_KEY` och
+`CLIENT_SECRET` för att få den till inkorgen. `mockgw` stoppar alla andra mottagare än `EPOST_OMDIRIGERAS_TILL`.
+
+## Processmotorn i utveckling
+
+`rtjp-operaton` kör processen för egen sotning och har en egen databas, `rtjp-operaton-db`. Inget nytt behöver fyllas i:
+databasen får samma lösenord som ärendetjänstens. Processmodellen läggs in när motorn startar, och bara om den har ändrats.
+
+Ärendetjänsten anropar `mockgw`, som skickar egen sotning vidare till motorn och simulerar brandfarlig och explosiv vara.
+Ärenden om egen sotning som startades före inkopplingen avslutas av simuleringen.
+
+- Sätt `OPERATON_URL=simulerad` i Dokploy och deploya för att gå tillbaka till simuleringen. Den tar då över
+  även de ärenden som väntar i motorn.
+- Nollställs demodata ligger de borttagna ärendenas processer kvar i motorn. De stör inget.
+- Motorns REST-gränssnitt (`/engine-rest`) och Cockpit saknar inloggning. Ge aldrig `rtjp-operaton` en egen domän.
+- `NOTIS_HANDLAGGARE` (användarnamn med komma emellan) styr vilka som får notis när ett ärende behöver granskas. I test
+  och produktion är listan tom om inget anges i motorns miljö (`INTEGRATION_RTJMANAGEMENT_CASEWORKERS`).
+
+## Sätta upp test eller produktion
+
+1. Skapa en egen Compose-tjänst i Dokploy med Compose Path `./docker-compose.drift.yml`.
+2. Fyll i värdena i fliken Environment. Obligatoriska värden är markerade med `:?` i filen. Dokploy visar vilket som saknas.
+3. Peka domänen på tjänsten `frontend`, port 80.
+
+`CITIZEN_URL` ska innehålla version och kommun (`.../citizen/3.0/2281`), `TEMPLATING_URL` och `MESSAGING_URL` bara version.
+
+Processmotorn ingår inte i filen för test och produktion. `OPERATON_URL` pekar på en motor som körs för sig, med samma miljö som profil.
+Den behöver `RTJ_MANAGEMENT_URL`, `MESSAGING_URL`, `TOKEN_URL`, `CLIENT_KEY`, `CLIENT_SECRET`, `DB_HOST` och `DB_PASSWORD`.
+
+Processmodelleraren skickar ingen e-post. Den har redan inställningar per miljö i `operaton-modeler/backend/.env.example.local`.
