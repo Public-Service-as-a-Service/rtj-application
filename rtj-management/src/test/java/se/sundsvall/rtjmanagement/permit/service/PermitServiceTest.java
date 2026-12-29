@@ -9,10 +9,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import se.sundsvall.dept44.problem.ThrowableProblem;
 import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
 import se.sundsvall.rtjmanagement.core.integration.db.model.ErrandEntity;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
 import se.sundsvall.rtjmanagement.permit.api.model.Permit;
 import se.sundsvall.rtjmanagement.permit.integration.db.PermitRepository;
 import se.sundsvall.rtjmanagement.permit.integration.db.model.PermitEntity;
@@ -25,6 +27,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
+import static se.sundsvall.rtjmanagement.forbund.TestForbund.PROVFORBUND;
 
 @ExtendWith(MockitoExtension.class)
 class PermitServiceTest {
@@ -37,6 +40,9 @@ class PermitServiceTest {
 	@Mock
 	private PermitRepository repository;
 
+	@Spy
+	private final Forbund forbund = PROVFORBUND;
+
 	@InjectMocks
 	private PermitService service;
 
@@ -48,7 +54,7 @@ class PermitServiceTest {
 		assertThat(service.issue("2281", "NS", ERRAND_ID, Permit.create().withPermitType("EXPLOSIV_VARA").withValidFrom(LocalDate.of(2026, 1, 15)))).isEqualTo("id-1");
 
 		verify(repository).save(PermitEntity.create().withId("id-1").withErrandId(ERRAND_ID).withPermitType("EXPLOSIV_VARA")
-			.withValidFrom(LocalDate.of(2026, 1, 15)).withValidUntil(LocalDate.of(2029, 3, 1)).withStatus("ACTIVE"));
+			.withValidFrom(LocalDate.of(2026, 1, 15)).withValidUntil(LocalDate.of(2028, 1, 15)).withStatus("ACTIVE"));
 	}
 
 	@Test

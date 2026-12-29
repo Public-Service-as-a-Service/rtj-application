@@ -10,6 +10,31 @@ kommuner:
   - namn: Provstad
     lansstyrelse: Länsstyrelsen i Provlän
     lansstyrelseKortnamn: Länsstyrelsen Prov
+    remiss:
+      mottagare: Miljöenheten, Provstads kommun
+      allaArenden: true
+      anvisning: alla ärenden på remiss till miljöenheten (miljo@provstad.example).
   - namn: Norra Provköping
     lansstyrelse: Länsstyrelsen i Norra Provlän
     lansstyrelseKortnamn: Länsstyrelsen Norra Prov
+    remiss:
+      mottagare: Samhällsbyggnad, Norra Provköpings kommun
+      allaArenden: false
+      anvisning: samhällsbyggnad vill bara ha ärenden nära vattentäkter (miljo@norraprovkoping.example).
+giltighet:
+  egenSotning: 4
+  brandfarligVara: 10
+  explosivVara: 2
+  slutdatum: ["01-15", "07-01"]
+sotningsfrister:
+  grupper:
+    - rubrik: Eldstäder
+      objekt:
+        - { namn: Kamin, frist: Vartannat år }
+fakturering:
+  kategori: PRF_INVOICE
+  timtaxa: 1000
+  konto: { ansvar: "100", underkonto: "200", verksamhet: "300", aktivitet: "400" }
+  tjanster:
+    - { id: TILLSYN, namn: Tillsyn, beskrivning: Tillsyn per timme, arendetyper: [TILLSYN] }
+    - { id: PROVNING, namn: Prövning av tillstånd, beskrivning: Prövning av tillstånd, pris: 7500, aktivitet: "401", objekt: TILLSTAND, arendetyper: [BRANDFARLIG_VARA, EXPLOSIV_VARA] }

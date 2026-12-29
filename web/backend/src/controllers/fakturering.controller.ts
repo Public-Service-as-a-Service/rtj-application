@@ -7,8 +7,10 @@ import editorMiddleware from '@middlewares/editor.middleware';
 import { HttpException } from '@exceptions/HttpException';
 import { ErrandService } from '@services/errand.service';
 import { TillstandService } from '@services/tillstand.service';
-import { FaktureringService, Kontering, Mottagare, TJANSTER } from '@services/fakturering.service';
+import { FaktureringService, Kontering, Mottagare, tjanster } from '@services/fakturering.service';
 import { arChef } from '@services/behorighet.service';
+import { forbund } from '@/config/forbund';
+import { FAKTURERBARA } from '@/config/verksamhet';
 
 /**
  * Fakturering (Nytt i tjänsten), byggd efter MEX-drakens fakturering: fakturaunderlag per ärende med
@@ -19,7 +21,6 @@ type Formular = {
   rader?: { tjanstId: string; antal: number; aPris?: number; beskrivning?: string; utokad?: string[]; kontering?: Partial<Kontering> }[];
   varReferens?: string; kundensReferens?: string; aviseringsdatum?: string; avitext?: string;
 };
-const FAKTURERBARA = ['TILLSYN', 'BRANDFARLIG_VARA', 'EXPLOSIV_VARA'];
 const idag = () => new Date().toISOString().slice(0, 10);
 
 @Controller()
@@ -40,7 +41,7 @@ export class FaktureringController {
     if (!m!.addressDetails?.street?.trim() || !m!.addressDetails?.postalCode?.trim() || !m!.addressDetails?.city?.trim()) fel('Fakturamottagaren behöver gatuadress, postnummer och ort');
     if (!(b.rader ?? []).length) fel('Lägg till minst en tjänst');
     for (const r of b.rader!) {
-      const t = TJANSTER.find(x => x.id === r.tjanstId);
+      const t = tjanster().find(x => x.id === r.tjanstId);
       if (!t || !t.arendetyper.includes(typeSlug)) fel('Välj en tjänst som hör till ärendetypen');
       if (!(Number(r.antal) > 0)) fel(`Ange antal för ${t!.namn}`);
       if (!t!.fastPris && !(Number(r.aPris ?? t!.aPris) >= 0)) fel(`Ange pris för ${t!.namn}`);
@@ -73,7 +74,8 @@ export class FaktureringController {
     return {
       poster: this.f.poster(id),
       mottagare: await this.f.mottagare(e, sokande),
-      tjanster: TJANSTER.filter(t => t.arendetyper.includes(e.typeSlug ?? '')),
+      via: (forbund().fakturering.via ?? []).map(v => ({ part: v.part, namn: v.kortnamn })),
+      tjanster: tjanster().filter(t => t.arendetyper.includes(e.typeSlug ?? '')),
       ingenDebitering: this.f.ingenDebitering(id),
       klar: this.f.klarForAvslut(id),
       beslutat: await this.beslutat(id),

@@ -1,6 +1,7 @@
 package se.sundsvall.rtjmanagement.forbund;
 
 import java.io.IOException;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -75,7 +76,31 @@ class ForbundConfiguration {
 			require(missing, "kommuner[%d].namn".formatted(i), kommun.namn());
 			require(missing, "kommuner[%d].lansstyrelse".formatted(i), kommun.lansstyrelse());
 		}
+		requireGiltighet(missing, Optional.ofNullable(forbund.giltighet()).orElseGet(() -> new Giltighet(null, null, null, null)));
 		return missing;
+	}
+
+	private static void requireGiltighet(final List<String> missing, final Giltighet giltighet) {
+		requireYears(missing, "giltighet.egenSotning", giltighet.egenSotning(), 0, Integer.MAX_VALUE);
+		requireYears(missing, "giltighet.brandfarligVara", giltighet.brandfarligVara(), 1, Integer.MAX_VALUE);
+		requireYears(missing, "giltighet.explosivVara", giltighet.explosivVara(), 1, Giltighet.MAX_EXPLOSIV_VARA);
+		if (giltighet.slutdatum() == null || !giltighet.slutdatum().stream().allMatch(ForbundConfiguration::isDate)) {
+			missing.add("giltighet.slutdatum");
+		}
+	}
+
+	private static void requireYears(final List<String> missing, final String field, final Integer value, final int min, final int max) {
+		if (value == null || value < min || value > max) {
+			missing.add(field);
+		}
+	}
+
+	private static boolean isDate(final String value) {
+		try {
+			return Giltighet.toMonthDay(value) != null;
+		} catch (final DateTimeParseException e) {
+			return false;
+		}
 	}
 
 	private static void require(final List<String> missing, final String field, final String value) {

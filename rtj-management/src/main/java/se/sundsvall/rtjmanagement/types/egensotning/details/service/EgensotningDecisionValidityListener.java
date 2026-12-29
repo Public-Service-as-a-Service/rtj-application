@@ -5,9 +5,9 @@ import java.time.ZoneId;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
 import se.sundsvall.rtjmanagement.shared.DecisionRecorded;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.EgensotningDetailsRepository;
 
@@ -15,8 +15,7 @@ import static se.sundsvall.rtjmanagement.types.egensotning.configuration.Egensot
 
 /**
  * Sätter giltighetstid på ett godkänt egensotningsbeslut: {@code validFrom} = beslutsdatum och
- * {@code validUntil} = {@code validFrom + N år} (konfigurerbart via {@code egensotning.validity.years},
- * framflyttat till nästa fasta datum). När antalet år är {@code <= 0} gäller beslutet tillsvidare och
+ * {@code validUntil} efter giltighetstiden i förbundets fil. Är den 0 år gäller beslutet tillsvidare och
  * {@code validUntil} lämnas {@code null}. Avslag får ingen giltighetstid, och en redan satt ändras inte.
  *
  * Skild från {@link EgensotningDecisionListener} så att giltighetstiden sparas i en egen transaktion även
@@ -30,12 +29,11 @@ class EgensotningDecisionValidityListener {
 	private static final String OUTCOME_APPROVED = "APPROVED";
 
 	private final EgensotningDetailsRepository egensotningDetailsRepository;
-	private final int validityYears;
+	private final Forbund forbund;
 
-	EgensotningDecisionValidityListener(final EgensotningDetailsRepository egensotningDetailsRepository,
-		@Value("${egensotning.validity.years:6}") final int validityYears) {
+	EgensotningDecisionValidityListener(final EgensotningDetailsRepository egensotningDetailsRepository, final Forbund forbund) {
 		this.egensotningDetailsRepository = egensotningDetailsRepository;
-		this.validityYears = validityYears;
+		this.forbund = forbund;
 	}
 
 	@ApplicationModuleListener
@@ -52,7 +50,7 @@ class EgensotningDecisionValidityListener {
 			.map(timestamp -> timestamp.atZoneSameInstant(ZoneId.systemDefault()).toLocalDate())
 			.orElseGet(() -> LocalDate.now(ZoneId.systemDefault()));
 		details.setValidFrom(validFrom);
-		details.setValidUntil(EgensotningValidityCalculator.computeValidUntil(validFrom, validityYears));
+		details.setValidUntil(forbund.giltighet().egenSotningTill(validFrom));
 		details.setReminderSentAt(null);
 		egensotningDetailsRepository.save(details);
 		LOG.info("Egensotning decision {} on errand {}: gäller från {} – {}", event.decisionId(), event.errandId(), validFrom,

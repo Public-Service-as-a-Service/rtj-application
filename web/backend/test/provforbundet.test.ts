@@ -28,6 +28,9 @@ const { aterkallaEgenSotning } = lasIn<typeof import('../src/services/aterkallel
 const { egetBeslut } = lasIn<typeof import('../src/services/personbeslut.service')>('services/personbeslut.service');
 const { organisation } = lasIn<typeof import('../src/services/behorighet.service')>('services/behorighet.service');
 const { BehorighetController } = lasIn<typeof import('../src/controllers/behorighet.controller')>('controllers/behorighet.controller');
+const { FaktureringService, tjanster } = lasIn<typeof import('../src/services/fakturering.service')>('services/fakturering.service');
+const { ForbundController } = lasIn<typeof import('../src/controllers/forbund.controller')>('controllers/forbund.controller');
+const { remissreglerFor } = lasIn<typeof import('../src/config/forbund')>('config/forbund');
 
 const anlaggning = (errandId: string, fastighet: string) =>
   new AnlaggningService().franAnsokan({
@@ -68,7 +71,38 @@ test('besluten hänvisar till länsstyrelsen i fastighetens län', async t => {
   assert.deepEqual(till, ['Länsstyrelsen Prov', 'Länsstyrelsen Norra Prov', 'Länsstyrelsen Norra Prov', 'länsstyrelsen i det län där fastigheten ligger']);
 });
 
-test('hjälpen nämner varken Medelpads riktlinje eller länsstyrelse', async () => {
+test('hjälpen följer förbundets regler', async () => {
   const { processer } = await new BehorighetController().hjalp('OVERKLAGAN');
-  assert.doesNotMatch(JSON.stringify(processer), /MRF|Västernorrland/);
+  const text = JSON.stringify(processer);
+  assert.doesNotMatch(text, /MRF|Västernorrland|Timrå|Ånge|Sundsvall|riktlinjens bilaga/);
+  assert.match(text, /Medgivandet gäller fyra år\./);
+  assert.match(text, /gäller högst två år till nästa fasta datum/);
+  assert.match(text, /gäller normalt tio år till nästa fasta datum/);
+  assert.match(text, /samråd: i Provstad alltid till miljökontoret, i Norra Provköping enligt miljökontorets urval\. /);
+});
+
+test('fakturan har förbundets taxa och konton', async t => {
+  t.mock.method(globalThis, 'fetch', async () => ({ ok: false }) as Response);
+  const anl = anlaggning('f1', 'PROVSTAD BYN 3:1');
+  new AnlaggningService().laggTillPart(anl.id, { roll: 'FAKTURAMOTTAGARE', namn: 'Sundsvalls kommun', idnr: '212000-2411', typ: 'ORG', fran: '2020-01-01' } as never, 'Anna');
+  const f = new FaktureringService();
+  const arende = { id: 'f1', typeSlug: 'BRANDFARLIG_VARA' };
+  const [mottagare] = await f.mottagare(arende);
+  assert.equal(mottagare.namn, 'Sundsvalls kommun');
+
+  assert.deepEqual(tjanster().map(x => [x.id, x.enhet, x.aPris]), [['TILLSYN', 'timme', 1000], ['PROVNING', 'st', 7500]]);
+  const post = f.bygg(arende, { mottagare, rader: [{ tjanstId: 'PROVNING', antal: 1 }], varReferens: 'Anna', aviseringsdatum: '2027-01-01', avitext: 'Text' }, 'Anna');
+  assert.equal(post.category, 'PRF_INVOICE');
+  assert.equal(post.invoice.totalAmount, 7500);
+  assert.deepEqual(post.invoice.invoiceRows[0].accountInformation[0], {
+    costCenter: '100', subaccount: '200', department: '300', activity: '401', article: 'TILLSTAND', counterpart: '00000000', amount: 7500,
+  });
+});
+
+test('handläggaren och den sökande ser förbundets remisser och frister', () => {
+  assert.equal(remissreglerFor('Provstad').kommun?.mottagare, 'Miljöenheten, Provstads kommun');
+  assert.deepEqual(remissreglerFor('Sundsvall'), { polisensEpost: 'registrator@polisen.example', kommun: undefined });
+  const { formelltNamn, sotningsfrister } = new ForbundController().uppgifter();
+  assert.equal(formelltNamn, 'Provbygdens Räddningstjänstförbund');
+  assert.deepEqual(sotningsfrister.grupper[0].objekt, [{ namn: 'Kamin', frist: 'Vartannat år' }]);
 });

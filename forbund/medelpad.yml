@@ -10,9 +10,79 @@ kommuner:
   - namn: Sundsvall
     lansstyrelse: Länsstyrelsen i Västernorrlands län
     lansstyrelseKortnamn: Länsstyrelsen Västernorrland
+    remiss:
+      mottagare: Miljökontoret, Sundsvalls kommun
+      allaArenden: false
+      anvisning: miljökontoret vill ha cisterner för diesel, eldnings- och spillolja, tankstationer, hantering i vattenskyddsområde och försäljningsställen (miljonamnden@sundsvall.se).
   - namn: Timrå
     lansstyrelse: Länsstyrelsen i Västernorrlands län
     lansstyrelseKortnamn: Länsstyrelsen Västernorrland
+    remiss:
+      mottagare: Miljökontoret, Timrå kommun
+      allaArenden: true
+      anvisning: alla tillståndsärenden på remiss till miljökontoret (miljo@timra.se), och en kopia av beslutet.
   - namn: Ånge
     lansstyrelse: Länsstyrelsen i Västernorrlands län
     lansstyrelseKortnamn: Länsstyrelsen Västernorrland
+    remiss:
+      mottagare: Bygg- och miljökontoret, Ånge kommun
+      allaArenden: true
+      anvisning: alla tillståndsärenden på remiss till bygg- och miljökontoret (bygg.miljonamnden@ange.se). De meddelar inom fem dagar om de vill yttra sig.
+
+# Antal år. egenSotning 0 = tills vidare. explosivVara högst 3 (19 b § LBE).
+giltighet:
+  egenSotning: 6
+  brandfarligVara: 5
+  explosivVara: 3
+  # Slutdatumet flyttas fram till nästa av de här dagarna (månad-dag).
+  slutdatum: ["03-01", "06-01", "09-01", "12-01"]
+
+sotningsfrister:
+  kalla:
+    text: rtjmedelpad.se – Så ofta behöver du sota
+    adress: https://rtjmedelpad.se/privatperson/brandsakerhet-i-hemmet/sotning-och-brandskyddskontroll/sa-ofta-behover-du-sota
+  grupper:
+    - rubrik: Lokaleldstäder (öppna spisar, kaminer, kakelugnar)
+      objekt:
+        - { namn: Mer än 500 kg (ca 1 m³) ved per år, frist: "Vart 1:a år" }
+        - { namn: Mindre än 500 kg (ca 1 m³) ved per år, frist: "Vart 3:e år" }
+    - rubrik: Värme-, varmvatten-, varmlufts- och ångpannor
+      objekt:
+        - { namn: "Fastbränsle, konventionell panna", frist: 5 ggr/år }
+        - { namn: "Fastbränsle, keramikinklädd eller pelletspanna", frist: 2 ggr/år }
+        - { namn: Begränsad eldning med fastbränsle (< 10 ggr/år), frist: "Vart 1:a år" }
+        - { namn: Mycket begränsad eldning (≤ 1 gång/år), frist: "Vart 3:e år" }
+        - { namn: Tung eldningsolja, frist: 4 ggr/år }
+        - { namn: Lätt eldningsolja (> 60 kW), frist: 1 gång/år }
+        - { namn: Lätt eldningsolja (≤ 60 kW), frist: Vartannat år }
+    - rubrik: Imkanaler (köksventilation)
+      objekt:
+        - { namn: Pizzaugnar och kolgrillar, frist: 3–5 ggr/år }
+        - { namn: "Restaurang/storkök (spis, fritös)", frist: 3 ggr/år }
+        - { namn: Kök med liten beläggning, frist: "Vart 1:a år" }
+
+# Beloppen, kontona och Drakfastigheters uppgifter är påhittade. Byt dem mot förbundets taxa och kontoplan före drift.
+fakturering:
+  kategori: MRF_INVOICE
+  timtaxa: 1340
+  konto: { ansvar: "61100000", underkonto: "341100", verksamhet: "610100", aktivitet: "7010" }
+  # Tjänster utan pris debiteras per timme enligt timtaxan. Med pris är de fasta. Aktivitet ersätter den i konto.
+  tjanster:
+    - { id: TILLSYN_LSO, namn: "Tillsyn LSO, timtaxa", beskrivning: Tillsyn enligt lag om skydd mot olyckor, objekt: TILLSYN, arendetyper: [TILLSYN] }
+    - { id: TILLSYN_LBE, namn: "Tillsyn LBE, timtaxa", beskrivning: Tillsyn enligt lag om brandfarliga och explosiva varor, aktivitet: "7020", objekt: TILLSYNLBE, arendetyper: [TILLSYN] }
+    - { id: UPPFOLJNING, namn: "Uppföljande tillsyn, timtaxa", beskrivning: Efterkontroll av åtgärdade brister, objekt: TILLSYN, arendetyper: [TILLSYN] }
+    - { id: BV_HANTERING, namn: "Tillstånd brandfarlig vara, hantering", beskrivning: Prövning av tillstånd för hantering av brandfarlig vara, pris: 9380, aktivitet: "7030", objekt: TILLSTBV, arendetyper: [BRANDFARLIG_VARA] }
+    - { id: BV_ANDRING, namn: "Tillstånd brandfarlig vara, ändring", beskrivning: Prövning av ändrat tillstånd, pris: 5360, aktivitet: "7030", objekt: TILLSTBV, arendetyper: [BRANDFARLIG_VARA] }
+    - { id: EV_FORVARING, namn: "Tillstånd explosiv vara, förvaring", beskrivning: Prövning av tillstånd för förvaring av explosiv vara, pris: 8040, aktivitet: "7040", objekt: TILLSTEV, arendetyper: [EXPLOSIV_VARA] }
+    - { id: EV_INKOP, namn: "Tillstånd explosiv vara, inköp och användning", beskrivning: Prövning av tillstånd för inköp och användning, pris: 2680, aktivitet: "7040", objekt: TILLSTEV, arendetyper: [EXPLOSIV_VARA] }
+    - { id: AVSYNING, namn: "Avsyning, timtaxa", beskrivning: Avsyning av förråd eller anläggning, aktivitet: "7040", objekt: AVSYNING, arendetyper: [EXPLOSIV_VARA, BRANDFARLIG_VARA] }
+    - { id: HANDLAGGNING, namn: "Handläggning, timtaxa", beskrivning: Övrig handläggning enligt taxa, objekt: HANDLAGG, arendetyper: [TILLSYN, BRANDFARLIG_VARA, EXPLOSIV_VARA] }
+  # Parter som faktureras via någon annan.
+  via:
+    - part: Sundsvalls kommun
+      namn: Drakfastigheter AB
+      kortnamn: Drakfastigheter
+      orgnr: "5560001234"
+      gatuadress: Box 800
+      postnummer: 851 23
+      ort: Sundsvall

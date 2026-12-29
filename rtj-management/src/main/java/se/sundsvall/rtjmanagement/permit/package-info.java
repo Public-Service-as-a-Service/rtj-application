@@ -9,14 +9,13 @@
  * </p>
  *
  * <p>
- * The validity period encodes MRF:s rule (LBE-processbeskrivningen §3.9.1): 5 år för brandfarlig vara,
- * högst 3 år för explosiv vara (19 b § LBE), förlängt till nästkommande fasta datum (1 mars, 1 juni,
- * 1 september eller 1 december) — see {@link se.sundsvall.rtjmanagement.permit.service.PermitValidityCalculator}.
+ * The validity period and the fixed end dates come from the förbund's file, see
+ * {@link se.sundsvall.rtjmanagement.forbund.Giltighet}. Explosiv vara: at most 3 år (19 b § LBE).
  * </p>
  *
  * <p>
  * Accessed over REST (no cross-module Java dependency); depends only on the exposed {@code core} errand
- * layer, so it stays inside its module boundary.
+ * layer and {@code forbund}, so it stays inside its module boundary.
  * </p>
  */
 @ApplicationModule(displayName = "Permits")

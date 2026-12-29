@@ -17,7 +17,7 @@ import static org.springframework.format.annotation.DateTimeFormat.ISO.DATE;
 /**
  * An issued LBE permit (tillstånd) on an errand — the structured giltighetstid, villkor och status that
  * the flat {@code Decision} cannot hold. {@code validUntil} is computed from {@code permitType} +
- * {@code validFrom} when omitted (5 år brandfarlig / högst 3 år explosiv, förlängt till nästa fasta datum).
+ * {@code validFrom} when omitted (after the validity in the förbund's file).
  */
 @Schema(description = "Utfärdat tillstånd (LBE) med giltighetstid, villkor och status.")
 public class Permit {

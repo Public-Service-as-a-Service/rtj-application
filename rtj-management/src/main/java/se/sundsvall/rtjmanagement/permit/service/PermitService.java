@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import se.sundsvall.dept44.problem.Problem;
 import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
 import se.sundsvall.rtjmanagement.permit.api.model.Permit;
 import se.sundsvall.rtjmanagement.permit.integration.db.PermitRepository;
 import se.sundsvall.rtjmanagement.permit.integration.db.model.PermitEntity;
@@ -19,7 +20,7 @@ import static se.sundsvall.rtjmanagement.permit.service.mapper.PermitMapper.toPe
 /**
  * Issues and manages LBE permits (tillstånd) on an errand. Type-agnostic and keyed by {@code errandId}.
  * On {@code issue}, fills the giltighetstid: {@code validFrom} defaults to today and {@code validUntil}
- * is computed from {@code permitType} when omitted (see {@link PermitValidityCalculator}).
+ * is computed from {@code permitType} and the validity in the förbund's file when omitted.
  */
 @Service
 @Transactional
@@ -33,10 +34,12 @@ public class PermitService {
 
 	private final ErrandRepository errandRepository;
 	private final PermitRepository permitRepository;
+	private final Forbund forbund;
 
-	PermitService(final ErrandRepository errandRepository, final PermitRepository permitRepository) {
+	PermitService(final ErrandRepository errandRepository, final PermitRepository permitRepository, final Forbund forbund) {
 		this.errandRepository = errandRepository;
 		this.permitRepository = permitRepository;
+		this.forbund = forbund;
 	}
 
 	public String issue(final String municipalityId, final String namespace, final String errandId, final Permit permit) {
@@ -46,7 +49,7 @@ public class PermitService {
 			entity.setValidFrom(LocalDate.now(ZoneId.systemDefault()));
 		}
 		if (entity.getValidUntil() == null && entity.getPermitType() != null) {
-			entity.setValidUntil(PermitValidityCalculator.computeValidUntil(entity.getValidFrom(), entity.getPermitType()));
+			entity.setValidUntil(forbund.giltighet().tillstandTill(entity.getValidFrom(), entity.getPermitType()));
 		}
 		if (entity.getStatus() == null) {
 			entity.setStatus(STATUS_ACTIVE);

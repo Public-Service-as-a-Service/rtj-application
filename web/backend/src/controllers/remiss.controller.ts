@@ -115,7 +115,7 @@ export class RemissController {
     const svarSenast = new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10);
     const beskrivning = `Ansökan om ändrat serveringstillstånd: serveringstid till kl. 03 och högst 220 gäster. ${aot?.text ? `Nuvarande: ${aot.text}.` : ''}`;
     const id = await this.skapa(anlId, REMISS_TYP, `Remiss: Serveringstillstånd – ${a.namn}`, beskrivning, u.id);
-    await this.arenden.handelse(id, { typ: 'REMISS_START' as never, subtyp: 'SERVERINGSTILLSTAND', remittent: 'Alkohol och tobak, Sundsvalls kommun', remittentArende: nr, svarSenast, anlaggningId: anlId, bilagor: [], aot: true } as never,
+    await this.arenden.handelse(id, { typ: 'REMISS_START' as never, subtyp: 'SERVERINGSTILLSTAND', remittent: `Alkohol och tobak, ${a.kommun}`, remittentArende: nr, svarSenast, anlaggningId: anlId, bilagor: [], aot: true } as never,
       `Remiss hämtad från Alkohol och tobaks ärende ${nr} (simulerat). Svar senast ${svarSenast}.`, u.namn);
     return { id };
   }

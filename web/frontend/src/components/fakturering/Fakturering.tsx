@@ -59,7 +59,7 @@ function Formular({ data, f, post, onStang, onSparad }: { data: ErrandDetail; f:
           {fel && <Alert severity="error" role="status">{fel}</Alert>}
           <Box component="section" aria-labelledby="f-mottagare">
             <Typography id="f-mottagare" variant="subtitle1" component="h3" sx={{ fontWeight: 600 }}>Fakturamottagare</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Föreslås i ordningen fakturamottagare, nyttjanderättshavare, tillståndshavare och ärendeägare. Sundsvalls kommun faktureras via Drakfastigheter.</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Föreslås i ordningen fakturamottagare, nyttjanderättshavare, tillståndshavare och ärendeägare.{f.via.map((v) => ` ${v.part} faktureras via ${v.namn}.`)}</Typography>
             {f.mottagare.length === 0 ? <Alert severity="warning">Ärendet saknar parter att fakturera.</Alert> : (
               <TextField select required fullWidth size="small" label="Välj fakturamottagare" value={mottagare ? f.mottagare.findIndex((m) => m.namn === mottagare.namn) : ""}
                 onChange={(e) => setMottagare(f.mottagare[Number(e.target.value)])}>

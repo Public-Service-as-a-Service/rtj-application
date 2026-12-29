@@ -224,7 +224,7 @@
 		</bpmn:serviceTask>
 		<bpmn:sequenceFlow id="Flow_Tillstand_Mail" sourceRef="Tillstandsbeslut" targetRef="UtfardaTillstand" />
 
-		<!-- Utfärda tillståndet (permit) med giltighetstid (högst 3 år → fasta datum) — beräknas server-side. -->
+		<!-- Utfärda tillståndet (permit) med giltighetstid efter förbundets inställningar — beräknas server-side. -->
 		<bpmn:serviceTask id="UtfardaTillstand" name="Utfärda tillstånd" camunda:type="external" camunda:topic="rtj-create-permit">
 			<bpmn:extensionElements>
 				<camunda:inputOutput>

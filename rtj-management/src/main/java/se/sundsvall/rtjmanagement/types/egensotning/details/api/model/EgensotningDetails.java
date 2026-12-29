@@ -93,7 +93,7 @@ public class EgensotningDetails {
 	@Null(groups = OnCreate.class)
 	private LocalDate validFrom;
 
-	@Schema(description = "Beslutets giltighet upphör — sex år från beslutsdatum, framflyttat till nästa fasta datum (1 mar/jun/sep/dec)", accessMode = READ_ONLY)
+	@Schema(description = "Beslutets giltighet upphör, efter förbundets inställningar. Saknas när beslutet gäller tills vidare", accessMode = READ_ONLY)
 	@Null(groups = OnCreate.class)
 	private LocalDate validUntil;
 

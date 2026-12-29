@@ -5,6 +5,7 @@ Every change to the service, newest date first. One short line per change.
 ## 2026-12-29
 
 - Require `FORBUND`, and read the sender, county board and police address in the process models from that rescue service's file.
+- Describe the permit validity as a setting of the rescue service in `rtj-create-permit` and the process models.
 - Build the Docker image from the repository root.
 
 ## 2026-12-23
