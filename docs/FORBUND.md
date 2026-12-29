@@ -8,6 +8,7 @@ Varje förbund har en egen installation av samma kod. Det som skiljer förbunden
 | `namn` | Rubriken på webbens sidor, brevhuvud, sidfot, avsändarnamn och hälsning i e-post |
 | `formelltNamn` | Brevhuvud, dit ett överklagande skickas och direktionen i tjänsteskrivelser |
 | `kortnamn` | Förkortningen på sidan om behörigheter |
+| `vardkommun` | Värdkommunens kommunkod, fyra siffror inom citattecken. Används i anropen mellan tjänsterna, som kräver en kommunkod |
 | `avsandare` | Adressen som e-post skickas från |
 | `polisensEpost` | Polisens registrator, som får begäran om yttrande när någon söker tillstånd för explosiv vara |
 | `inloggningsknapp` | Texten på knappen där handläggarna loggar in |
@@ -69,19 +70,30 @@ Processmodellerna är gemensamma för alla förbund. De hämtar uppgifterna med 
 Ärendetjänsten skickar med länsstyrelsen när processen startar. Skriv aldrig in ett förbunds namn eller adress i en modell.
 Ett test stoppar Medelpads uppgifter.
 
-Det här är fortfarande Medelpads i koden:
+Det här nämner fortfarande Medelpad i koden:
 
-- värdkommunens kommunkod (`2281`), som är standard i `docker-compose.drift.yml` och måste bytas där
-- exempeltexter i ansökningsformulären
-- demodata, startsidans text om sprinten och informationssidan (`infosida/`), som bara används i utveckling
+- demodata, exempeluppgifterna i ansökningsformulären, startsidans text om sprinten och informationssidan (`infosida/`), som bara används i utveckling
+- exempel i API-beskrivningarna, som inte syns för användarna
 
-## Ändra eller lägga till ett förbund
+## Kontrollen på GitHub
 
-1. Ändra filen, eller kopiera `medelpad.yml` till en ny. Filnamnet får innehålla a–z, siffror och bindestreck.
+Kontrollen `forbund (inga uppgifter i koden)` stoppar en pull request som skriver in ett förbunds namn, kommuner, län, kommunkod
+eller adresser i koden. Orden kommer från filerna i `forbund/`, så ett nytt förbund kontrolleras också. Kör den själv med
+`node .github/scripts/kontrollera-forbund.mjs`.
+
+Kommentarer och exempel i API-beskrivningar räknas inte. Påhittade uppgifter för utveckling skrivs mellan
+`// demodata: start` och `// demodata: slut`. Använd det bara för sådant som inte syns i test och produktion.
+
+## Ändra ett förbund
+
+Ett nytt förbund sätts upp enligt [NYTT-FORBUND.md](NYTT-FORBUND.md).
+
+1. Ändra filen.
 2. Kör `mvn verify` i `rtj-management` och `operaton`, och `yarn test` i `web/backend`. Testerna kontrollerar alla filer i mappen.
 3. Driftsätt. Filen byggs in i tjänsterna, så en ändring gäller först efter ett nytt bygge.
 
 `provforbundet.yml` är ett påhittat förbund för tester. Tjänsterna startar inte med det i produktion. Byt `FORBUND` på
-`rtjp-rtj`, `rtjp-operaton` och `rtjp-bff` i `docker-compose.yml` för att prova det i utveckling.
+`rtjp-rtj`, `rtjp-operaton` och `rtjp-bff` i `docker-compose.yml` för att prova det i utveckling, och
+`MUNICIPALITY_ID` på `rtjp-mockgw` till förbundets `vardkommun`.
 
 Lösenord, adresser till andra system och AD-grupper står inte i filen utan i Dokploy, se [MILJOER.md](MILJOER.md).

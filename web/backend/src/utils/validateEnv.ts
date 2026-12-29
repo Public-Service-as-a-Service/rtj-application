@@ -21,7 +21,6 @@ const validateEnv = () => {
     API_BASE_URL: url(),
     CLIENT_KEY: str(),
     CLIENT_SECRET: str(),
-    MUNICIPALITY_ID: str(),
     // Mock citizens. personnummer (required) drives both modes; personId only
     // matters in WSO2 mode (the citizen mock assigns its own).
     CITIZEN_PERSON_ID: str({ default: '' }),

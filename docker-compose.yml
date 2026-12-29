@@ -46,7 +46,6 @@ services:
       SECRET_KEY: ${SECRET_KEY:?Ange SECRET_KEY}
       ORIGIN: ${PUBLIC_URL:?Ange PUBLIC_URL, till exempel https://rtjmedelpad-dev.sundsvall.dev}
       CREDENTIALS: "true"
-      MUNICIPALITY_ID: "2281"
       # Allt som annars går via WSO2 går till gatewayen mockgw
       API_BASE_URL: http://rtjp-mockgw:8080
       CLIENT_KEY: prototyp

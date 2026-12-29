@@ -67,6 +67,8 @@ export interface Forbund {
   formelltNamn: string;
   inloggningsknapp: string;
   kommuner: string[];
+  /** Utvecklingsmiljön, med påhittade uppgifter. */
+  demo: boolean;
   /** Har förbundet en egen logotyp? */
   logotyp: boolean;
   sotningsfrister: {
