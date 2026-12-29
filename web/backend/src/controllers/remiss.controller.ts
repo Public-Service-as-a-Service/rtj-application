@@ -8,7 +8,7 @@ import adminMiddleware from '@middlewares/admin.middleware';
 import editorMiddleware from '@middlewares/editor.middleware';
 import { HttpException } from '@exceptions/HttpException';
 import { ErrandService, UploadFile } from '@services/errand.service';
-import { TemplatingService } from '@services/templating.service';
+import { DokumentService } from '@services/dokument.service';
 import { Handling, TillstandService } from '@services/tillstand.service';
 import { AnlaggningService } from '@services/anlaggning.service';
 import { lasTillsynshandelser, TillsynService } from '@services/tillsyn.service';
@@ -54,7 +54,7 @@ export class RemissController {
   private readonly errands = new ErrandService();
   private readonly arenden = new TillstandService();
   private readonly tillsyn = new TillsynService();
-  private readonly templating = new TemplatingService();
+  private readonly dokument = new DokumentService();
   private readonly register = new AnlaggningService();
 
   private user(req: Request) {
@@ -148,7 +148,7 @@ export class RemissController {
     const a = start?.anlaggningId ? this.register.hamta(start.anlaggningId) : undefined;
     let bilaga: Handling | undefined;
     try {
-      const pdf = await this.templating.renderTillstandPdf({
+      const pdf = await this.dokument.renderTillstandPdf({
         rubrik: `Yttrande: ${REMISSTYPER[start?.subtyp ?? 'OVRIGT']}`,
         till: `${start?.remittent ?? ''}${start?.remittentArende ? ` (ert ärende ${start.remittentArende})` : ''}`,
         diarienummer: e.errandNumber ?? id,

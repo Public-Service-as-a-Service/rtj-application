@@ -8,7 +8,7 @@ import adminMiddleware from '@middlewares/admin.middleware';
 import editorMiddleware from '@middlewares/editor.middleware';
 import { HttpException } from '@exceptions/HttpException';
 import { ErrandService, UploadFile } from '@services/errand.service';
-import { TemplatingService } from '@services/templating.service';
+import { DokumentService } from '@services/dokument.service';
 import { Handling, TillstandService } from '@services/tillstand.service';
 import { NotisService } from '@services/notis.service';
 import { AnlaggningService } from '@services/anlaggning.service';
@@ -61,7 +61,7 @@ export class OverklaganController {
   private readonly errands = new ErrandService();
   private readonly arenden = new TillstandService();
   private readonly tillsyn = new TillsynService();
-  private readonly templating = new TemplatingService();
+  private readonly dokument = new DokumentService();
   private readonly notiser = new NotisService();
   private readonly register = new AnlaggningService();
 
@@ -273,7 +273,7 @@ export class OverklaganController {
     let bilaga: Handling | undefined;
     if (yttrande) {
       try {
-        const pdf = await this.templating.renderTillstandPdf({ rubrik: 'Skrivelse till Länsstyrelsen Västernorrland', diarienummer: e.errandNumber ?? id, overklagatBeslut: `${start.beslutNummer ?? ''} ${start.beslutTitel ?? ''}`, klagande: start.klagande, yttrande: `Överklagandet har kommit in i rätt tid.\n\n${yttrande}`, handlaggare: u.namn, kvalitetsgranskare: granskadAv, datum: idag() });
+        const pdf = await this.dokument.renderTillstandPdf({ rubrik: 'Skrivelse till Länsstyrelsen Västernorrland', diarienummer: e.errandNumber ?? id, overklagatBeslut: `${start.beslutNummer ?? ''} ${start.beslutTitel ?? ''}`, klagande: start.klagande, yttrande: `Överklagandet har kommit in i rätt tid.\n\n${yttrande}`, handlaggare: u.namn, kvalitetsgranskare: granskadAv, datum: idag() });
         bilaga = await this.arenden.laddaUppPdf(id, `Skrivelse till länsstyrelsen ${e.errandNumber ?? ''}.pdf`, pdf);
       } catch (err) {
         logger.warn(`Yttrandet kunde inte skapas: ${(err as Error).message}`);

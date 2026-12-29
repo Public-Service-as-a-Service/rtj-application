@@ -18,8 +18,6 @@ server.listen(0, async () => {
   ok((await call('GET', '/api/v2/citizen/190001010000/guid')).s === 404, 'okänd person ger 404');
   ok((await call('POST', '/api/v1/employee', { loginName: 'rtj-admin', givenname: 'Tilda', lastname: 'Chef', manager: true })).s === 201, 'skapa handläggare');
   ok((await call('GET', '/api/v1/employee/portalpersondata/personal/rtj-admin')).j.isManager === true, 'hämta handläggare');
-  const p = await call('POST', '/templating/2.1/2281/render/pdf', { identifier: 'egensotning-beslut', parameters: { namn: 'Åsa' } });
-  ok(Buffer.from(p.j.output, 'base64').toString('latin1').startsWith('%PDF-1.4'), 'pdf');
   ok((await call('POST', '/messaging/2281/email', { emailAddress: 'a@example.se', subject: 'Hej' })).j.deliveries[0].status === 'SENT', 'meddelande');
   const d = await call('GET', '/operaton/2281/process-definitions?name=Hantera%20ansökan%20om%20egensotning');
   ok(d.j.processDefinitions[0].key === 'hantera-ansokan-om-egensotning', 'processdefinition');

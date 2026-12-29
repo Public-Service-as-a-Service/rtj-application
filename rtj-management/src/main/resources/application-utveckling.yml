@@ -8,8 +8,6 @@ integration:
     url: http://rtjp-mockgw:8080/operaton
   citizen:
     url: http://rtjp-mockgw:8080/citizen/3.0/2281
-  templating:
-    url: http://rtjp-mockgw:8080/templating/2.1
   messaging:
     url: http://rtjp-mockgw:8080/messaging
     redirect-email-to: ${EPOST_OMDIRIGERAS_TILL:}
@@ -50,8 +48,6 @@ spring:
             token-uri: http://rtjp-mockgw:8080/token
           citizen:
             token-uri: http://rtjp-mockgw:8080/token
-          templating:
-            token-uri: http://rtjp-mockgw:8080/token
           messaging:
             token-uri: http://rtjp-mockgw:8080/token
         registration:
@@ -59,9 +55,6 @@ spring:
             client-id: prototyp
             client-secret: prototyp
           citizen:
-            client-id: prototyp
-            client-secret: prototyp
-          templating:
             client-id: prototyp
             client-secret: prototyp
           messaging:

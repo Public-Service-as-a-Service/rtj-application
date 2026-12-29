@@ -1,8 +1,8 @@
 package se.sundsvall.rtjmanagement.types.egensotning.details.service;
 
-import generated.se.sundsvall.templating.RenderRequest;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,17 +14,17 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 import se.sundsvall.rtjmanagement.attachments.service.AttachmentService;
 import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
 import se.sundsvall.rtjmanagement.core.integration.db.model.ErrandEntity;
+import se.sundsvall.rtjmanagement.documents.service.DocumentService;
+import se.sundsvall.rtjmanagement.documents.service.DocumentTemplate;
 import se.sundsvall.rtjmanagement.shared.DecisionRecorded;
 import se.sundsvall.rtjmanagement.stakeholders.api.model.Stakeholder;
 import se.sundsvall.rtjmanagement.stakeholders.service.StakeholderService;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.EgensotningDetailsRepository;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.model.EgensotningDetailsEntity;
-import se.sundsvall.rtjmanagement.types.egensotning.details.integration.templating.TemplatingIntegration;
-import se.sundsvall.rtjmanagement.types.egensotning.details.integration.templating.TemplatingMapper;
+import se.sundsvall.rtjmanagement.types.egensotning.details.service.mapper.EgensotningBeslutMapper;
 import se.sundsvall.rtjmanagement.types.egensotning.sotningsobjekt.integration.db.SotningsobjektRepository;
 import se.sundsvall.rtjmanagement.types.egensotning.sotningsobjekt.integration.db.model.SotningsobjektEntity;
 
@@ -62,21 +62,19 @@ class EgensotningDecisionListenerTest {
 	private StakeholderService stakeholderService;
 
 	@Mock
-	private TemplatingIntegration templatingIntegration;
+	private DocumentService documentService;
 
 	@Mock
 	private AttachmentService attachmentService;
 
 	@Captor
-	private ArgumentCaptor<RenderRequest> requestCaptor;
+	private ArgumentCaptor<Map<String, Object>> parametersCaptor;
 
-	private final TemplatingMapper templatingMapper = new TemplatingMapper();
 	private EgensotningDecisionListener listener;
 
 	@BeforeEach
 	void setUp() {
-		ReflectionTestUtils.setField(templatingMapper, "templateIdentifier", "egensotning-beslut");
-		listener = new EgensotningDecisionListener(errandRepository, detailsRepository, sotningsobjektRepository, stakeholderService, templatingMapper, templatingIntegration, attachmentService);
+		listener = new EgensotningDecisionListener(errandRepository, detailsRepository, sotningsobjektRepository, stakeholderService, new EgensotningBeslutMapper(), documentService, attachmentService);
 	}
 
 	@Test
@@ -86,15 +84,11 @@ class EgensotningDecisionListenerTest {
 
 		listener.on(event("APPROVED"));
 
-		assertThat(requestCaptor.getValue().getIdentifier()).isEqualTo("egensotning-beslut");
-		assertThat(requestCaptor.getValue().getParameters())
+		assertThat(parametersCaptor.getValue())
 			.containsEntry("approved", true)
 			.containsEntry("applicantName", "Testa Testsson");
-		// Texten byggs om från aktuella uppgifter, inte från beslutets lagrade beskrivning.
-		assertThat((String) requestCaptor.getValue().getParameters().get("decisionText"))
-			.startsWith("Ansökan om egensotning godkänd.")
-			.contains("Kamin", "Redigerad motivering.")
-			.doesNotContain("Gammal text");
+		// Motiveringen är den aktuella, inte beslutets lagrade beskrivning. Juridiken står bara i mallen.
+		assertThat(parametersCaptor.getValue()).containsEntry("decisionText", "Redigerad motivering.");
 		verify(attachmentService).createAttachment(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, PDF, "beslut-egensotning-EGS-2026-0001.pdf", "application/pdf", "DECISION");
 	}
 
@@ -105,8 +99,8 @@ class EgensotningDecisionListenerTest {
 
 		listener.on(event("REJECTED"));
 
-		assertThat(requestCaptor.getValue().getParameters()).containsEntry("approved", false);
-		assertThat((String) requestCaptor.getValue().getParameters().get("decisionText")).startsWith("Ansökan om egensotning avslås");
+		assertThat(parametersCaptor.getValue()).containsEntry("approved", false);
+		assertThat((String) parametersCaptor.getValue().get("decisionText")).startsWith("Räddningstjänsten bedömer efter manuell granskning").doesNotContain("överklagas");
 		verify(attachmentService).createAttachment(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, PDF, "beslut-egensotning-EGS-2026-0001.pdf", "application/pdf", "DECISION");
 	}
 
@@ -130,14 +124,14 @@ class EgensotningDecisionListenerTest {
 		listener.on(event("APPROVED"));
 
 		verifyNoMoreInteractions(attachmentService);
-		verifyNoInteractions(templatingIntegration);
+		verifyNoInteractions(documentService);
 	}
 
 	@Test
 	void otherErrandTypesAreIgnored() {
 		listener.on(new DecisionRecorded("decision-1", ERRAND_ID, "ANNAN_TYP", "APPROVED", null, null, null));
 
-		verifyNoInteractions(errandRepository, detailsRepository, attachmentService, templatingIntegration);
+		verifyNoInteractions(errandRepository, detailsRepository, attachmentService, documentService);
 	}
 
 	@Test
@@ -146,13 +140,13 @@ class EgensotningDecisionListenerTest {
 
 		listener.on(event("APPROVED"));
 
-		verifyNoInteractions(detailsRepository, attachmentService, templatingIntegration);
+		verifyNoInteractions(detailsRepository, attachmentService, documentService);
 	}
 
 	@Test
-	void templatingFailureStoresNothingAndIsPropagatedForRetry() {
+	void documentFailureStoresNothingAndIsPropagatedForRetry() {
 		errandAndDetails(errand("REJECTED"), details());
-		when(templatingIntegration.renderPdf(eq(MUNICIPALITY_ID), any())).thenThrow(new IllegalStateException("nere"));
+		when(documentService.renderPdf(eq(DocumentTemplate.EGENSOTNING_BESLUT), any())).thenThrow(new IllegalStateException("nere"));
 
 		assertThatThrownBy(() -> listener.on(event("REJECTED"))).hasMessage("nere");
 
@@ -166,7 +160,7 @@ class EgensotningDecisionListenerTest {
 		when(stakeholderService.readAll(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(List.of(
 			Stakeholder.create().withRole("BSK").withFirstName("Kontroll").withLastName("Kontrollsson"),
 			Stakeholder.create().withRole("APPLICANT").withFirstName("Testa").withLastName("Testsson")));
-		when(templatingIntegration.renderPdf(eq(MUNICIPALITY_ID), requestCaptor.capture())).thenReturn(PDF);
+		when(documentService.renderPdf(eq(DocumentTemplate.EGENSOTNING_BESLUT), parametersCaptor.capture())).thenReturn(PDF);
 	}
 
 	private void errandAndDetails(final ErrandEntity errand, final EgensotningDetailsEntity details) {

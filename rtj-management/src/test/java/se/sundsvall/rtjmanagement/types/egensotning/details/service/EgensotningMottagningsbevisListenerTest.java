@@ -2,9 +2,9 @@ package se.sundsvall.rtjmanagement.types.egensotning.details.service;
 
 import generated.se.sundsvall.messaging.EmailAttachment;
 import generated.se.sundsvall.messaging.EmailRequest;
-import generated.se.sundsvall.templating.RenderRequest;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,13 +18,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
 import se.sundsvall.rtjmanagement.core.service.event.ErrandAssigned;
+import se.sundsvall.rtjmanagement.documents.service.DocumentService;
+import se.sundsvall.rtjmanagement.documents.service.DocumentTemplate;
 import se.sundsvall.rtjmanagement.stakeholders.api.model.Stakeholder;
 import se.sundsvall.rtjmanagement.stakeholders.service.StakeholderService;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.EgensotningDetailsRepository;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.model.EgensotningDetailsEntity;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.messaging.MessagingClient;
-import se.sundsvall.rtjmanagement.types.egensotning.details.integration.templating.MottagningsbevisTemplatingMapper;
-import se.sundsvall.rtjmanagement.types.egensotning.details.integration.templating.TemplatingIntegration;
+import se.sundsvall.rtjmanagement.types.egensotning.details.service.mapper.MottagningsbevisMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -55,10 +56,10 @@ class EgensotningMottagningsbevisListenerTest {
 	private StakeholderService stakeholderService;
 
 	@Mock
-	private MottagningsbevisTemplatingMapper mapper;
+	private MottagningsbevisMapper mapper;
 
 	@Mock
-	private TemplatingIntegration templatingIntegration;
+	private DocumentService documentService;
 
 	@Mock
 	private MessagingClient messagingClient;
@@ -67,7 +68,7 @@ class EgensotningMottagningsbevisListenerTest {
 
 	@BeforeEach
 	void setUp() {
-		listener = new EgensotningMottagningsbevisListener(errandRepository, detailsRepository, stakeholderService, mapper, templatingIntegration, messagingClient);
+		listener = new EgensotningMottagningsbevisListener(errandRepository, detailsRepository, stakeholderService, mapper, documentService, messagingClient);
 	}
 
 	@ParameterizedTest
@@ -78,12 +79,12 @@ class EgensotningMottagningsbevisListenerTest {
 		final var errand = errand(status);
 		final var details = EgensotningDetailsEntity.create().withErrandId(ERRAND_ID);
 		final var applicant = Stakeholder.create().withRole("APPLICANT").withFirstName("Testa");
-		final var request = new RenderRequest().identifier("mall");
+		final var parameters = Map.<String, Object>of("applicantName", "Testa");
 		when(errandRepository.findById(ERRAND_ID)).thenReturn(Optional.of(errand));
 		when(detailsRepository.findByErrandId(ERRAND_ID)).thenReturn(Optional.of(details));
 		when(stakeholderService.readAll(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(List.of(Stakeholder.create().withRole("BSK"), applicant));
-		when(mapper.toRenderRequest(errand, details, applicant)).thenReturn(request);
-		when(templatingIntegration.renderPdf(MUNICIPALITY_ID, request)).thenReturn(PDF);
+		when(mapper.toParameters(errand, details, applicant)).thenReturn(parameters);
+		when(documentService.renderPdf(DocumentTemplate.EGENSOTNING_MOTTAGNINGSBEVIS, parameters)).thenReturn(PDF);
 
 		listener.on(event("EGENSOTNING", previousAssignee));
 
@@ -100,14 +101,14 @@ class EgensotningMottagningsbevisListenerTest {
 	void reassignmentDoesNotSendAnotherReceipt() {
 		listener.on(event("EGENSOTNING", "bsk-0"));
 
-		verifyNoInteractions(errandRepository, templatingIntegration, messagingClient);
+		verifyNoInteractions(errandRepository, documentService, messagingClient);
 	}
 
 	@Test
 	void otherErrandTypesAreIgnored() {
 		listener.on(event("ANNAN_TYP", null));
 
-		verifyNoInteractions(errandRepository, templatingIntegration, messagingClient);
+		verifyNoInteractions(errandRepository, documentService, messagingClient);
 	}
 
 	@ParameterizedTest
@@ -119,7 +120,7 @@ class EgensotningMottagningsbevisListenerTest {
 
 		listener.on(event("EGENSOTNING", null));
 
-		verifyNoInteractions(templatingIntegration, messagingClient);
+		verifyNoInteractions(documentService, messagingClient);
 	}
 
 	@Test
@@ -128,7 +129,7 @@ class EgensotningMottagningsbevisListenerTest {
 
 		listener.on(event("EGENSOTNING", null));
 
-		verifyNoInteractions(templatingIntegration, messagingClient);
+		verifyNoInteractions(documentService, messagingClient);
 	}
 
 	@ParameterizedTest
@@ -139,15 +140,15 @@ class EgensotningMottagningsbevisListenerTest {
 
 		listener.on(event("EGENSOTNING", null));
 
-		verifyNoInteractions(templatingIntegration, messagingClient);
+		verifyNoInteractions(documentService, messagingClient);
 	}
 
 	@Test
-	void templatingFailureSendsNoEmailAndIsPropagatedForRetry() {
+	void documentFailureSendsNoEmailAndIsPropagatedForRetry() {
 		final var errand = errand("UNDER_MANUAL_REVIEW");
 		when(errandRepository.findById(ERRAND_ID)).thenReturn(Optional.of(errand));
-		when(mapper.toRenderRequest(errand, null, null)).thenReturn(new RenderRequest());
-		when(templatingIntegration.renderPdf(MUNICIPALITY_ID, new RenderRequest())).thenThrow(new IllegalStateException("nere"));
+		when(mapper.toParameters(errand, null, null)).thenReturn(Map.of());
+		when(documentService.renderPdf(DocumentTemplate.EGENSOTNING_MOTTAGNINGSBEVIS, Map.of())).thenThrow(new IllegalStateException("nere"));
 
 		assertThatThrownBy(() -> listener.on(event("EGENSOTNING", null))).hasMessage("nere");
 

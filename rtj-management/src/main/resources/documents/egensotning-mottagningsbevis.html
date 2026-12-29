@@ -1,0 +1,27 @@
+{#
+  Mottagningsbevis för egen sotning. Skickas med e-post när en handläggare tilldelas ärendet.
+
+  Uppgifter: applicantName, applicantAddress, applicantCity, personnummer, fastighetsbeteckning, propertyAddress,
+  errandNumber, handlaggare (användarnamn), date.
+
+  Personnumret visas inte, eftersom beviset skickas med vanlig e-post. Handläggaren visas inte, eftersom sökanden
+  inte ska se vem som handlägger ärendet.
+#}
+{% extends "_brev" %}
+{% set utkast = true %}
+{% block titel %}Mottagningsbevis {{ errandNumber }}{% endblock %}
+{% block beskrivning %}Bekräftelse på att ansökan om egen sotning har kommit in{% endblock %}
+{% block innehall %}
+<p class="mottagare">{{ applicantName }}<br>{{ applicantAddress }}<br>{{ applicantCity }}</p>
+<h1>Mottagningsbevis</h1>
+<table class="uppgifter">
+{{ uppgift("Diarienummer", errandNumber) }}
+{{ uppgift("Datum", date) }}
+{{ uppgift("Ärende", "Ansökan om egen sotning") }}
+{{ uppgift("Fastighet", fastighetsbeteckning) }}
+{{ uppgift("Adress", propertyAddress) }}
+</table>
+<p>Räddningstjänsten har tagit emot din ansökan om egen sotning, och handläggningen har påbörjats.</p>
+<p>Enligt 9 § förvaltningslagen (2017:900) ska ett ärende handläggas så enkelt, snabbt och kostnadseffektivt som möjligt utan att rättssäkerheten eftersätts.</p>
+<p>Du kan följa ditt ärende på Mina sidor. Behöver räddningstjänsten fler uppgifter kontaktar vi dig.</p>
+{% endblock %}

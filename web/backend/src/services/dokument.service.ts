@@ -1,7 +1,6 @@
-import { EGENSOTNING_DECISION_TEMPLATE, getApiBase, MUNICIPALITY_ID } from '@config';
+import { MUNICIPALITY_ID, RTJ_MANAGEMENT_BASE_URL, RTJ_NAMESPACE } from '@config';
 import { maskPersonNumber } from '@utils/util';
-import ApiService from './api.service';
-import { RenderRequest, RenderResponse } from '@/data-contracts/templating/data-contracts';
+import ExternalApiService from './external-api.service';
 import { Decision, EgensotningDetails, Errand, Sotningsobjekt, Stakeholder } from '@/data-contracts/rtj-management/data-contracts';
 
 /** Everything needed to render an egensotning decision document. */
@@ -17,20 +16,27 @@ export interface DecisionContext {
 }
 
 /**
- * Renders decision documents from the Templating 2.1 API (WSO2-subscribed, so it
- * reuses ApiService's bearer-token flow). `render`/`render/pdf` return the output
- * as a BASE64 string (HTML resp. PDF).
+ * Uppgifterna som den gemensamma mallen raddningstjansten-tillstand-beslut visar. Tomma uppgifter visas inte.
+ * En ny uppgift måste läggas till även i mallen, i rtj-management/src/main/resources/documents. Det kontrolleras
+ * av test/dokument.test.ts.
  */
-export class TemplatingService {
-  private readonly api = new ApiService();
+export type DokumentUppgifter = { rubrik: string; diarienummer: string } & Partial<
+  Record<
+    | 'adressat' | 'anlaggning' | 'arende' | 'atgardade' | 'avsyning' | 'bakgrund' | 'beslut' | 'bilagor' | 'brister'
+    | 'datum' | 'ejUppfyllda' | 'forslag' | 'forvaring' | 'frist' | 'fullstandig' | 'giltigt' | 'godkandaPersoner'
+    | 'grund' | 'handlaggare' | 'handlaggningstid' | 'hanteringsplats' | 'klagande' | 'krav' | 'kvalitetsgranskare'
+    | 'lagrum' | 'meddelande' | 'motivering' | 'overklagan' | 'overklagatBeslut' | 'slag' | 'sokande' | 'till'
+    | 'tillsynsdatum' | 'varor' | 'villkor' | 'yttrande',
+    string
+  >
+>;
 
-  private templateId(): string {
-    return EGENSOTNING_DECISION_TEMPLATE || 'egensotning-beslut';
-  }
-
-  private base(): string {
-    return `${getApiBase('templating')}/${MUNICIPALITY_ID}`;
-  }
+/**
+ * Skapar beslut och brev. Mallarna och PDF:erna finns i ärendetjänsten (rtj-management), så att alla dokument
+ * görs på samma sätt oavsett om de skapas av handläggaren eller av processen.
+ */
+export class DokumentService {
+  private readonly api = new ExternalApiService(RTJ_MANAGEMENT_BASE_URL || '');
 
   private applicantName(stakeholders: Stakeholder[]): string {
     const a = stakeholders.find(s => s.role === 'APPLICANT') ?? stakeholders[0];
@@ -38,7 +44,7 @@ export class TemplatingService {
     return a.organizationName || `${a.firstName ?? ''} ${a.lastName ?? ''}`.trim();
   }
 
-  /** Assemble the Pebble template parameters (personnummer is always masked). */
+  /** Assemble the template parameters (personnummer is always masked). */
   public buildDecisionParams(ctx: DecisionContext): Record<string, unknown> {
     const { errand, details, sotningsobjekt, stakeholders, decisions, approved, decisionText, decidedBy } = ctx;
     const latestDecision = (decisions ?? [])
@@ -65,32 +71,35 @@ export class TemplatingService {
         branslemangd: o.branslemangd ?? '',
         sotningsintervallVeckor: o.sotningsintervallVeckor ?? '',
       })),
-      decisionText: decisionText ?? '',
+      decisionText: decisionText ?? details?.motivering ?? '',
       decidedBy: decidedBy ?? errand.assignedUserId ?? '',
     };
   }
 
-  private async render(path: 'render' | 'render/pdf', parameters: Record<string, unknown>, identifier?: string): Promise<string> {
-    const body: RenderRequest = { identifier: identifier ?? this.templateId(), parameters };
-    const res = await this.api.post<RenderResponse, RenderRequest>({ url: `${this.base()}/${path}`, data: body });
-    return res.data.output ?? '';
+  private async render(format: 'html' | 'pdf', template: string, parameters: Record<string, unknown>): Promise<Buffer> {
+    const res = await this.api.post<ArrayBuffer>(
+      `/${MUNICIPALITY_ID}/${RTJ_NAMESPACE || 'EGENSOTNING'}/documents/${format}`,
+      { template, parameters },
+      {
+        responseType: 'arraybuffer',
+        headers: { Accept: `${format === 'pdf' ? 'application/pdf' : 'text/html'}, application/problem+json` },
+      },
+    );
+    return Buffer.from(res.data);
   }
 
   /** Rendered decision as an HTML string (for the preview dialog). */
   public async renderHtml(ctx: DecisionContext): Promise<string> {
-    const out = await this.render('render', this.buildDecisionParams(ctx));
-    return Buffer.from(out, 'base64').toString('utf8');
+    return (await this.render('html', 'egensotning-beslut', this.buildDecisionParams(ctx))).toString('utf8');
   }
 
   /** Rendered decision as a PDF buffer. */
   public async renderPdf(ctx: DecisionContext): Promise<Buffer> {
-    const out = await this.render('render/pdf', this.buildDecisionParams(ctx));
-    return Buffer.from(out, 'base64');
+    return this.render('pdf', 'egensotning-beslut', this.buildDecisionParams(ctx));
   }
 
-  /** Beslut om tillstånd för brandfarlig eller explosiv vara (Nytt i tjänsten). */
-  public async renderTillstandPdf(parameters: Record<string, unknown>): Promise<Buffer> {
-    const out = await this.render('render/pdf', parameters, 'raddningstjansten-tillstand-beslut');
-    return Buffer.from(out, 'base64');
+  /** Beslut och brev i övriga flöden: tillstånd, tillsyn, remiss, överklagande och återkallelse. */
+  public async renderTillstandPdf(uppgifter: DokumentUppgifter): Promise<Buffer> {
+    return this.render('pdf', 'raddningstjansten-tillstand-beslut', uppgifter);
   }
 }

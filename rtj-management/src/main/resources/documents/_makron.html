@@ -1,0 +1,5 @@
+{# En rad i uppgiftstabellen. Tomma uppgifter visas inte. #}
+{% macro uppgift(rubrik, varde) %}{% if varde is not empty %}<tr><th scope="row">{{ rubrik }}</th><td class="text">{{ varde }}</td></tr>{% endif %}{% endmacro %}
+
+{# Ett avsnitt med rubrik. Radbrytningar i texten behålls. Tomma avsnitt visas inte. #}
+{% macro avsnitt(rubrik, varde) %}{% if varde is not empty %}<h2>{{ rubrik }}</h2><p class="text">{{ varde }}</p>{% endif %}{% endmacro %}

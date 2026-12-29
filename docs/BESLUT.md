@@ -20,7 +20,7 @@ Det nya byggs som riktig kod i kopian av sprintens repon, i ett eget privat repo
 
 ## B5. Myndighetsbeslutet följer AoT:s modell (2026-11-17)
 
-I Draken AoT ligger remiss, beslut, kontrollpunkter och protokoll inne i SupportManagement. Det finns ingen egen tjänst för dem. Prototypen bygger därför samma modell i ärendetjänsten: remissens status och bilagor, beslutets utfall, villkor, giltighetstid och lagrum, yttrandets fyra utfall och protokollets kontroll- och åtgärdspunkter. Då känns arbetet likadant för handläggare som använder båda, och remisser kan utbytas utan översättning. Fristående tjänster som redan finns återanvänds: Party Assets för tillstånd, Messaging, Templating, Party, Citizen, Operaton, Eneo och Billing Preprocessor.
+I Draken AoT ligger remiss, beslut, kontrollpunkter och protokoll inne i SupportManagement. Det finns ingen egen tjänst för dem. Prototypen bygger därför samma modell i ärendetjänsten: remissens status och bilagor, beslutets utfall, villkor, giltighetstid och lagrum, yttrandets fyra utfall och protokollets kontroll- och åtgärdspunkter. Då känns arbetet likadant för handläggare som använder båda, och remisser kan utbytas utan översättning. Fristående tjänster som redan finns återanvänds: Party Assets för tillstånd, Messaging, Party, Citizen, Operaton, Eneo och Billing Preprocessor. Templating används inte: mallarna är få, och ligger i ärendetjänsten (se [MALLAR.md](MALLAR.md)).
 
 ## B6. Processmotorn (2026-11-17)
 

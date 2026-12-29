@@ -29,7 +29,7 @@ import { arendefunktioner, Arendefunktioner, AVSLUTADE } from '@services/arendef
 import { aterkallaEgenSotning } from '@services/aterkallelse.service';
 import { farSeSekretess, harSakomrade, ORGANISATION, Sekretess, sekretessFor } from '@services/behorighet.service';
 import { lasTillsynshandelser, TILLSYN_TYP, tillsynLage, TillsynLage, TillsynHandelse } from '@services/tillsyn.service';
-import { DecisionContext, TemplatingService } from '@services/templating.service';
+import { DecisionContext, DokumentService } from '@services/dokument.service';
 import { SessionUser } from '@interfaces/user.interface';
 import {
   Attachment,
@@ -197,7 +197,7 @@ interface CitizenErrandListItem extends Errand {
 @Controller()
 export class ErrandController {
   private readonly errandService = new ErrandService();
-  private readonly templatingService = new TemplatingService();
+  private readonly dokumentService = new DokumentService();
 
   private citizenUserId(user: SessionUser): string {
     return `medborgare-${user.personNumber}`;
@@ -941,7 +941,7 @@ export class ErrandController {
       rendera: async () => {
         const errand = await this.errandService.getErrand(id);
         const ctx = await this.loadDecisionContext(errand, approved, decisionText || undefined, decidedBy);
-        return { pdf: await this.templatingService.renderPdf(ctx), nummer: errand.errandNumber ?? id };
+        return { pdf: await this.dokumentService.renderPdf(ctx), nummer: errand.errandNumber ?? id };
       },
       besluta: () =>
         this.errandService.sendProcessMessage(id, {
@@ -977,7 +977,7 @@ export class ErrandController {
     const decidedBy = user.name || user.username || 'handläggare';
     const errand = await this.errandService.getErrand(id);
     const ctx = await this.loadDecisionContext(errand, approved, decisionText || undefined, decidedBy);
-    const html = await this.templatingService.renderHtml(ctx);
+    const html = await this.dokumentService.renderHtml(ctx);
     return { html };
   }
 
@@ -1059,7 +1059,7 @@ export class ErrandController {
       throw new HttpException(409, 'No decision available for this errand yet');
     }
     const ctx = await this.loadDecisionContext(errand, errand.status === 'DECIDED');
-    const pdf = await this.templatingService.renderPdf(ctx);
+    const pdf = await this.dokumentService.renderPdf(ctx);
     return this.sendPdf(res, pdf, `Beslut-${errand.errandNumber ?? id}.pdf`);
   }
 

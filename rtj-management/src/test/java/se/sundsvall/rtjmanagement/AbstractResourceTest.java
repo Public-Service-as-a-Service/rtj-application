@@ -16,6 +16,7 @@ import se.sundsvall.rtjmanagement.attachments.service.AttachmentService;
 import se.sundsvall.rtjmanagement.conversation.service.MessageService;
 import se.sundsvall.rtjmanagement.core.service.ErrandService;
 import se.sundsvall.rtjmanagement.decisions.service.DecisionService;
+import se.sundsvall.rtjmanagement.documents.service.DocumentService;
 import se.sundsvall.rtjmanagement.metadata.service.MetadataService;
 import se.sundsvall.rtjmanagement.namespaceconfig.service.NamespaceConfigService;
 import se.sundsvall.rtjmanagement.notes.service.NoteService;
@@ -61,6 +62,9 @@ public abstract class AbstractResourceTest {
 
 	@MockitoBean
 	protected MessageService messageService;
+
+	@MockitoBean
+	protected DocumentService documentService;
 
 	@MockitoBean
 	protected ErrandService errandService;

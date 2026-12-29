@@ -48,7 +48,7 @@ databasen får samma lösenord som ärendetjänstens. Processmodellen läggs in 
 2. Fyll i värdena i fliken Environment. Obligatoriska värden är markerade med `:?` i filen. Dokploy visar vilket som saknas.
 3. Peka domänen på tjänsten `frontend`, port 80.
 
-`CITIZEN_URL` ska innehålla version och kommun (`.../citizen/3.0/2281`), `TEMPLATING_URL` och `MESSAGING_URL` bara version.
+`CITIZEN_URL` ska innehålla version och kommun (`.../citizen/3.0/2281`), `MESSAGING_URL` bara version.
 
 Processmotorn ingår inte i filen för test och produktion. `OPERATON_URL` pekar på en motor som körs för sig, med samma miljö som profil.
 Den behöver `RTJ_MANAGEMENT_URL`, `MESSAGING_URL`, `TOKEN_URL`, `CLIENT_KEY`, `CLIENT_SECRET`, `DB_HOST` och `DB_PASSWORD`.

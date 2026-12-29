@@ -1,0 +1,55 @@
+{#
+  Gemensam mall för tillstånd, tillsyn, remiss, överklagande och återkallelse. Webben fyller bara i de uppgifter som
+  gäller det enskilda dokumentet, och tomma uppgifter visas inte.
+
+  Lagrum och överklagandehänvisning kommer från webben (web/backend), eftersom de skiljer sig mellan besluten.
+  En ny uppgift läggs till både här och i DokumentUppgifter i web/backend/src/services/dokument.service.ts.
+#}
+{% extends "_brev" %}
+{% set utkast = true %}
+{% block titel %}{{ rubrik }} {{ diarienummer }}{% endblock %}
+{% block beskrivning %}Dokument från räddningstjänsten{% endblock %}
+{% block innehall %}
+<h1>{{ rubrik }}</h1>
+<table class="uppgifter">
+{{ uppgift("Diarienummer", diarienummer) }}
+{{ uppgift("Datum", datum) }}
+{{ uppgift("Till", till) }}
+{{ uppgift("Sökande", sokande) }}
+{{ uppgift("Adressat", adressat) }}
+{{ uppgift("Klagande", klagande) }}
+{{ uppgift("Överklagat beslut", overklagatBeslut) }}
+{{ uppgift("Ärende", arende) }}
+{{ uppgift("Slag av tillstånd", slag) }}
+{{ uppgift("Anläggning", anlaggning) }}
+{{ uppgift("Hanteringsplats", hanteringsplats) }}
+{{ uppgift("Förvaring", forvaring) }}
+{{ uppgift("Tillsynsdatum", tillsynsdatum) }}
+</table>
+{{ avsnitt("Fullständig ansökan", fullstandig) }}
+{{ avsnitt("Handläggningstid", handlaggningstid) }}
+{{ avsnitt("Bakgrund", bakgrund) }}
+{{ avsnitt("Grund för tillsyn", grund) }}
+{{ avsnitt("Brister", brister) }}
+{{ avsnitt("Krav som inte är uppfyllda", ejUppfyllda) }}
+{{ avsnitt("Åtgärdade brister", atgardade) }}
+{{ avsnitt("Förslag till beslut", forslag) }}
+{{ avsnitt("Beslut", beslut) }}
+{{ avsnitt("Yttrande", yttrande) }}
+{{ avsnitt("Meddelande", meddelande) }}
+{{ avsnitt("Varor och mängder", varor) }}
+{{ avsnitt("Giltighetstid", giltigt) }}
+{{ avsnitt("Krav", krav) }}
+{{ avsnitt("Villkor", villkor) }}
+{{ avsnitt("Avsyning", avsyning) }}
+{{ avsnitt("Föreståndare och deltagare", godkandaPersoner) }}
+{{ avsnitt("Motivering", motivering) }}
+{{ avsnitt("Lagrum", lagrum) }}
+{{ avsnitt("Svara senast", frist) }}
+{{ avsnitt("Bilagor", bilagor) }}
+{{ avsnitt("Hur man överklagar", overklagan) }}
+<div class="underskrift">
+{% if handlaggare is not empty %}<p>Handläggare: {{ handlaggare }}</p>{% endif %}
+{% if kvalitetsgranskare is not empty %}<p>Kvalitetsgranskat av: {{ kvalitetsgranskare }}</p>{% endif %}
+</div>
+{% endblock %}
