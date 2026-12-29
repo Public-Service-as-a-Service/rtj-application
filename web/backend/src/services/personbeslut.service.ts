@@ -1,6 +1,7 @@
 import { Errand } from '@/data-contracts/rtj-management/data-contracts';
 import { ErrandService } from './errand.service';
-import { TemplatingService } from './templating.service';
+import { overklagandehanvisning } from './aterkallelse.service';
+import { DokumentService } from './dokument.service';
 import { TillstandService } from './tillstand.service';
 import { logger } from '@utils/logger';
 
@@ -23,8 +24,7 @@ export async function egetBeslut(
   await tillstand.besluta(id, { decisionType: b.decisionType, value: b.value, description: [b.beslut, b.motivering].filter(Boolean).join('\n\n'), createdBy: handlaggare.namn } as never);
   const beslutId = (await errands.getDecisions(id).catch(() => [])).filter(d => d.decisionType === b.decisionType).slice(-1)[0]?.id;
   try {
-    const gar = b.value === 'REJECTED' || b.decisionType === 'ATERKALLELSE';
-    const pdf = await new TemplatingService().renderTillstandPdf({
+    const pdf = await new DokumentService().renderTillstandPdf({
       rubrik: b.rubrik,
       diarienummer: errand.errandNumber ?? id,
       beslut: b.beslut,
@@ -32,7 +32,7 @@ export async function egetBeslut(
       lagrum: b.decisionType === 'ATERKALLELSE'
         ? '20 § lagen (2010:1011) om brandfarliga och explosiva varor'
         : '19 och 19 a §§ lagen (2010:1011) om brandfarliga och explosiva varor, 14 § förordningen (2010:1075) om brandfarliga och explosiva varor',
-      overklagan: gar ? 'Beslutet kan överklagas till Länsstyrelsen Västernorrland. Överklagandet skickas till räddningstjänsten och ska ha kommit in inom tre veckor från att ni fick del av beslutet.' : '',
+      overklagan: overklagandehanvisning(b),
       handlaggare: handlaggare.namn,
       datum: idag(),
     });

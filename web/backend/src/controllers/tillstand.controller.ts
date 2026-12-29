@@ -7,7 +7,8 @@ import adminMiddleware from '@middlewares/admin.middleware';
 import editorMiddleware from '@middlewares/editor.middleware';
 import { HttpException } from '@exceptions/HttpException';
 import { ErrandService, TILLSTAND_TYPER } from '@services/errand.service';
-import { TemplatingService } from '@services/templating.service';
+import { DokumentService } from '@services/dokument.service';
+import { overklagandehanvisning } from '@services/aterkallelse.service';
 import {
   arBifall, Handelse, Handling, HANDLINGSTYPER, kraverGranskning, LAGRUM, mangderPerKategori, plusManader, raknaLage, Sammanhang, TillstandService, Utfall, UTFALL,
 } from '@services/tillstand.service';
@@ -19,6 +20,7 @@ import { arChef, sekretessFor } from '@services/behorighet.service';
 import { AnlaggningService } from '@services/anlaggning.service';
 import { UploadFile } from '@services/errand.service';
 import { logger } from '@utils/logger';
+import { maskeraIdnummer } from '@utils/personnummer';
 import { Errand } from '@/data-contracts/rtj-management/data-contracts';
 
 /**
@@ -49,7 +51,7 @@ const svDatum = (d: string) => new Date(d).toLocaleDateString('sv-SE');
 export class TillstandController {
   private readonly errands = new ErrandService();
   private readonly tillstand = new TillstandService();
-  private readonly templating = new TemplatingService();
+  private readonly dokument = new DokumentService();
   private readonly notiser = new NotisService();
 
   /** Ladda upp filer och spara i vilket sammanhang de hör hemma, som en händelse i ärendet. */
@@ -124,10 +126,10 @@ export class TillstandController {
     try {
       const sokande = (await this.errands.getStakeholders(id).catch(() => [])).find(s => s.role === 'APPLICANT');
       const frist = plusManader(datum, 3);
-      const pdf = await this.templating.renderTillstandPdf({
+      const pdf = await this.dokument.renderTillstandPdf({
         rubrik: 'Mottagningsbevis',
         diarienummer: errand.errandNumber ?? id,
-        sokande: `${sokande?.organizationName ?? ''} (${sokande?.externalId ?? ''})`,
+        sokande: `${sokande?.organizationName ?? ''} (${maskeraIdnummer(sokande?.externalId)})`,
         arende: errand.title ?? '',
         fullstandig: `Ansökan är fullständig ${datum}.`,
         handlaggningstid: `Räddningstjänsten ska fatta beslut inom tre månader, senast ${frist} (17 § förordningen om brandfarliga och explosiva varor).`,
@@ -179,10 +181,10 @@ export class TillstandController {
     let bilagor: Handling[] = [];
     try {
       const sokande = (await this.errands.getStakeholders(id).catch(() => [])).find(s => s.role === 'APPLICANT');
-      const pdf = await this.templating.renderTillstandPdf({
+      const pdf = await this.dokument.renderTillstandPdf({
         rubrik: 'Föreläggande om komplettering',
         diarienummer: errand.errandNumber ?? id,
-        sokande: `${sokande?.organizationName ?? ''} (${sokande?.externalId ?? ''})`,
+        sokande: `${sokande?.organizationName ?? ''} (${maskeraIdnummer(sokande?.externalId)})`,
         arende: errand.title ?? '',
         beslut: `Ni föreläggs att senast ${sistaDatum} komma in med följande handlingar:\n${text}`,
         motivering: 'Räddningstjänsten behöver handlingarna för att kunna pröva ansökan. Kommer kompletteringen inte in i tid, eller är den bristfällig, kan beslut fattas på befintligt underlag. Det innebär normalt att ansökan avslås och att hantering förbjuds.',
@@ -457,7 +459,7 @@ export class TillstandController {
       });
       utfardat = (await this.tillstand.tillstand(id).catch(() => [])).slice(-1)[0] ?? {};
     }
-    // Beslutsdokumentet med föreskriftens innehåll (punkt 35–43). Mallen är en illustration i demon.
+    // Beslutsdokumentet med föreskriftens innehåll (punkt 35–43).
     try {
       const sokande = stakeholders.find(s => s.role === 'APPLICANT');
       const d = (tillstandUppg?.details ?? {}) as Record<string, string | undefined>;
@@ -472,10 +474,10 @@ export class TillstandController {
           }).join('\n')
         : (() => { const m = mangderPerKategori(varor); return [...m.kategorier.map(k => `${k.kategori}: ${k.mangd}`), ...(m.sarskilt.length ? ['Särskilt redovisade: ' + m.sarskilt.join(', ')] : [])].join('\n'); })();
       const valda = (forslag.bilagor ?? []).map(b => b.namn);
-      const pdf = await this.templating.renderTillstandPdf({
+      const pdf = await this.dokument.renderTillstandPdf({
         rubrik: `Beslut: ${u.text.toLowerCase()} – ${explosiv ? 'explosiv vara' : 'brandfarlig vara'}`,
         diarienummer: errand.errandNumber ?? errand.id,
-        sokande: `${sokande?.organizationName ?? ''} (${sokande?.externalId ?? ''})`,
+        sokande: `${sokande?.organizationName ?? ''} (${maskeraIdnummer(sokande?.externalId)})`,
         slag: SUBTYP[t.subtyp ?? ''] ?? '',
         hanteringsplats: plats,
         forvaring: explosiv && t.forvaring ? (t.forvaring === 'FAST' ? 'Fast plats' : 'Flyttbart förråd') : '',
@@ -488,6 +490,7 @@ export class TillstandController {
         motivering: forslag.motivering ?? '',
         bilagor: valda.join('\n'),
         lagrum: (LAGRUM[errand.typeSlug ?? ''] ?? []).join('\n'),
+        overklagan: overklagandehanvisning({ decisionType: utfall, value: u.varde }),
         handlaggare: handlaggare.namn,
         kvalitetsgranskare: granskare?.namn ?? '',
         datum: idag(),

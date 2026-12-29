@@ -9,9 +9,6 @@ integration:
     url: http://operaton.url
   citizen:
     url: http://citizen.url
-  templating:
-    url: http://templating.url
-    mottagningsbevis-template-identifier: egensotning-mottagningsbevis
   messaging:
     url: http://messaging.url
     redirect-email-to: mottagare@example.com
@@ -76,8 +73,6 @@ spring:
             token-uri: http://token.url
           citizen:
             token-uri: http://token.url
-          templating:
-            token-uri: http://token.url
           messaging:
             token-uri: http://token.url
         registration:
@@ -85,9 +80,6 @@ spring:
             client-id: the-client-id
             client-secret: the-client-secret
           citizen:
-            client-id: the-client-id
-            client-secret: the-client-secret
-          templating:
             client-id: the-client-id
             client-secret: the-client-secret
           messaging:

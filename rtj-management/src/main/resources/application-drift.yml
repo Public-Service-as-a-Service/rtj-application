@@ -7,8 +7,6 @@ integration:
     url: ${OPERATON_URL}
   citizen:
     url: ${CITIZEN_URL}
-  templating:
-    url: ${TEMPLATING_URL}
   messaging:
     url: ${MESSAGING_URL}
   eneo:
@@ -48,8 +46,6 @@ spring:
             token-uri: ${TOKEN_URL}
           citizen:
             token-uri: ${TOKEN_URL}
-          templating:
-            token-uri: ${TOKEN_URL}
           messaging:
             token-uri: ${TOKEN_URL}
         registration:
@@ -57,9 +53,6 @@ spring:
             client-id: ${CLIENT_KEY}
             client-secret: ${CLIENT_SECRET}
           citizen:
-            client-id: ${CLIENT_KEY}
-            client-secret: ${CLIENT_SECRET}
-          templating:
             client-id: ${CLIENT_KEY}
             client-secret: ${CLIENT_SECRET}
           messaging:

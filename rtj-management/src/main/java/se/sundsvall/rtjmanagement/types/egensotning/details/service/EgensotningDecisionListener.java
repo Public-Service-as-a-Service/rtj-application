@@ -8,11 +8,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import se.sundsvall.rtjmanagement.attachments.service.AttachmentService;
 import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
+import se.sundsvall.rtjmanagement.documents.service.DocumentService;
+import se.sundsvall.rtjmanagement.documents.service.DocumentTemplate;
 import se.sundsvall.rtjmanagement.shared.DecisionRecorded;
 import se.sundsvall.rtjmanagement.stakeholders.service.StakeholderService;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.EgensotningDetailsRepository;
-import se.sundsvall.rtjmanagement.types.egensotning.details.integration.templating.TemplatingIntegration;
-import se.sundsvall.rtjmanagement.types.egensotning.details.integration.templating.TemplatingMapper;
+import se.sundsvall.rtjmanagement.types.egensotning.details.service.mapper.EgensotningBeslutMapper;
 import se.sundsvall.rtjmanagement.types.egensotning.sotningsobjekt.integration.db.SotningsobjektRepository;
 
 import static org.springframework.http.MediaType.APPLICATION_PDF_VALUE;
@@ -21,12 +22,12 @@ import static se.sundsvall.rtjmanagement.types.egensotning.configuration.Egensot
 import static se.sundsvall.rtjmanagement.types.egensotning.configuration.EgensotningModuleConfig.TYPE_SLUG;
 
 /**
- * Renders the formal egensotning beslut as a PDF (via the templating service) and stores it as a
+ * Renders the formal egensotning beslut as a PDF and stores it as a
  * DECISION attachment on the errand whenever a decision is recorded.
  *
  * {@code @ApplicationModuleListener} runs asynchronously in a fresh transaction after the decision
- * commits, with the event durably staged in Spring Modulith's outbox in between — so a templating
- * outage can never fail the decision itself. A failure is propagated so that the event is marked as failed
+ * commits, with the event durably staged in Spring Modulith's outbox in between — so a failure to create
+ * the document can never fail the decision itself. A failure is propagated so that the event is marked as failed
  * and retried by {@code FailedEventRetryScheduler}. The validity period is set separately, by
  * {@link EgensotningDecisionValidityListener}.
  */
@@ -40,19 +41,19 @@ class EgensotningDecisionListener {
 	private final EgensotningDetailsRepository egensotningDetailsRepository;
 	private final SotningsobjektRepository sotningsobjektRepository;
 	private final StakeholderService stakeholderService;
-	private final TemplatingMapper templatingMapper;
-	private final TemplatingIntegration templatingIntegration;
+	private final EgensotningBeslutMapper beslutMapper;
+	private final DocumentService documentService;
 	private final AttachmentService attachmentService;
 
 	EgensotningDecisionListener(final ErrandRepository errandRepository, final EgensotningDetailsRepository egensotningDetailsRepository,
 		final SotningsobjektRepository sotningsobjektRepository, final StakeholderService stakeholderService,
-		final TemplatingMapper templatingMapper, final TemplatingIntegration templatingIntegration, final AttachmentService attachmentService) {
+		final EgensotningBeslutMapper beslutMapper, final DocumentService documentService, final AttachmentService attachmentService) {
 		this.errandRepository = errandRepository;
 		this.egensotningDetailsRepository = egensotningDetailsRepository;
 		this.sotningsobjektRepository = sotningsobjektRepository;
 		this.stakeholderService = stakeholderService;
-		this.templatingMapper = templatingMapper;
-		this.templatingIntegration = templatingIntegration;
+		this.beslutMapper = beslutMapper;
+		this.documentService = documentService;
 		this.attachmentService = attachmentService;
 	}
 
@@ -82,14 +83,12 @@ class EgensotningDecisionListener {
 			.findFirst()
 			.orElse(null);
 
-		// Bygg beslutstexten på nytt från aktuella details (ev. handläggar-redigerad motivering) i
-		// stället för den lagrade event.description() — så att en motivering som ändrats under manuell
-		// granskning slår igenom i beslutsdokumentet. Avslagstexten genereras här i stället för i BPMN.
-		final var decisionText = OUTCOME_APPROVED.equals(event.outcome())
-			? EgensotningDecisionTextBuilder.buildApprovalDocumentText(details, sotningsobjekt)
-			: EgensotningDecisionTextBuilder.buildRejectionDocumentText(details);
-		final var request = templatingMapper.toRenderRequest(event, errand, details, sotningsobjekt, applicant, decisionText);
-		final var pdf = templatingIntegration.renderPdf(errand.getMunicipalityId(), request);
+		// Motiveringen hämtas från aktuella details (ev. handläggar-redigerad) i stället för den lagrade
+		// event.description() — så att en motivering som ändrats under manuell granskning slår igenom i
+		// beslutsdokumentet. Lagstöd, villkor och överklagandehänvisning står i mallen.
+		final var motivering = EgensotningDecisionTextBuilder.documentMotivering(details, OUTCOME_APPROVED.equals(event.outcome()));
+		final var parameters = beslutMapper.toParameters(event, errand, details, sotningsobjekt, applicant, motivering);
+		final var pdf = documentService.renderPdf(DocumentTemplate.EGENSOTNING_BESLUT, parameters);
 		final var fileName = "beslut-egensotning-%s.pdf".formatted(
 			Optional.ofNullable(errand.getErrandNumber()).filter(StringUtils::hasText).orElse(event.decisionId()));
 

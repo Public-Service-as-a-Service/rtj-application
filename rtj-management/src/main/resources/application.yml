@@ -48,9 +48,6 @@ spring:
           citizen:
             authorization-grant-type: client_credentials
             provider: citizen
-          templating:
-            authorization-grant-type: client_credentials
-            provider: templating
           messaging:
             authorization-grant-type: client_credentials
             provider: messaging
@@ -64,11 +61,6 @@ integration:
   citizen:
     connect-timeout: 5
     read-timeout: 30
-  templating:
-    connect-timeout: 5
-    read-timeout: 30
-    template-identifier: egensotning-beslut
-    mottagningsbevis-template-identifier: egensotning-mottagningsbevis
   messaging:
     connect-timeout: 5
     read-timeout: 30

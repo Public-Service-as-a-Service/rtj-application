@@ -36,16 +36,9 @@ class EgensotningDecisionTextBuilderTest {
 	}
 
 	@Test
-	void rejectionHasMotivationAndAppealButNoConditions() {
-		final var text = EgensotningDecisionTextBuilder.buildRejectionDocumentText(details(null));
-
-		assertThat(text)
-			.startsWith("Ansökan om egensotning avslås efter manuell granskning. Fastighet: " + FASTIGHET + ". ")
-			.containsSubsequence(
-				"3 kap. 4 § andra stycket lagen (2003:778)",
-				"Motivering: räddningstjänsten bedömer efter manuell granskning att förutsättningarna",
-				"kan överklagas")
-			.doesNotContain("Villkor", "Sotningsobjekt som omfattas", "godkänd");
+	void documentHasOnlyTheMotivation() {
+		assertThat(EgensotningDecisionTextBuilder.documentMotivering(details(null), true)).startsWith("Räddningstjänsten bedömer att rengöring").endsWith("konstruktion och funktion.");
+		assertThat(EgensotningDecisionTextBuilder.documentMotivering(details(null), false)).startsWith("Räddningstjänsten bedömer efter manuell granskning").endsWith("inte är uppfyllda.");
 	}
 
 	@Test
@@ -55,9 +48,8 @@ class EgensotningDecisionTextBuilderTest {
 		assertThat(EgensotningDecisionTextBuilder.buildApprovalDescription(details, OBJEKT))
 			.contains("Motivering: Egen motivering. Villkor")
 			.doesNotContain("räddningstjänsten bedömer");
-		assertThat(EgensotningDecisionTextBuilder.buildRejectionDocumentText(details))
-			.contains("Motivering: Egen motivering. Detta beslut kan överklagas")
-			.doesNotContain("räddningstjänsten bedömer");
+		assertThat(EgensotningDecisionTextBuilder.documentMotivering(details, true)).isEqualTo("Egen motivering.");
+		assertThat(EgensotningDecisionTextBuilder.documentMotivering(details, false)).isEqualTo("Egen motivering.");
 	}
 
 	@Test
@@ -104,16 +96,8 @@ class EgensotningDecisionTextBuilderTest {
 	}
 
 	@Test
-	void documentTextIsNeverShortened() {
-		final var many = Collections.nCopies(500, SotningsobjektEntity.create().withTyp("Värmepanna"));
-		final var details = details("m".repeat(4096));
-
-		assertThat(EgensotningDecisionTextBuilder.buildApprovalDocumentText(details, many))
-			.contains(String.join("; ", Collections.nCopies(500, "Värmepanna")) + ". Motivering: " + "m".repeat(4096) + " Villkor")
-			.endsWith(APPEAL);
-		assertThat(EgensotningDecisionTextBuilder.buildRejectionDocumentText(details))
-			.contains("Motivering: " + "m".repeat(4096) + " Detta beslut kan överklagas")
-			.endsWith(APPEAL);
+	void documentMotivationIsNeverShortened() {
+		assertThat(EgensotningDecisionTextBuilder.documentMotivering(details("M".repeat(4096)), true)).isEqualTo("M".repeat(4096));
 	}
 
 	private static EgensotningDetailsEntity details(final String motivering) {

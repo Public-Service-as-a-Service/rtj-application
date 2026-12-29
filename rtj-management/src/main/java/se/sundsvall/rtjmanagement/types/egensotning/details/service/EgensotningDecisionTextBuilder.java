@@ -3,6 +3,7 @@ package se.sundsvall.rtjmanagement.types.egensotning.details.service;
 import java.util.List;
 import java.util.Optional;
 import java.util.StringJoiner;
+import org.springframework.util.StringUtils;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.model.EgensotningDetailsEntity;
 import se.sundsvall.rtjmanagement.types.egensotning.sotningsobjekt.integration.db.model.SotningsobjektEntity;
 
@@ -13,10 +14,11 @@ import static se.sundsvall.rtjmanagement.shared.DecisionTexts.joinWithin;
  * Composes the formal egensotning beslutstext from the structured application data — the
  * per-objekt-tabell (sotningsobjekt) plus lagstöd (LSO 3:4), motivering, villkor och
  * överklagandehänvisning. Used as the decision's description so the auto-issued beslut
- * faktiskt listar de objekt det omfattar.
+ * faktiskt listar de objekt det omfattar. Lagstöd, villkor och överklagandehänvisning står även i
+ * dokumentmallen {@code egensotning-beslut}. Ändra på båda ställena.
  *
  * Motiveringen kan redigeras av handläggaren ({@code details.motivering}); lämnas den tom
- * används den förifyllda standardmotiveringen. Texten byggs om vid beslutstillfället (i
+ * används den förifyllda standardmotiveringen. Den läses på nytt vid beslutstillfället (i
  * {@code EgensotningDecisionListener}) så att en motivering som ändrats under manuell
  * granskning slår igenom i beslutsdokumentet.
  */
@@ -36,11 +38,11 @@ public final class EgensotningDecisionTextBuilder {
 
 	/**
 	 * Beslutstexten för {@code decision.description}. Ryms inte hela texten kortas motiveringen och
-	 * uppräkningen av objekt, men aldrig villkoren eller överklagandehänvisningen. Den fullständiga texten
-	 * finns i beslutsdokumentet, se {@link #buildApprovalDocumentText}.
+	 * uppräkningen av objekt, men aldrig villkoren eller överklagandehänvisningen. Hela motiveringen
+	 * finns i beslutsdokumentet, se {@link #documentMotivering}.
 	 */
 	public static String buildApprovalDescription(final EgensotningDetailsEntity details, final List<SotningsobjektEntity> objekt) {
-		final var fullText = buildApprovalDocumentText(details, objekt);
+		final var fullText = approvalText(details, formatObjekt(objekt, Integer.MAX_VALUE), resolveMotivering(details, DEFAULT_APPROVAL_MOTIVERING));
 		if (fullText.length() <= MAX_DESCRIPTION_LENGTH) {
 			return fullText;
 		}
@@ -50,20 +52,9 @@ public final class EgensotningDecisionTextBuilder {
 		return approvalText(details, formatObjekt(objekt, MAX_DESCRIPTION_LENGTH - lengthWithoutObjekt), motivering);
 	}
 
-	/** Den fullständiga beslutstexten för beslutsdokumentet, utan längdbegränsning. */
-	public static String buildApprovalDocumentText(final EgensotningDetailsEntity details, final List<SotningsobjektEntity> objekt) {
-		return approvalText(details, formatObjekt(objekt, Integer.MAX_VALUE), resolveMotivering(details, DEFAULT_APPROVAL_MOTIVERING));
-	}
-
-	/** Den fullständiga avslagstexten för beslutsdokumentet, utan längdbegränsning. */
-	public static String buildRejectionDocumentText(final EgensotningDetailsEntity details) {
-		final var sb = new StringBuilder("Ansökan om egensotning avslås efter manuell granskning.");
-		appendFastighet(sb, details);
-		sb.append(" ").append(LAGSTOD);
-		sb.append(" ").append(MOTIVERING_PREFIX).append(resolveMotivering(details, DEFAULT_REJECTION_MOTIVERING));
-		sb.append(" ").append(OVERKLAGANDE);
-
-		return sb.toString();
+	/** Motiveringen till beslutsdokumentet, i sin helhet. Resten av texten står i mallen {@code egensotning-beslut}. */
+	public static String documentMotivering(final EgensotningDetailsEntity details, final boolean approved) {
+		return StringUtils.capitalize(resolveMotivering(details, approved ? DEFAULT_APPROVAL_MOTIVERING : DEFAULT_REJECTION_MOTIVERING));
 	}
 
 	private static String approvalText(final EgensotningDetailsEntity details, final String objekt, final String motivering) {

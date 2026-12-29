@@ -11,11 +11,12 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
 import se.sundsvall.rtjmanagement.core.service.event.ErrandAssigned;
+import se.sundsvall.rtjmanagement.documents.service.DocumentService;
+import se.sundsvall.rtjmanagement.documents.service.DocumentTemplate;
 import se.sundsvall.rtjmanagement.stakeholders.service.StakeholderService;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.EgensotningDetailsRepository;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.messaging.MessagingClient;
-import se.sundsvall.rtjmanagement.types.egensotning.details.integration.templating.MottagningsbevisTemplatingMapper;
-import se.sundsvall.rtjmanagement.types.egensotning.details.integration.templating.TemplatingIntegration;
+import se.sundsvall.rtjmanagement.types.egensotning.details.service.mapper.MottagningsbevisMapper;
 
 import static org.springframework.http.MediaType.APPLICATION_PDF_VALUE;
 import static org.springframework.util.StringUtils.hasText;
@@ -28,12 +29,12 @@ import static se.sundsvall.rtjmanagement.types.egensotning.configuration.Egensot
 /**
  * Skickar ett mottagningsbevis till den sökande när en handläggare (BSK) först tilldelas ett
  * egensotningsärende som handläggs manuellt — dvs. när handläggningen påbörjas. Beviset
- * renderas som PDF via templating-tjänsten (mall {@code egensotning-mottagningsbevis}) och bifogas i
+ * renderas som PDF från mallen {@code egensotning-mottagningsbevis} och bifogas i
  * mejlet via messaging-plattformen.
  *
  * {@code @ApplicationModuleListener} körs asynkront i en egen transaktion efter att tilldelningen
- * committats, med eventet durabelt mellanlagrat i Spring Moduliths outbox — så ett templating-/messaging-
- * avbrott kan aldrig fälla själva tilldelningen. Fel får gå vidare, så att händelsen markeras som
+ * committats, med eventet durabelt mellanlagrat i Spring Moduliths outbox — så ett fel i dokumentet eller ett
+ * avbrott i messaging kan aldrig fälla själva tilldelningen. Fel får gå vidare, så att händelsen markeras som
  * misslyckad och körs om av {@code FailedEventRetryScheduler}.
  */
 @Component
@@ -52,18 +53,18 @@ class EgensotningMottagningsbevisListener {
 	private final ErrandRepository errandRepository;
 	private final EgensotningDetailsRepository egensotningDetailsRepository;
 	private final StakeholderService stakeholderService;
-	private final MottagningsbevisTemplatingMapper mottagningsbevisTemplatingMapper;
-	private final TemplatingIntegration templatingIntegration;
+	private final MottagningsbevisMapper mottagningsbevisMapper;
+	private final DocumentService documentService;
 	private final MessagingClient messagingClient;
 
 	EgensotningMottagningsbevisListener(final ErrandRepository errandRepository, final EgensotningDetailsRepository egensotningDetailsRepository,
-		final StakeholderService stakeholderService, final MottagningsbevisTemplatingMapper mottagningsbevisTemplatingMapper,
-		final TemplatingIntegration templatingIntegration, final MessagingClient messagingClient) {
+		final StakeholderService stakeholderService, final MottagningsbevisMapper mottagningsbevisMapper,
+		final DocumentService documentService, final MessagingClient messagingClient) {
 		this.errandRepository = errandRepository;
 		this.egensotningDetailsRepository = egensotningDetailsRepository;
 		this.stakeholderService = stakeholderService;
-		this.mottagningsbevisTemplatingMapper = mottagningsbevisTemplatingMapper;
-		this.templatingIntegration = templatingIntegration;
+		this.mottagningsbevisMapper = mottagningsbevisMapper;
+		this.documentService = documentService;
 		this.messagingClient = messagingClient;
 	}
 
@@ -92,8 +93,8 @@ class EgensotningMottagningsbevisListener {
 			.findFirst()
 			.orElse(null);
 
-		final var pdf = templatingIntegration.renderPdf(errand.getMunicipalityId(),
-			mottagningsbevisTemplatingMapper.toRenderRequest(errand, details, applicant));
+		final var pdf = documentService.renderPdf(DocumentTemplate.EGENSOTNING_MOTTAGNINGSBEVIS,
+			mottagningsbevisMapper.toParameters(errand, details, applicant));
 
 		final var attachment = new EmailAttachment()
 			.name(ATTACHMENT_NAME)

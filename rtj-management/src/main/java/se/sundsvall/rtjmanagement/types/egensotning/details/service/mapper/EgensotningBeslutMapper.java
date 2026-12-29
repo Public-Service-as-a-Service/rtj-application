@@ -1,12 +1,10 @@
-package se.sundsvall.rtjmanagement.types.egensotning.details.integration.templating;
+package se.sundsvall.rtjmanagement.types.egensotning.details.service.mapper;
 
-import generated.se.sundsvall.templating.RenderRequest;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import se.sundsvall.rtjmanagement.core.integration.db.model.ErrandEntity;
@@ -16,21 +14,17 @@ import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.model
 import se.sundsvall.rtjmanagement.types.egensotning.sotningsobjekt.integration.db.model.SotningsobjektEntity;
 
 /**
- * Builds the {@link RenderRequest} for the {@code egensotning-beslut} template from the recorded
- * decision plus the errand's egensotning data. The legal scaffolding (lagstöd, villkor,
- * överklagandehänvisning) lives in the stored template; this mapper only supplies the variable
- * data the template fills in.
+ * Collects the values for the {@code egensotning-beslut} template from the recorded decision plus the
+ * errand's egensotning data. The legal text (lagstöd, villkor, överklagandehänvisning) is in the
+ * template; this mapper only supplies the values it fills in.
  */
 @Component
-public class TemplatingMapper {
+public class EgensotningBeslutMapper {
 
 	private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 	private static final String OUTCOME_APPROVED = "APPROVED";
 
-	@Value("${integration.templating.template-identifier}")
-	private String templateIdentifier;
-
-	public RenderRequest toRenderRequest(
+	public Map<String, Object> toParameters(
 		final DecisionRecorded event,
 		final ErrandEntity errand,
 		final EgensotningDetailsEntity details,
@@ -53,14 +47,12 @@ public class TemplatingMapper {
 		parameters.put("propertyAddress", Optional.ofNullable(details).map(EgensotningDetailsEntity::getPropertyAddress).orElse(""));
 		parameters.put("sotningsobjekt", toSotningsobjektParameters(sotningsobjekt));
 
-		return new RenderRequest()
-			.identifier(templateIdentifier)
-			.parameters(parameters);
+		return parameters;
 	}
 
 	private static List<Map<String, Object>> toSotningsobjektParameters(final List<SotningsobjektEntity> sotningsobjekt) {
 		return Optional.ofNullable(sotningsobjekt).orElseGet(List::of).stream()
-			.map(TemplatingMapper::toSotningsobjektParameter)
+			.map(EgensotningBeslutMapper::toSotningsobjektParameter)
 			.toList();
 	}
 
@@ -90,6 +82,7 @@ public class TemplatingMapper {
 	private static String personnummer(final EgensotningDetailsEntity details, final Stakeholder applicant) {
 		return Optional.ofNullable(details).map(EgensotningDetailsEntity::getPersonnummer).filter(StringUtils::hasText)
 			.or(() -> Optional.ofNullable(applicant).map(Stakeholder::getExternalId))
+			.map(PersonnummerMask::mask)
 			.orElse("");
 	}
 

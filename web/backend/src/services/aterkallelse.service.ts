@@ -1,7 +1,7 @@
 import { Errand } from '@/data-contracts/rtj-management/data-contracts';
 import { ErrandService } from './errand.service';
 import { Handling, TillstandService } from './tillstand.service';
-import { TemplatingService } from './templating.service';
+import { DokumentService } from './dokument.service';
 import { NotisService } from './notis.service';
 import { logger } from '@utils/logger';
 
@@ -16,6 +16,14 @@ export const BESLUT_SOM_GAR_EMOT = [
 export const garEmot = (d: { decisionType?: string; value?: string }) =>
   BESLUT_SOM_GAR_EMOT.includes(d.decisionType ?? '') || (d.value === 'REJECTED' && !String(d.decisionType ?? '').startsWith('OVERKLAGAN'));
 
+/**
+ * Hänvisningen i beslutsdokumentet (33 § förvaltningslagen), tom när beslutet inte går mottagaren emot.
+ */
+export const overklagandehanvisning = (d: { decisionType?: string; value?: string }) =>
+  garEmot(d)
+    ? 'Beslutet kan överklagas till Länsstyrelsen Västernorrland. Överklagandet skickas till räddningstjänsten och ska ha kommit in inom tre veckor från att ni fick del av beslutet.'
+    : '';
+
 export async function aterkallaEgenSotning(e: Errand, motivering: string, handlaggare: { id: string; namn: string }) {
   const errands = new ErrandService();
   const arenden = new TillstandService();
@@ -25,7 +33,7 @@ export async function aterkallaEgenSotning(e: Errand, motivering: string, handla
   await arenden.besluta(id, { decisionType: 'ATERKALLELSE', value: 'REVOKED', description: motivering, createdBy: handlaggare.namn });
   let bilaga: Handling | undefined;
   try {
-    const pdf = await new TemplatingService().renderTillstandPdf({
+    const pdf = await new DokumentService().renderTillstandPdf({
       rubrik: 'Beslut om återkallelse av medgivande till egen sotning',
       diarienummer: e.errandNumber ?? id,
       beslut: 'Medgivandet till egen sotning återkallas.',

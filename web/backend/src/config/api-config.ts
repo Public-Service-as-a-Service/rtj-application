@@ -13,10 +13,6 @@ export const APIS = [
     version: '2.0',
   },
   {
-    name: 'templating',
-    version: '2.1',
-  },
-  {
     name: 'messaging',
     version: '7.0',
   },

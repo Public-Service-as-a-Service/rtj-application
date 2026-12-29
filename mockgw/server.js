@@ -8,7 +8,6 @@
  *   /api/v2/citizen, /citizen/3.0/...   Citizen (personer), samma data i båda formerna
  *   /api/v1/employee, /employee/2.0/... Employee (handläggare)
  *   /legalentity/2.0/...                Företagsengagemang (tom lista)
- *   /templating/2.1/{kommun}/render[/pdf]  Mallar, ger en enkel PDF
  *   /messaging/{kommun}/email           Meddelanden. Loggas. E-post skickas bara till EPOST_OMDIRIGERAS_TILL
  *   /operaton/{kommun}/...              Processmotorn. Egen sotning går till OPERATON_URL om den är satt, resten simuleras
  *   /eneo/...                           AI-granskning av bilagor, simulerad
@@ -18,12 +17,11 @@
  */
 const http = require('http');
 const crypto = require('crypto');
-const { pdf } = require('./pdf');
 const processer = require('./processer');
 const operaton = require('./operaton');
 
 const PORT = Number(process.env.PORT || 8080);
-const VERSION = 'rtj-mockgw 11 (egen sotning, tillstånd, anläggningar, tillsyn, remiss, överklagan, hjälp)';
+const VERSION = 'rtj-mockgw 12 (egen sotning, tillstånd, anläggningar, tillsyn, remiss, överklagan, hjälp)';
 
 /* ---------- Data i minnet ---------- */
 const uuidOf = s => {
@@ -125,23 +123,6 @@ const ENGAGEMANG = [
 on('GET', /^\/legalentity\/[\d.]+\/\d+\/engagements\/person\/([^/]+)$/, m => {
   const i = csv(process.env.CITIZEN_PERSON_NUMBER).indexOf(String(m[1]).replace(/\D/g, ''));
   return [200, ENGAGEMANG[i] || []];
-});
-
-// Templating: en enkel PDF med mallens namn och parametrar
-on('POST', /^\/templating\/[\d.]+\/\d+\/render(\/pdf)?$/, (m, b) => {
-  const body = json(b);
-  const params = body.parameters || {};
-  const rows = [`Räddningstjänsten (under utveckling): ${params.rubrik || body.identifier || 'mall'}`, 'Illustration, inte kommunens mall.', ''];
-  // Varje parameter blir rubrik och rader. Långa rader bryts, och text med radbrytningar delas upp.
-  const bryt = (s, n = 95) => { const ut = []; let rad = ''; for (const ord of String(s).split(' ')) { if ((rad + ' ' + ord).trim().length > n) { ut.push(rad); rad = ord; } else rad = (rad + ' ' + ord).trim(); } if (rad) ut.push(rad); return ut; };
-  for (const [k, v] of Object.entries(body.parameters || {})) {
-    if (v === null || v === undefined || v === '' || typeof v === 'object' || k === 'rubrik') continue;
-    const delar = String(v).split('\n').flatMap(d => bryt(d));
-    if (delar.length === 1 && `${k}: ${delar[0]}`.length <= 95) rows.push(`${k}: ${delar[0]}`);
-    else { rows.push(`${k}:`); delar.forEach(d => rows.push(`   ${d}`)); }
-  }
-  const out = m[1] ? pdf(rows).toString('base64') : Buffer.from(rows.join('\n')).toString('base64');
-  return [200, { output: out }];
 });
 
 // Messaging: skickas inte. Undantag: är MESSAGING_URL satt går e-post till EPOST_OMDIRIGERAS_TILL vidare till

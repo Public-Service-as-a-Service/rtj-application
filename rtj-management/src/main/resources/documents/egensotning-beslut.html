@@ -1,0 +1,57 @@
+{#
+  Beslut om egen sotning, bifall och avslag.
+
+  Uppgifter: approved, decisionDate, errandNumber, decisionId, applicantName, applicantEmail, personnummer,
+  fastighetsbeteckning, propertyAddress, sotningsobjekt (typ, fabrikat, tillverkningsar, bransleslag, branslemangd,
+  sotningsintervallVeckor), decisionText (motiveringen), decidedBy.
+
+  Lagstöd, villkor och överklagandehänvisning står här i mallen. Formuleringarna är desamma som i
+  EgensotningDecisionTextBuilder, som skriver beslutets text i ärendet. Ändra på båda ställena.
+#}
+{% extends "_brev" %}
+{% block titel %}Beslut om egen sotning {{ errandNumber }}{% endblock %}
+{% block beskrivning %}Räddningstjänstens beslut om egen sotning{% endblock %}
+{% block innehall %}
+<h1>Beslut om egen sotning</h1>
+<table class="uppgifter">
+{{ uppgift("Diarienummer", errandNumber) }}
+{{ uppgift("Beslutsdatum", decisionDate) }}
+{{ uppgift("Sökande", applicantName) }}
+{{ uppgift("Personnummer", personnummer) }}
+{{ uppgift("Fastighet", fastighetsbeteckning) }}
+{{ uppgift("Adress", propertyAddress) }}
+</table>
+
+<h2>Beslut</h2>
+<p>{% if approved %}Ansökan om egen sotning godkänns.{% else %}Ansökan om egen sotning avslås.{% endif %}</p>
+
+{% if sotningsobjekt is not empty %}
+<h2>{% if approved %}Sotningsobjekt som omfattas{% else %}Sotningsobjekt i ansökan{% endif %}</h2>
+<table class="lista">
+<thead><tr><th scope="col">Typ</th><th scope="col">Fabrikat</th><th scope="col">Tillverkningsår</th><th scope="col">Bränsle</th><th scope="col">Mängd</th><th scope="col">Sotningsintervall</th></tr></thead>
+<tbody>
+{% for objekt in sotningsobjekt %}<tr><td>{{ objekt.typ }}</td><td>{{ objekt.fabrikat }}</td><td>{{ objekt.tillverkningsar }}</td><td>{{ objekt.bransleslag }}</td><td>{{ objekt.branslemangd }}</td><td>{% if objekt.sotningsintervallVeckor is not empty %}{{ objekt.sotningsintervallVeckor }} veckor{% endif %}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+{% endif %}
+
+{{ avsnitt("Motivering", decisionText) }}
+
+<h2>Lagstöd</h2>
+<p>Beslutet är fattat med stöd av 3 kap. 4 § andra stycket lagen (2003:778) om skydd mot olyckor (LSO).</p>
+
+{% if approved %}
+<h2>Villkor</h2>
+<ol>
+<li>Medgivandet gäller i sex (6) år från beslutsdatum och måste därefter förnyas genom ny ansökan. Det kan återkallas dessförinnan om brandskyddskontroll visar brister.</li>
+<li>Utförda sotningar ska dokumenteras i en särskild liggare som kan visas vid brandskyddskontroll.</li>
+<li>Medgivandet upphör automatiskt vid ägarbyte av fastigheten.</li>
+</ol>
+{% endif %}
+
+<h2>Hur man överklagar</h2>
+<p>Detta beslut kan överklagas skriftligt till Länsstyrelsen i Västernorrlands län inom tre (3) veckor från delgivning. Överklagandet skickas till Medelpads Räddningstjänstförbund.</p>
+
+{% if decidedBy is not empty %}<p class="underskrift">Beslutet är fattat av {{ decidedBy }}</p>{% endif %}
+{% endblock %}

@@ -8,7 +8,8 @@ import adminMiddleware from '@middlewares/admin.middleware';
 import editorMiddleware from '@middlewares/editor.middleware';
 import { HttpException } from '@exceptions/HttpException';
 import { ErrandService, UploadFile } from '@services/errand.service';
-import { TemplatingService } from '@services/templating.service';
+import { DokumentService } from '@services/dokument.service';
+import { overklagandehanvisning } from '@services/aterkallelse.service';
 import { Handling, TillstandService } from '@services/tillstand.service';
 import { NotisService } from '@services/notis.service';
 import { AnlaggningService, BILAGAN, partLage, tillsynsklass } from '@services/anlaggning.service';
@@ -16,6 +17,7 @@ import {
   CHECKLISTA, kommuniceringsfrist, SUBTYPER, TILLSYN_TYP, TillsynHandelse, tillsynLage, TillsynService, TillsynUtfall, TILLSYNSUTFALL,
 } from '@services/tillsyn.service';
 import { logger } from '@utils/logger';
+import { maskeraIdnummer } from '@utils/personnummer';
 import { Errand } from '@/data-contracts/rtj-management/data-contracts';
 
 /**
@@ -40,7 +42,7 @@ export class TillsynController {
   private readonly errands = new ErrandService();
   private readonly arenden = new TillstandService();
   private readonly tillsyn = new TillsynService();
-  private readonly templating = new TemplatingService();
+  private readonly dokument = new DokumentService();
   private readonly notiser = new NotisService();
   private readonly register = new AnlaggningService();
 
@@ -203,7 +205,7 @@ export class TillsynController {
     const a = lage.start?.anlaggningId ? this.register.hamta(lage.start.anlaggningId) : undefined;
     let bilaga: Handling | undefined;
     try {
-      const pdf = await this.templating.renderTillstandPdf({
+      const pdf = await this.dokument.renderTillstandPdf({
         rubrik: `Kommunicering efter tillsyn ${lage.lagar.join(' och ')}`,
         diarienummer: e.errandNumber ?? id,
         anlaggning: a ? `${a.namn}, ${a.adress}` : '',
@@ -311,7 +313,7 @@ export class TillsynController {
       }
     }
     try {
-      const pdf = await this.templating.renderTillstandPdf({
+      const pdf = await this.dokument.renderTillstandPdf({
         rubrik: `Beslut efter tillsyn: ${u.text.toLowerCase()}`,
         diarienummer: e.errandNumber ?? id,
         anlaggning: a ? `${a.namn}, ${a.adress} (${a.id})` : '',
@@ -321,6 +323,7 @@ export class TillsynController {
         krav: kravText,
         motivering: f.motivering ?? '',
         lagrum: lage.lagar.includes('LBE') ? 'Lag (2010:1011) om brandfarliga och explosiva varor, 25 och 27 §§' : 'Lag (2003:778) om skydd mot olyckor, 5 kap. 2 §',
+        overklagan: overklagandehanvisning({ decisionType: utfall }),
         handlaggare: handlaggare.namn,
         kvalitetsgranskare: granskare?.namn ?? '',
         datum: idag(),
@@ -406,12 +409,12 @@ export class TillsynController {
     const nr = a?.parter.find(p => p.roll === 'NYTTJANDERATTSHAVARE' && partLage(p) === 'NUVARANDE');
     let bilaga: Handling | undefined;
     try {
-      const pdf = await this.templating.renderTillstandPdf({
+      const pdf = await this.dokument.renderTillstandPdf({
         rubrik: 'Tjänsteskrivelse: förslag om föreläggande med vite',
         till: 'Direktionen för Medelpads räddningstjänstförbund',
         diarienummer: e.errandNumber ?? id,
         anlaggning: a ? `${a.namn}, ${a.adress} (${a.id})` : '',
-        adressat: nr ? `${nr.namn} (${nr.idnr})` : '',
+        adressat: nr ? `${nr.namn} (${maskeraIdnummer(nr.idnr)})` : '',
         bakgrund: `Vid tillsyn ${lage.protokoll?.datum ?? ''} framkom brister. Föreläggande meddelades ${sv(lage.beslut?.tid ?? idag())}. Följande krav är inte uppfyllda inom åtgärdstiden:`,
         ejUppfyllda: passerade.map((x, i) => `${i + 1}. ${x.krav} (åtgärdat senast ${x.atgardstid})`).join('\n'),
         forslag: `Direktionen förelägger ${nr?.namn ?? 'verksamheten'} att åtgärda bristerna vid ett vite om ${belopp}.`,
@@ -442,7 +445,7 @@ export class TillsynController {
     const a = lage.start?.anlaggningId ? this.register.hamta(lage.start.anlaggningId) : undefined;
     await this.arenden.besluta(id, { decisionType: 'AVSKRIVNING_EFTER_UPPFOLJNING', value: 'DISMISSED', description: motivering, createdBy: u.namn });
     try {
-      const pdf = await this.templating.renderTillstandPdf({
+      const pdf = await this.dokument.renderTillstandPdf({
         rubrik: 'Beslut: avskrivning efter uppföljning',
         diarienummer: e.errandNumber ?? id,
         anlaggning: a ? `${a.namn}, ${a.adress} (${a.id})` : '',
