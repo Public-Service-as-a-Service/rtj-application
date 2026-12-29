@@ -58,6 +58,11 @@ const validateEnv = () => {
     RTJ_MANAGEMENT_BASE_URL: url(),
     // Days before an egensotning's validUntil to warn the citizen it expires.
     EGENSOTNING_VALIDITY_WARNING_DAYS: num({ default: 30 }),
+    // Var inloggningarna sparas, se utils/session-store.ts. Tomt = file i drift, memory lokalt.
+    SESSION_STORE: str({ default: '', choices: ['', 'file', 'redis', 'memory'] }),
+    REDIS_HOST: str({ default: '' }),
+    REDIS_PORT: str({ default: '' }),
+    REDIS_PASSWORD: str({ default: '' }),
     DEMO_UTAN_LOSENORD: str({ default: '' }),
   });
 };

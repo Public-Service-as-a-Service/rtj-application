@@ -1,6 +1,6 @@
 import { Navigate } from 'react-router-dom';
-import { CircularProgress, Box } from '@mui/material';
 import { useAuth } from './AuthContext';
+import { Laddar } from './Laddar';
 
 /**
  * Guards a route by requiring an authenticated user of the expected type.
@@ -16,11 +16,7 @@ export function ProtectedRoute({
   const { user, loading } = useAuth();
 
   if (loading) {
-    return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', mt: 8 }}>
-        <CircularProgress />
-      </Box>
-    );
+    return <Laddar />;
   }
 
   if (!user || user.type !== type) {

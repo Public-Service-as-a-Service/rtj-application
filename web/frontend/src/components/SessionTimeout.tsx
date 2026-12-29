@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Alert, Button, Snackbar } from "@mui/material";
 import { useAuth } from "@/auth/AuthContext";
+import { arTillfalligtFel } from "@/utils/omstart";
 
 // Show the warning this long before the session expires.
 const WARNING_BEFORE_MS = 2 * 60 * 1000;
@@ -22,6 +23,7 @@ export function SessionTimeout() {
   const navigate = useNavigate();
   const [now, setNow] = useState(() => Date.now());
   const [extending, setExtending] = useState(false);
+  const [svararInte, setSvararInte] = useState(false);
 
   const expMs = sessionExpiresAt ? new Date(sessionExpiresAt).getTime() : null;
   const left = user && expMs != null ? expMs - now : null;
@@ -48,8 +50,11 @@ export function SessionTimeout() {
     setExtending(true);
     try {
       await keepAlive();
-    } catch {
-      logout();
+      setSvararInte(false);
+    } catch (fel) {
+      // Startar tjänsten om är användaren fortfarande inloggad och kan försöka igen.
+      if (arTillfalligtFel(fel)) setSvararInte(true);
+      else logout();
     } finally {
       setExtending(false);
     }
@@ -70,6 +75,7 @@ export function SessionTimeout() {
         }
       >
         Din session går ut om {fmtCountdown(left)}.
+        {svararInte && " Tjänsten svarar inte just nu. Försök igen."}
       </Alert>
     </Snackbar>
   );

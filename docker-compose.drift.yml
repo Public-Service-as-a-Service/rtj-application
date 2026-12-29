@@ -33,6 +33,11 @@ services:
       RTJ_DEFAULT_ASSIGNEE: ${RTJ_DEFAULT_ASSIGNEE:-bsk-handlaggare}
       RTJ_PROCESS_DEFINITION: Hantera ansökan om egensotning
       ANLAGGNING_DATA: /data/anlaggningar.json
+      # Inloggningarna sparas krypterade på volymen, så att de finns kvar efter en omstart. redis behövs först vid flera instanser.
+      SESSION_STORE: ${SESSION_STORE:-file}
+      REDIS_HOST: ${REDIS_HOST:-}
+      REDIS_PORT: ${REDIS_PORT:-}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
       SECRET_KEY: ${SECRET_KEY:?Ange SECRET_KEY}
       API_BASE_URL: ${API_BASE_URL:?Ange API_BASE_URL}
       CLIENT_KEY: ${CLIENT_KEY:?Ange CLIENT_KEY}

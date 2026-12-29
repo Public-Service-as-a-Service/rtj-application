@@ -67,6 +67,11 @@ services:
       RTJ_MANAGEMENT_BASE_URL: http://rtjp-rtj:8080
       # Anläggningsregistret (prototyp) sparas på volymen. Tas filen bort skapas registret om med startdatan.
       ANLAGGNING_DATA: /data/anlaggningar.json
+      # Inloggningarna sparas krypterade på volymen, så att de finns kvar efter en omstart. redis behövs först vid flera instanser.
+      SESSION_STORE: ${SESSION_STORE:-file}
+      REDIS_HOST: ${REDIS_HOST:-}
+      REDIS_PORT: ${REDIS_PORT:-}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
       RTJ_NAMESPACE: EGENSOTNING
       RTJ_DEFAULT_ASSIGNEE: bsk-handlaggare
       RTJ_PROCESS_DEFINITION: Hantera ansökan om egensotning

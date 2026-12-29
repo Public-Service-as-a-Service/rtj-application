@@ -30,6 +30,7 @@ import {
   type TestSsoUser,
 } from "@/api/api-service";
 import { useAuth } from "@/auth/AuthContext";
+import { Laddar } from "@/auth/Laddar";
 import Logo from "@/assets/logo-red.svg?react";
 import bgImage from "@/assets/background.jpg";
 import useMediaQuery from "@mui/material/useMediaQuery";
@@ -128,11 +129,7 @@ export function AdminLoginPage() {
 
   // Already authenticated → go to the right dashboard instead of showing login.
   if (loading) {
-    return (
-      <Box sx={{ display: "flex", justifyContent: "center", mt: 8 }}>
-        <CircularProgress />
-      </Box>
-    );
+    return <Laddar />;
   }
   if (user) {
     return (
