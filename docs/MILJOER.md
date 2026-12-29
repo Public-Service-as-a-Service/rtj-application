@@ -27,6 +27,18 @@ som står i processmodellerna, som polisens i explosiv vara. Den tänkta mottaga
 I utveckling loggas e-posten i `mockgw` men skickas inte. Fyll i `MESSAGING_URL`, `TOKEN_URL`, `CLIENT_KEY` och
 `CLIENT_SECRET` för att få den till inkorgen. `mockgw` stoppar alla andra mottagare än `EPOST_OMDIRIGERAS_TILL`.
 
+## Inloggningar vid omstart
+
+Webbens backend sparar inloggningarna krypterade i `/data/sessioner` på volymen `rtjp-bff-data` (utveckling) eller `bff-data`
+(test och produktion). De finns kvar efter en omstart eller ny deploy och tas bort när de har gått ut (20 minuter).
+Inget behöver ställas in.
+
+- Krypteringsnyckeln kommer från `SECRET_KEY`. Byts den loggas alla ut.
+- Filerna fungerar för en instans av backend. Körs flera behövs Redis: sätt `SESSION_STORE=redis`, `REDIS_HOST` och vid behov
+  `REDIS_PORT` och `REDIS_PASSWORD`. Tjänsten startar inte om Redis inte svarar. Redis ingår inte i compose-filerna, och
+  anläggningsregistret, fakturorna och behörigheterna måste först flyttas från filerna på `/data`.
+- Lokalt (utan `NODE_ENV=production`) sparas inloggningarna i minnet, om inte `SESSION_STORE=file` är satt.
+
 ## Processmotorn i utveckling
 
 `rtjp-operaton` kör processen för egen sotning och har en egen databas, `rtjp-operaton-db`. Inget nytt behöver fyllas i:

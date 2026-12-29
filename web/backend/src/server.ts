@@ -1,5 +1,8 @@
 import App from '@/app';
 import validateEnv from '@utils/validateEnv';
+import { SECRET_KEY, SESSION_MAX_AGE_MS } from '@config';
+import { logger } from '@utils/logger';
+import { sessionStoreVal, skapaSessionStore } from '@utils/session-store';
 import { seedMocks } from '@services/mock-seed.service';
 import { HealthController } from '@controllers/health.controller';
 import { CitizenAuthController } from '@controllers/citizen-auth.controller';
@@ -30,7 +33,7 @@ process.on('unhandledRejection', reason => {
 
 validateEnv();
 
-const app = new App([
+const controllers = [
   HealthController,
   CitizenAuthController,
   AdminAuthController,
@@ -49,9 +52,26 @@ const app = new App([
   EgensotningController,
   FaktureringController,
   StatistikController,
-]);
+];
 
-// Seed the citizen/employee mocks in the background; never block boot.
-void seedMocks();
+const start = async () => {
+  const val = sessionStoreVal();
+  const sessionStore = await skapaSessionStore(val, {
+    hemlighet: SECRET_KEY || 'change-me',
+    ttlSekunder: SESSION_MAX_AGE_MS / 1000,
+    logg: text => logger.error(text),
+  });
+  logger.info(`Inloggningarna sparas i: ${val.typ === 'file' ? val.katalog : val.typ}`);
 
-app.listen();
+  const app = new App(controllers, sessionStore);
+
+  // Seed the citizen/employee mocks in the background; never block boot.
+  void seedMocks();
+
+  app.listen();
+};
+
+start().catch(err => {
+  console.error(`[START] ${(err as Error).message}`);
+  process.exit(1);
+});

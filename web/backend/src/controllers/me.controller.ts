@@ -120,9 +120,13 @@ export class MeController {
   keepalive(@Req() req: Request, @Res() res: Response) {
     req.session.cookie.maxAge = SESSION_MAX_AGE_MS;
     return new Promise<Response>(resolve => {
-      req.session.save(() =>
-        resolve(res.json({ sessionExpiresAt: req.session.cookie.expires })),
-      );
+      req.session.save(err => {
+        if (err) {
+          logger.error(`Could not renew session: ${(err as Error).message}`);
+          return resolve(res.status(500).json({ message: "SESSION_ERROR" }));
+        }
+        return resolve(res.json({ sessionExpiresAt: req.session.cookie.expires }));
+      });
     });
   }
 }

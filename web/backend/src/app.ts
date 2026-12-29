@@ -41,7 +41,7 @@ class App {
   public env: string;
   public port: string | number;
 
-  constructor(controllers: Function[]) {
+  constructor(controllers: Function[], private readonly sessionStore: session.Store) {
     this.app = express();
     this.env = NODE_ENV || 'development';
     this.port = PORT || 3001;
@@ -84,6 +84,7 @@ class App {
 
     this.app.use(
       session({
+        store: this.sessionStore,
         secret: SECRET_KEY || 'change-me',
         resave: false,
         saveUninitialized: false,

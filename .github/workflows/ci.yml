@@ -81,7 +81,7 @@ jobs:
       - run: npm install -g --force yarn@1.22.22
       - run: yarn install --frozen-lockfile
       - run: yarn type-check
-      - if: matrix.app == 'web/backend'
+      - if: startsWith(matrix.app, 'web/')
         run: yarn test
 
   mockgw:
