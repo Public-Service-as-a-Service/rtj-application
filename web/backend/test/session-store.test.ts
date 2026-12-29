@@ -32,13 +32,20 @@ const starta = async (katalog: string, hemlighet = HEMLIGHET, maxAge = 1_200_000
   app.get('/ut', (req, res) => req.session.destroy(() => res.json({})));
   const server = http.createServer(app).listen(0);
   await new Promise(r => server.once('listening', r));
+  // Faller ett test innan det stoppar servern ska körningen ändå avslutas.
+  server.unref();
   const bas = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   return {
     hamta: (vag: string, kaka = '') => fetch(bas + vag, { headers: { cookie: kaka }, signal: AbortSignal.timeout(5000) }),
     stoppa: () => new Promise(r => { server.close(r); server.closeAllConnections(); }),
   };
 };
-const loggaIn = async (app: Awaited<ReturnType<typeof starta>>) => (await app.hamta('/in')).headers.get('set-cookie')!.split(';')[0];
+/** Läser hela svaret: huvudet skickas innan inloggningen har sparats klart, och då kan nästa anrop hinna före. */
+const loggaIn = async (app: Awaited<ReturnType<typeof starta>>) => {
+  const svar = await app.hamta('/in');
+  await svar.text();
+  return svar.headers.get('set-cookie')!.split(';')[0];
+};
 
 test('inloggningen finns kvar efter omstart, och personnumret står inte i filen', async () => {
   const katalog = nyKatalog();
