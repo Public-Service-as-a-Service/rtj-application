@@ -95,10 +95,11 @@ export function NastaSteg({ data, onAndrad }: { data: ErrandDetail; onAndrad: ()
   const [undantag, setUndantag] = useState("Ansökan gäller en mindre ändring av mängder i befintligt tillstånd. Tillståndstiden blir densamma som tidigare.");
   const [paverkarInte, setPaverkarInte] = useState(false);
   const [avsynUtfall, setAvsynUtfall] = useState("INGA_BRISTER");
-  const kommun = data.anlaggning?.kommun ?? "Sundsvall";
+  const kommun = data.anlaggning?.kommun ?? "";
+  const kandKommun = kommun in SAMRAD;
   const [remiss, setRemiss] = useState({
     instans: explosiv ? "POLIS" : "MILJOKONTOR",
-    recipient: explosiv ? "Polismyndigheten (registrator.nord@polisen.se)" : kommun === "Timrå" ? "Miljökontoret, Timrå kommun" : kommun === "Ånge" ? "Bygg- och miljökontoret, Ånge kommun" : "Miljökontoret, Sundsvalls kommun",
+    recipient: explosiv ? "Polismyndigheten (registrator.nord@polisen.se)" : kommun === "Timrå" ? "Miljökontoret, Timrå kommun" : kommun === "Ånge" ? "Bygg- och miljökontoret, Ånge kommun" : kommun === "Sundsvall" ? "Miljökontoret, Sundsvalls kommun" : "",
     dueAt: omDagar(21),
   });
   const [svar, setSvar] = useState<Record<string, string>>({});
@@ -193,6 +194,7 @@ export function NastaSteg({ data, onAndrad }: { data: ErrandDetail; onAndrad: ()
     lage.beslutad ? (beviljat && beslut?.avsynKravs && !lage.uppfoljning.avsyning ? "Genomför avsyningen" : beviljat && explosiv && !lage.uppfoljning.natev ? "Registrera tillståndet i NATEV" : null)
     : tilldelad !== jag && !tilldelad ? "Tilldela ärendet"
     : explosiv && !lage.remisser.some((r) => r.instans === "POLIS") ? "Underrätta Polismyndigheten och begär yttrande om lämplighet (14 § FBE)"
+    : !explosiv && lage.remisser.length === 0 && !kandKommun ? "Kontrollera vilken kommun anläggningen ligger i, och skicka remiss till kommunens miljökontor"
     : !explosiv && lage.remisser.length === 0 && kommun !== "Sundsvall" ? `Skicka remiss till ${kommun === "Ånge" ? "bygg- och miljökontoret" : "miljökontoret"} (alla ärenden i ${kommun})`
     : lage.forelaggandeKomplettering?.passerat ? "Sista dag för kompletteringen har passerat: besluta på befintligt underlag"
     : !lage.fullstandigDatum ? "Bedöm om ansökan är fullständig"
@@ -240,7 +242,7 @@ export function NastaSteg({ data, onAndrad }: { data: ErrandDetail; onAndrad: ()
               <Typography variant="body2" color="text.secondary">
                 {explosiv
                   ? "Underrätta Polismyndigheten direkt när ansökan kommit in och begär yttrande om personernas lämplighet. Svarstid tre veckor."
-                  : `${SAMRAD[kommun] ?? SAMRAD.Sundsvall} Svarstid tre veckor.`}
+                  : `${SAMRAD[kommun] ?? "Anläggningens kommun är okänd. Kontrollera var den ligger och ange kommunens miljökontor som mottagare."} Svarstid tre veckor.`}
               </Typography>
             )}
             {lage.remisser.map((r) => (

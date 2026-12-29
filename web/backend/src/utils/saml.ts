@@ -17,6 +17,7 @@ import {
 } from '@config';
 import { AdminRole, SessionUser } from '@interfaces/user.interface';
 import { CitizenService } from '@services/citizen.service';
+import { harGrupp, parseGroups } from '@utils/grupper';
 import { logger } from '@utils/logger';
 
 /**
@@ -27,40 +28,18 @@ export const normalizeCertificate = (cert?: string): string | undefined => {
   return cert.replace(/\\n/g, '\n').trim();
 };
 
-const normalizeGroup = (group?: string | null): string =>
-  (group ?? '').trim().replace(/^['"‘’“”]+|['"‘’“”]+$/g, '').toLowerCase();
-
-/**
- * SAML attribute values for groups can be a single string, a comma-separated
- * string or an array. Return a clean list of group names.
- */
-export const parseGroups = (raw: unknown): string[] => {
-  if (!raw) return [];
-  const list = Array.isArray(raw) ? raw : String(raw).split(',');
-  return list.map(g => String(g).trim()).filter(Boolean);
-};
-
-/** Groups with full admin (editor) access — write + read (from ADMIN_GROUP). */
-const editorGroups = (): string[] => parseGroups(ADMIN_GROUP).map(normalizeGroup);
-
-/** Groups with read-only (viewer) access (from VIEWER_GROUP). */
-const viewerGroups = (): string[] => parseGroups(VIEWER_GROUP).map(normalizeGroup);
-
 /** A user may log in as admin if they belong to an editor OR a viewer group. */
 export const isAllowedAdmin = (groups: string[]): boolean => {
-  const allowed = [...editorGroups(), ...viewerGroups()];
-  if (allowed.length === 0) return false;
-  return groups.map(normalizeGroup).some(g => allowed.includes(g));
+  return harGrupp(groups, ADMIN_GROUP) || harGrupp(groups, VIEWER_GROUP);
 };
 
 /**
- * Map AD groups to an authorization role. Editor groups (CHEFER/EDITOR) win over
+ * Map AD groups to an authorization role. Editor groups (ADMIN_GROUP) win over
  * the viewer group, so a user in both still gets full access. Defaults to
  * 'viewer' (the safer, read-only role) when only a viewer group matches.
  */
 export const roleForGroups = (groups: string[]): AdminRole => {
-  const normalized = groups.map(normalizeGroup);
-  return normalized.some(g => editorGroups().includes(g)) ? 'editor' : 'viewer';
+  return harGrupp(groups, ADMIN_GROUP) ? 'editor' : 'viewer';
 };
 
 export const samlConfig = {

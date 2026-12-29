@@ -1,9 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { API_BASE_URL } from '@config';
+import { API_BASE_URL, MUNICIPALITY_ID } from '@config';
 import { Errand } from '@/data-contracts/rtj-management/data-contracts';
-import { AnlaggningService, partLage } from './anlaggning.service';
+import { AnlaggningService, partLage, postadressOrt } from './anlaggning.service';
 import { logger } from '@utils/logger';
 
 /**
@@ -108,9 +108,9 @@ export class FaktureringService {
       // Samma part med flera roller föreslås en gång, med den roll som går först.
       if (sedda.has(p.idnr.replace(/\D/g, ''))) continue;
       sedda.add(p.idnr.replace(/\D/g, ''));
-      let adress = { street: anl?.adress ?? '', postalCode: '', city: anl?.kommun ?? '' };
+      let adress = { street: anl?.adress ?? '', postalCode: '', city: postadressOrt(anl) };
       if (p.typ === 'ORG') {
-        const r = await fetch(`${API_BASE_URL}/legalentity/2.0/2281/${p.idnr.replace(/\D/g, '')}`).catch(() => null);
+        const r = await fetch(`${API_BASE_URL}/legalentity/2.0/${MUNICIPALITY_ID}/${p.idnr.replace(/\D/g, '')}`).catch(() => null);
         const b = r?.ok ? ((await r.json()) as { address?: string }) : null;
         const m = b?.address?.match(/^(.*),\s*(\d{3}\s?\d{2})\s+(.*)$/);
         if (m) adress = { street: m[1], postalCode: m[2], city: m[3] };
@@ -123,7 +123,7 @@ export class FaktureringService {
           : { namn: p.namn, firstName: p.namn.split(' ')[0], lastName: p.namn.split(' ').slice(1).join(' '), partyId: p.idnr, roll: p.roll, addressDetails: adress });
     }
     if (sokande?.namn && !ut.some(m => m.namn === sokande.namn)) {
-      ut.push({ namn: sokande.namn, organizationName: sokande.namn, legalId: sokande.idnr, roll: 'ARENDEAGARE', addressDetails: { street: anl?.adress ?? '', postalCode: '', city: anl?.kommun ?? '' } });
+      ut.push({ namn: sokande.namn, organizationName: sokande.namn, legalId: sokande.idnr, roll: 'ARENDEAGARE', addressDetails: { street: anl?.adress ?? '', postalCode: '', city: postadressOrt(anl) } });
     }
     return ut;
   }

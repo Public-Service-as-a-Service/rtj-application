@@ -31,6 +31,22 @@ class EgensotningDistrictValidatorTest {
 		assertProblem(() -> EgensotningDistrictValidator.assertInAllowedDistrict(fastighet, DISTRICTS), BAD_REQUEST, "fel område", "Sundsvall", "Timrå", "Ånge");
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = {
+		"UPPLANDS VÄSBY TESTBYN 1:1", " upplands  väsby\tTestbyn 1:1", "Upplands Väsby"
+	})
+	void municipalityNameWithSeveralWords(final String fastighet) {
+		assertThatCode(() -> EgensotningDistrictValidator.assertInAllowedDistrict(fastighet, List.of("Upplands Väsby"))).doesNotThrowAnyException();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+		"UPPLANDS TESTBYN 1:1", "UPPLANDS VÄSBYN 1:1"
+	})
+	void partOfMunicipalityNameIsNotEnough(final String fastighet) {
+		assertProblem(() -> EgensotningDistrictValidator.assertInAllowedDistrict(fastighet, List.of("Upplands Väsby", " ")), BAD_REQUEST, "fel område");
+	}
+
 	@Test
 	void noConfiguredDistrictsMeansNoRestriction() {
 		assertThatCode(() -> EgensotningDistrictValidator.assertInAllowedDistrict("Härnösand Testbyn 1:1", List.of())).doesNotThrowAnyException();

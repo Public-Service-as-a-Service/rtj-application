@@ -8,7 +8,7 @@ import editorMiddleware from '@middlewares/editor.middleware';
 import { HttpException } from '@exceptions/HttpException';
 import { ErrandService } from '@services/errand.service';
 import { AnlaggningService } from '@services/anlaggning.service';
-import { aterstallBehorigheter } from '@services/behorighet.service';
+import { arChef as harChefsgrupp, aterstallBehorigheter } from '@services/behorighet.service';
 import { FaktureringService } from '@services/fakturering.service';
 import ExternalApiService from '@services/external-api.service';
 import { logger } from '@utils/logger';
@@ -18,7 +18,7 @@ import { logger } from '@utils/logger';
  * till startdatan inför ett nytt test. Ärendetjänsten tar själv bort parter, bilagor, beslut, remisser och
  * tillstånd när ett ärende tas bort. Notiser till borttagna ärenden filtreras bort i notislistorna.
  */
-const arChef = (req: Request) => (req.session.user?.groups ?? []).some(g => /CHEFER/i.test(g));
+const arChef = (req: Request) => harChefsgrupp(req.session.user?.groups);
 
 @Controller()
 export class DemoController {
