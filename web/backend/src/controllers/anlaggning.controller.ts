@@ -2,10 +2,11 @@ import { Body, Controller, Delete, Get, Param, Post, Put, QueryParams, Req, Res,
 import { Request, Response } from 'express';
 import ExcelJS from 'exceljs';
 
-import { API_BASE_URL } from '@config';
+import { API_BASE_URL, appMode, MUNICIPALITY_ID } from '@config';
 import authMiddleware from '@middlewares/auth.middleware';
 import adminMiddleware from '@middlewares/admin.middleware';
 import editorMiddleware from '@middlewares/editor.middleware';
+import { arChef as harChefsgrupp } from '@services/behorighet.service';
 import { HttpException } from '@exceptions/HttpException';
 import { ErrandService, TILLSTAND_TYPER } from '@services/errand.service';
 import { TillstandService } from '@services/tillstand.service';
@@ -51,7 +52,7 @@ function rad(a: Anlaggning) {
 }
 
 /** Användaren är chef: får radera anläggningar och ändra tillsynsintervall. */
-const arChef = (req: Request) => (req.session.user?.groups ?? []).some(g => /CHEFER/i.test(g));
+const arChef = (req: Request) => harChefsgrupp(req.session.user?.groups);
 
 @Controller()
 export class AnlaggningController {
@@ -210,7 +211,7 @@ export class AnlaggningController {
   @UseBefore(authMiddleware, adminMiddleware)
   async organisation(@Param('idnr') idnr: string) {
     const norm = idnr.replace(/\D/g, '');
-    const r = await fetch(`${API_BASE_URL}/legalentity/2.0/2281/${norm}`).catch(() => null);
+    const r = await fetch(`${API_BASE_URL}/legalentity/2.0/${MUNICIPALITY_ID}/${norm}`).catch(() => null);
     const bolag = r?.ok ? await r.json() : null;
     const anlaggningar = this.register.forPart(norm).map(a => ({
       id: a.id,
@@ -228,6 +229,7 @@ export class AnlaggningController {
   @Post('/admin/anlaggningar/aterstall')
   @UseBefore(authMiddleware, adminMiddleware, editorMiddleware)
   async aterstall(@Req() req: Request) {
+    if (appMode() !== 'demo') throw new HttpException(403, 'Registret kan bara återställas i utvecklingsmiljön');
     if (!arChef(req)) throw new HttpException(403, 'Bara chef kan återställa registret');
     this.register.aterstall();
     logger.info(`Anläggningsregistret återställt av ${this.namn(req)}`);

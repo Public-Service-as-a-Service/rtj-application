@@ -27,7 +27,7 @@ services:
       BASE_URL_PREFIX: /api
       ORIGIN: ${PUBLIC_URL:?Ange PUBLIC_URL}
       CREDENTIALS: "true"
-      MUNICIPALITY_ID: "2281"
+      MUNICIPALITY_ID: ${MUNICIPALITY_ID:-2281}
       RTJ_MANAGEMENT_BASE_URL: http://rtj-${MILJO}-rtj:8080
       RTJ_NAMESPACE: EGENSOTNING
       RTJ_DEFAULT_ASSIGNEE: ${RTJ_DEFAULT_ASSIGNEE:-bsk-handlaggare}
@@ -47,6 +47,8 @@ services:
       SAML_ISSUER: ${SAML_ISSUER:?Ange SAML_ISSUER}
       SAML_IDP_PUBLIC_CERT: ${SAML_IDP_PUBLIC_CERT:?Ange SAML_IDP_PUBLIC_CERT}
       ADMIN_GROUP: ${ADMIN_GROUP:?Ange ADMIN_GROUP}
+      # Chefens grupper. De måste också finnas i ADMIN_GROUP.
+      CHEF_GROUP: ${CHEF_GROUP:?Ange CHEF_GROUP}
       SAML_CALLBACK_URL: ${PUBLIC_URL}/api/saml/login/callback
       SAML_SUCCESS_REDIRECT: ${PUBLIC_URL}/admin/dashboard
       SAML_FAILURE_REDIRECT: ${PUBLIC_URL}/admin

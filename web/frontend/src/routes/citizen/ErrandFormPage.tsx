@@ -27,13 +27,14 @@ import { AddCircleOutline, DeleteOutline, InfoOutlined, UploadFileOutlined } fro
 import { apiService, type SotningsobjektInput } from '@/api/api-service';
 import { useEngagements, useSubmitApplication } from '@/api/queries';
 import { apiErrorMessage } from '@/utils/apiError';
+import { kommunForFastighet } from '@/utils/kommun';
 import { useAuth } from '@/auth/AuthContext';
 import { Wrapper } from '@/components/Wrapper';
 import { ObjektInfoDialog } from '@/components/ObjektInfoDialog';
 
 /** Förbundets kommuner (sprinten I4). Fastighetsbeteckningen börjar med kommunens namn. */
 const KOMMUNER = ['Sundsvall', 'Timrå', 'Ånge'];
-const iForbundet = (beteckning: string) => KOMMUNER.map(k => k.toUpperCase()).includes(beteckning.trim().split(/\s+/)[0]?.toUpperCase() ?? '');
+const iForbundet = (beteckning: string) => !!kommunForFastighet(beteckning, KOMMUNER);
 
 interface ObjektRow {
   typChoice: string; // dropdown selection or 'ANNAT'

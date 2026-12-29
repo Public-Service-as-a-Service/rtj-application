@@ -1,9 +1,11 @@
 import fs from 'fs';
 import path from 'path';
-import { MUNICIPALITY_ID, RTJ_NAMESPACE, testHandlaggare } from '@config';
+import { CHEF_GROUP, MUNICIPALITY_ID, RTJ_NAMESPACE, testHandlaggare, VIEWER_GROUP } from '@config';
+import { KOMMUNER } from '@/config/organisation';
 import { Errand, Note } from '@/data-contracts/rtj-management/data-contracts';
 import { lasTillsynshandelser } from './tillsyn.service';
 import { AnlaggningService } from './anlaggning.service';
+import { harGrupp } from '@utils/grupper';
 import { logger } from '@utils/logger';
 
 /**
@@ -19,7 +21,7 @@ const ALLA: Sakomrade[] = ['LSO', 'BRANDFARLIG', 'EXPLOSIV'];
 export const ORGANISATION = {
   namn: 'Medelpads räddningstjänstförbund',
   kortnamn: 'MRF',
-  kommuner: ['Sundsvall', 'Timrå', 'Ånge'],
+  kommuner: KOMMUNER,
   namnrymd: RTJ_NAMESPACE || 'EGENSOTNING',
   kommunkod: MUNICIPALITY_ID,
 };
@@ -53,7 +55,8 @@ function spara() {
   }
 }
 
-export const arChef = (groups?: string[]) => (groups ?? []).some(g => /CHEFER/i.test(g));
+/** Chef är den som har någon av grupperna i CHEF_GROUP. */
+export const arChef = (groups?: string[]) => harGrupp(groups, CHEF_GROUP);
 
 export function sakomraden(username: string, groups?: string[]): Sakomrade[] {
   if (arChef(groups)) return [...ALLA];
@@ -68,7 +71,7 @@ export function sattSakomraden(username: string, lista: Sakomrade[], av: string)
 export function allaBehorigheter() {
   const l = las();
   return testHandlaggare().map(h => ({
-    username: h.loginName, namn: `${h.givenname} ${h.lastname}`, chef: arChef(h.groups), las: h.groups.some(g => /VIEWER/i.test(g)),
+    username: h.loginName, namn: `${h.givenname} ${h.lastname}`, chef: arChef(h.groups), las: harGrupp(h.groups, VIEWER_GROUP),
     sakomraden: arChef(h.groups) ? [...ALLA] : l[h.loginName]?.sakomraden ?? [...ALLA], andrad: l[h.loginName]?.andrad, av: l[h.loginName]?.av,
   }));
 }

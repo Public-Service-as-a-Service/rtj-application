@@ -4,10 +4,12 @@ import {
   employeeMockBaseUrl,
   employeeMockEnabled,
   mockCitizens,
+  CHEF_GROUP,
   MUNICIPALITY_ID,
   testHandlaggare,
 } from '@config';
 import ExternalApiService from './external-api.service';
+import { harGrupp } from '@utils/grupper';
 import { logger } from '@utils/logger';
 
 // The Test-SSO handläggare are seeded under this employee-mock domain; it must
@@ -80,7 +82,7 @@ async function seedEmployees(): Promise<void> {
         domain: EMPLOYEE_DOMAIN,
         loginName: h.loginName,
         email: h.email,
-        manager: h.groups.some(g => /CHEFER/i.test(g)),
+        manager: harGrupp(h.groups, CHEF_GROUP),
       });
       created++;
     } catch (e) {

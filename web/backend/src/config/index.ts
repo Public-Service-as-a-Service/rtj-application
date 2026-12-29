@@ -1,4 +1,5 @@
 import { config } from "dotenv";
+import { harGrupp, parseGroups } from "../utils/grupper";
 import { AppMode, lageForMiljo } from "./miljo";
 
 config({ path: `.env.${process.env.NODE_ENV || "development"}.local` });
@@ -58,6 +59,8 @@ export const {
   SAML_PUBLIC_KEY,
   // Comma-separated AD groups with full admin (editor) access: write + read.
   ADMIN_GROUP,
+  // Comma-separated AD groups for managers (chef). Must also be in ADMIN_GROUP.
+  CHEF_GROUP,
   // Comma-separated AD groups with read-only (viewer) access.
   VIEWER_GROUP,
   // Test SSO: shared password for the mocked handläggare logins. Empty disables it.
@@ -188,6 +191,13 @@ export interface TestHandlaggare {
   personNumber?: string;
 }
 
+/** The test users get the groups this installation is configured with, so that their roles hold everywhere. */
+const CHEF = parseGroups(CHEF_GROUP)[0] ?? "Raddningstjansten-AVD-CHEFER";
+const EDITOR =
+  parseGroups(ADMIN_GROUP).find((g) => !harGrupp([g], CHEF_GROUP)) ??
+  "Raddningstjansten-AVD-EDITOR";
+const VIEWER = parseGroups(VIEWER_GROUP)[0] ?? "Raddningstjansten-AVD-VIEWER";
+
 const HANDLAGGARE_PROFILES: Omit<TestHandlaggare, "personNumber">[] = [
   {
     loginName: "rtj-admin",
@@ -195,7 +205,7 @@ const HANDLAGGARE_PROFILES: Omit<TestHandlaggare, "personNumber">[] = [
     lastname: "Chef",
     name: "Tilda Chef (admin)",
     email: "tilda.chef@rtjmedelpad.se",
-    groups: ["Raddningstjansten-AVD-CHEFER"],
+    groups: [CHEF],
   },
   {
     loginName: "rtj-editor",
@@ -203,7 +213,7 @@ const HANDLAGGARE_PROFILES: Omit<TestHandlaggare, "personNumber">[] = [
     lastname: "Handläggare",
     name: "Hampus Handläggare (editor)",
     email: "hampus.handlaggare@rtjmedelpad.se",
-    groups: ["Raddningstjansten-AVD-EDITOR"],
+    groups: [EDITOR],
   },
   {
     loginName: "rtj-viewer",
@@ -211,7 +221,7 @@ const HANDLAGGARE_PROFILES: Omit<TestHandlaggare, "personNumber">[] = [
     lastname: "Läsare",
     name: "Vera Läsare (viewer)",
     email: "vera.lasare@rtjmedelpad.se",
-    groups: ["Raddningstjansten-AVD-VIEWER"],
+    groups: [VIEWER],
   },
 ];
 

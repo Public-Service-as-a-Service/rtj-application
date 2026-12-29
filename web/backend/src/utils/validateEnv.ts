@@ -1,9 +1,10 @@
 import { cleanEnv, num, port, str, url } from 'envalid';
 import { miljofel } from '@config';
+import { gruppfel } from '@utils/grupper';
 
 // Make sure the essentials are present in the environment before booting.
 const validateEnv = () => {
-  const fel = miljofel();
+  const fel = [...miljofel(), ...gruppfel()];
   if (fel.length > 0) {
     fel.forEach(f => console.error(`[MILJÖ] ${f}`));
     process.exit(1);
@@ -51,6 +52,8 @@ const validateEnv = () => {
     SAML_IDP_PUBLIC_CERT: str(),
     // Admin (editor) groups; viewer group is optional (read-only access).
     ADMIN_GROUP: str(),
+    // Chefens grupper: ser alla sakområden och sekretess, och styr behörigheter, taxor och register.
+    CHEF_GROUP: str(),
     VIEWER_GROUP: str({ default: '' }),
     // Test SSO (mocked handläggare defined in code). Shared password; empty disables it.
     EMPLOYEE_LOGIN_PASSWORD: str({ default: '' }),

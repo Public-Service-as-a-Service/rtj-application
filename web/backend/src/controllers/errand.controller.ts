@@ -47,6 +47,7 @@ import {
 
 import { maskPersonNumber, maskReporterUserId } from '@utils/util';
 import { buildErrandFilter, parseStatuses } from '@utils/errand-filter';
+import { kommunForFastighet } from '@utils/kommun';
 import { logger } from '@utils/logger';
 
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB (foton från mobilen)
@@ -108,8 +109,7 @@ const tillstandUpload = multer({
  * äger fastigheten ska förklara sin koppling till den (R4).
  */
 function kontrolleraEgensotning(a: EgensotningApplication) {
-  const kommun = String(a.fastighetsbeteckning ?? '').trim().split(/\s+/)[0]?.toUpperCase() ?? '';
-  if (!ORGANISATION.kommuner.map(k => k.toUpperCase()).includes(kommun)) {
+  if (!kommunForFastighet(a.fastighetsbeteckning, ORGANISATION.kommuner)) {
     throw new HttpException(400, `Fastigheten ligger inte i ${ORGANISATION.kommuner.join(', ').replace(/, ([^,]*)$/, ' eller $1')}. Kontakta räddningstjänsten i den kommun där fastigheten ligger.`);
   }
   if (a.ownsProperty === false && !String(a.ownershipMotivation ?? '').trim()) {
@@ -435,7 +435,7 @@ export class ErrandController {
         lag: 'LSO',
         fastighet: application.fastighetsbeteckning,
         adress: application.propertyAddress ?? '',
-        kommun: application.applicantCity ?? '',
+        postort: application.applicantCity ?? '',
         person: { namn: [application.applicantFirstName, application.applicantLastName].filter(Boolean).join(' '), pnr: user.personNumber ?? '' },
         sotningsobjekt: (application.sotningsobjekt ?? []).map(s => String((s as { beskrivning?: string; typ?: string }).beskrivning ?? (s as { typ?: string }).typ ?? 'Eldstad')),
       });
@@ -502,7 +502,7 @@ export class ErrandController {
           lag: 'LBE',
           fastighet: String(application.fastighetsbeteckning ?? ''),
           adress: [application.handlingLocationAddress, application.handlingLocationCity].filter(Boolean).join(', '),
-          kommun: String(application.handlingLocationCity ?? ''),
+          postort: String(application.handlingLocationCity ?? ''),
           foretag: { namn: foretag.name ?? '', orgnr: foretag.organizationNumber ?? '' },
           koordinater: (tillagg as { koordinater?: { n: string; e: string } } | undefined)?.koordinater ?? null,
         });

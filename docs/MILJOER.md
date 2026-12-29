@@ -9,6 +9,7 @@
 | Processmotorn | riktig för egen sotning, simulerad för övriga | egen motor (`OPERATON_URL`) | egen motor (`OPERATON_URL`) |
 | Inloggning | välj person, inget lösenord | SAML, eller testpersoner med lösenord | SAML, och BankID via OneGate |
 | Nollställa demodata | ja | nej | nej |
+| Anläggningsregistret från början | påhittade anläggningar | tomt | tomt |
 | Kontroll av dubbla ansökningar om egen sotning | av | på | på |
 
 `MILJO` styr webbens backend. Ärendetjänsten och processmotorn har en Spring-profil med samma namn
@@ -59,6 +60,11 @@ databasen får samma lösenord som ärendetjänstens. Processmodellen läggs in 
 1. Skapa en egen Compose-tjänst i Dokploy med Compose Path `./docker-compose.drift.yml`.
 2. Fyll i värdena i fliken Environment. Obligatoriska värden är markerade med `:?` i filen. Dokploy visar vilket som saknas.
 3. Peka domänen på tjänsten `frontend`, port 80.
+
+`CHEF_GROUP` är AD-gruppen för chefer (flera skrivs med komma emellan). Chefen ser alla sakområden och sekretessmarkerade ärenden,
+och styr behörigheter och register. Gruppen måste också finnas i `ADMIN_GROUP`, annars startar inte tjänsten.
+
+`MUNICIPALITY_ID` är kommunkoden i anropen mellan tjänsterna, 2281 om inget anges.
 
 `CITIZEN_URL` ska innehålla version och kommun (`.../citizen/3.0/2281`), `MESSAGING_URL` bara version.
 

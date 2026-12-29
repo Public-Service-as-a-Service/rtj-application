@@ -1,6 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { appMode } from '@config';
+import { KOMMUNER } from '@/config/organisation';
+import { kommunForFastighet } from '@utils/kommun';
 import { logger } from '@utils/logger';
 import { ANLAGGNINGAR_START, TYPER_START } from '@/data/anlaggningar-start';
 
@@ -76,6 +79,8 @@ export interface Anlaggning {
   lagar: Lag[];
   kommun: string;
   adress: string;
+  /** Postorten i ansökan, som ofta är en annan än kommunen. Tas bort när adressen ändras. */
+  postort?: string;
   fastigheter: { beteckning: string; byggnader: string[] }[];
   byggar?: number | null;
   koordinater?: { n: string; e: string } | null;
@@ -127,13 +132,15 @@ function las(): Lager {
   try {
     lager = JSON.parse(fs.readFileSync(FIL, 'utf8')) as Lager;
   } catch {
+    // De påhittade anläggningarna finns bara i demon. Test och produktion börjar med ett tomt register.
+    const start: Anlaggning[] = appMode() === 'demo' ? JSON.parse(JSON.stringify(ANLAGGNINGAR_START)) : [];
     lager = {
-      anlaggningar: JSON.parse(JSON.stringify(ANLAGGNINGAR_START)),
+      anlaggningar: start,
       typer: JSON.parse(JSON.stringify(TYPER_START)),
-      lopnummer: ANLAGGNINGAR_START.length,
+      lopnummer: start.length,
     };
     spara();
-    logger.info(`Anläggningsregistret skapat med ${lager.anlaggningar.length} påhittade anläggningar (${FIL})`);
+    logger.info(`Anläggningsregistret skapat med ${start.length} påhittade anläggningar (${FIL})`);
   }
   return lager;
 }
@@ -176,6 +183,12 @@ export function partLage(p: Part, idag = new Date().toISOString().slice(0, 10)) 
   if (p.till && p.till < idag) return 'TIDIGARE';
   return 'NUVARANDE';
 }
+
+/** Kommunen när fastigheten saknas eller ligger utanför förbundet. Handläggaren rättar den i ett ändringsärende. */
+export const OKAND_KOMMUN = 'Okänd';
+
+/** Orten i anläggningens postadress: ansökans postort, annars kommunen. */
+export const postadressOrt = (a?: Anlaggning) => a?.postort || (a && a.kommun !== OKAND_KOMMUN ? a.kommun : '');
 
 const normalisera = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s-]/g, '');
 
@@ -233,7 +246,7 @@ export class AnlaggningService {
    * på fastigheten kopplas ärendet dit, annars skapas en ny med sökanden som nyttjanderättshavare.
    */
   public franAnsokan(u: {
-    errandId: string; errandNumber?: string; namn: string; typ: string; lag: Lag; fastighet: string; adress: string; kommun: string;
+    errandId: string; errandNumber?: string; namn: string; typ: string; lag: Lag; fastighet: string; adress: string; postort: string;
     foretag?: { namn: string; orgnr: string }; person?: { namn: string; pnr: string }; koordinater?: { n: string; e: string } | null; sotningsobjekt?: string[];
   }): Anlaggning {
     const finns = u.fastighet ? this.paFastighet(u.fastighet)[0] : undefined;
@@ -257,8 +270,9 @@ export class AnlaggningService {
       tidigareNamn: [],
       typ: u.typ,
       lagar: [u.lag],
-      kommun: u.kommun,
+      kommun: kommunForFastighet(u.fastighet, KOMMUNER) ?? OKAND_KOMMUN,
       adress: u.adress,
+      postort: u.postort,
       fastigheter: u.fastighet ? [{ beteckning: u.fastighet, byggnader: [] }] : [],
       koordinater: u.koordinater ?? null,
       senasteTillsyn: null,
@@ -306,6 +320,7 @@ export class AnlaggningService {
     };
     enkel('namn', 'Namn');
     enkel('typ', 'Typ');
+    if (andring.adress !== undefined && andring.adress !== a.adress) delete a.postort;
     enkel('adress', 'Adress');
     enkel('kommun', 'Kommun');
     enkel('byggar', 'Byggår');
