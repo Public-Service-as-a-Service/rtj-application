@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.operaton.bpm.engine.HistoryService;
 import org.operaton.bpm.engine.RepositoryService;
 import org.operaton.bpm.engine.RuntimeService;
@@ -53,7 +55,14 @@ import static org.springframework.http.MediaType.MULTIPART_FORM_DATA;
 @WireMockAppTestSuite(files = "classpath:/ProcessModelsIT/", classes = Application.class)
 @TestPropertySource(properties = {
 	"operaton.deploy-at-startup=bpmn/egensotning.bpmn",
-	"integration.rtj-management.case-workers=handlaggare1,handlaggare2"
+	"integration.rtj-management.case-workers=handlaggare1,handlaggare2",
+	"scheduler.rtj-create-permit.cron=* * * * * *",
+	"scheduler.rtj-create-remiss.cron=* * * * * *",
+	"scheduler.rtj-add-errand-decision.cron=* * * * * *",
+	"scheduler.rtj-update-errand.cron=* * * * * *",
+	"scheduler.rtj-verify-brandfarlig-vara.cron=* * * * * *",
+	"scheduler.rtj-verify-explosiv-vara.cron=* * * * * *",
+	"scheduler.send-email.cron=* * * * * *"
 })
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class ProcessModelsIT extends AbstractAppTest {
@@ -82,6 +91,15 @@ class ProcessModelsIT extends AbstractAppTest {
 	private String errandId;
 	private String errandPath;
 
+	/** What the citizens, the police and the county board should read in what the processes send. */
+	record Expected(String namn, String formelltNamn, String avsandare, String polisensEpost, String lansstyrelse) {
+	}
+
+	Expected getExpected() {
+		return new Expected("Räddningstjänsten Medelpad", "Medelpads Räddningstjänstförbund", "noreply@sundsvall.se", "registrator.nord@polisen.se",
+			"Länsstyrelsen i Västernorrlands län");
+	}
+
 	@BeforeEach
 	void stubServices() {
 		errandId = UUID.randomUUID().toString();
@@ -92,6 +110,8 @@ class ProcessModelsIT extends AbstractAppTest {
 			{"access_token": "token", "token_type": "Bearer", "expires_in": 3600}""")));
 		wiremock.stubFor(patch(urlEqualTo(errandPath)).willReturn(noContent()));
 		wiremock.stubFor(post(errandPath + "/decisions").willReturn(created()));
+		wiremock.stubFor(post(errandPath + "/permits").willReturn(created()));
+		wiremock.stubFor(post(errandPath + "/remisser").willReturn(created()));
 		wiremock.stubFor(post(errandPath + "/notifications").willReturn(created()));
 		wiremock.stubFor(post(errandPath + "/egensotning-details/validate-documents").willReturn(okJson("""
 			{"valid": true}""")));
@@ -126,6 +146,8 @@ class ProcessModelsIT extends AbstractAppTest {
 		awaitEnd("BeslutTaget");
 		verifyDecision("APPROVED");
 		verifyStatus("DECIDED");
+		verifyEmail("Hälsningar, %s.".formatted(getExpected().namn()));
+		verifyEverySender(1);
 	}
 
 	@Test
@@ -135,27 +157,25 @@ class ProcessModelsIT extends AbstractAppTest {
 
 		startEgensotning();
 
-		await().atMost(PROCESS_TIMEOUT).until(() -> runtimeService.createEventSubscriptionQuery()
-			.eventName("manual-review-completed").count() == 1);
+		awaitMessage("manual-review-completed");
 		verifyStatus("UNDER_MANUAL_REVIEW");
 		for (final var caseWorker : List.of("handlaggare1", "handlaggare2")) {
 			wiremock.verify(1, postRequestedFor(urlEqualTo(errandPath + "/notifications")).withRequestBody(matchingJsonPath("$.ownerId", equalTo(caseWorker))));
 		}
 
-		final var correlation = restTemplate.postForEntity("/2281/message", json(Map.of(
-			"messageName", "manual-review-completed",
-			"businessKey", errandId,
-			"processVariables", Map.of("manuelltGodkand", false))), Void.class);
-		assertThat(correlation.getStatusCode()).isEqualTo(NO_CONTENT);
+		correlate("manual-review-completed", Map.of("manuelltGodkand", false));
 
 		awaitEnd("Avslag");
 		verifyDecision("REJECTED");
 		verifyStatus("REJECTED");
+		verifyAppealInDecision();
+		verifyEmail("Hälsningar, %s.".formatted(getExpected().namn()));
+		verifyEverySender(1);
 	}
 
-	/** The first step of explosiv vara emails an address written in the model itself, the police registry. */
+	/** The first step of explosiv vara emails the police registry, whose address is in the file of the rescue service. */
 	@Test
-	void test04_addressWrittenInTheModelIsRedirected() throws IOException {
+	void test04_emailToThePoliceIsRedirected() throws IOException {
 		deployAllModels();
 
 		start(EXPLOSIV_VARA);
@@ -163,9 +183,12 @@ class ProcessModelsIT extends AbstractAppTest {
 		await().atMost(PROCESS_TIMEOUT).untilAsserted(() -> verifyStatus("AWAITING_POLICE_STATEMENT"));
 		wiremock.verify(1, postRequestedFor(urlEqualTo("/api-messaging/2281/email"))
 			.withRequestBody(matchingJsonPath("$.emailAddress", equalTo("mottagare@example.com")))
-			.withRequestBody(matchingJsonPath("$.subject", containing("[Till registrator.nord@polisen.se]"))));
+			.withRequestBody(matchingJsonPath("$.subject", containing("[Till %s]".formatted(getExpected().polisensEpost())))));
 		wiremock.verify(0, postRequestedFor(urlEqualTo("/api-messaging/2281/email"))
-			.withRequestBody(matchingJsonPath("$.emailAddress", containing("polisen.se"))));
+			.withRequestBody(matchingJsonPath("$.emailAddress", containing("polisen"))));
+		verifyEmail("Hej, %s har mottagit".formatted(getExpected().formelltNamn()));
+		verifyEmail("yttrande till %s.".formatted(getExpected().formelltNamn()));
+		verifyEverySender(1);
 	}
 
 	/**
@@ -176,6 +199,60 @@ class ProcessModelsIT extends AbstractAppTest {
 		startupDeployment.deployModels();
 
 		assertThat(repositoryService.createDeploymentQuery().deploymentName("egensotning.bpmn").count()).isEqualTo(1);
+	}
+
+	@Test
+	void test06_egensotningAsksForASupplement() throws IOException {
+		deployAllModels();
+		stubVerification("NEEDS_SUPPLEMENT");
+
+		startEgensotning();
+
+		awaitMessage("komplettering-received");
+		verifyStatus("AWAITING_SUPPLEMENTATION");
+		verifyEverySender(1);
+	}
+
+	@ParameterizedTest
+	@CsvSource({
+		"Hantera ansökan om tillstånd för brandfarlig vara, brandfarlig-vara-details, remissvar-received, 3",
+		"Hantera ansökan om tillstånd för explosiv vara, explosiv-vara-details, polisyttrande-received, 4"
+	})
+	void test07_permitIsGrantedAfterASupplement(final String process, final String details, final String firstMessage, final int emails) throws IOException {
+		deployAllModels();
+		stubVerification(details, "NEEDS_SUPPLEMENT");
+
+		start(process);
+		correlate(firstMessage, Map.of());
+		awaitMessage("komplettering-received");
+		stubVerification(details, "NEEDS_MANUAL_REVIEW");
+		correlate("komplettering-received", Map.of());
+		correlate("handlaggning-klar", Map.of("beslut", "APPROVE"));
+
+		awaitEnd("BeslutTaget");
+		verifyDecision("APPROVED");
+		verifyEmail(getAppeal());
+		verifyEverySender(emails);
+	}
+
+	@ParameterizedTest
+	@CsvSource({
+		"Hantera ansökan om tillstånd för brandfarlig vara, brandfarlig-vara-details, remissvar-received, 2",
+		"Hantera ansökan om tillstånd för explosiv vara, explosiv-vara-details, polisyttrande-received, 3"
+	})
+	void test08_permitIsRejected(final String process, final String details, final String firstMessage, final int emails) throws IOException {
+		deployAllModels();
+		stubVerification(details, "NEEDS_MANUAL_REVIEW");
+
+		start(process);
+		correlate(firstMessage, Map.of());
+		correlate("handlaggning-klar", Map.of("beslut", "REJECT"));
+
+		awaitEnd("Avslag");
+		verifyDecision("REJECTED");
+		verifyAppealInDecision();
+		verifyEmail(getAppeal());
+		verifyEverySender(emails);
 	}
 
 	private void deployAllModels() throws IOException {
@@ -190,7 +267,11 @@ class ProcessModelsIT extends AbstractAppTest {
 	}
 
 	private void stubVerification(final String outcome) {
-		wiremock.stubFor(post(errandPath + "/egensotning-details/verify").willReturn(okJson("""
+		stubVerification("egensotning-details", outcome);
+	}
+
+	private void stubVerification(final String details, final String outcome) {
+		wiremock.stubFor(post(errandPath + "/" + details + "/verify").willReturn(okJson("""
 			{"outcome": "%s", "decisionDescription": "Beslutstext"}""".formatted(outcome))));
 	}
 
@@ -210,7 +291,8 @@ class ProcessModelsIT extends AbstractAppTest {
 				"errandId", errandId,
 				"municipalityId", "2281",
 				"namespace", "EGENSOTNING",
-				"applicantEmail", "test@example.com"))), String.class);
+				"applicantEmail", "test@example.com",
+				"lansstyrelse", getExpected().lansstyrelse()))), String.class);
 		assertThat(response.getStatusCode()).isEqualTo(OK);
 	}
 
@@ -218,6 +300,39 @@ class ProcessModelsIT extends AbstractAppTest {
 		final var headers = new HttpHeaders();
 		headers.setContentType(APPLICATION_JSON);
 		return new HttpEntity<>(body, headers);
+	}
+
+	private void awaitMessage(final String messageName) {
+		await().atMost(PROCESS_TIMEOUT).until(() -> runtimeService.createExecutionQuery()
+			.processInstanceBusinessKey(errandId).messageEventSubscriptionName(messageName).count() == 1);
+	}
+
+	private void correlate(final String messageName, final Map<String, Object> variables) {
+		awaitMessage(messageName);
+		final var correlation = restTemplate.postForEntity("/2281/message", json(Map.of(
+			"messageName", messageName,
+			"businessKey", errandId,
+			"processVariables", variables)), Void.class);
+		assertThat(correlation.getStatusCode()).isEqualTo(NO_CONTENT);
+	}
+
+	private String getAppeal() {
+		return "överklagas skriftligt till %s inom tre (3) veckor från delgivning; överklagandet skickas till %s.".formatted(getExpected().lansstyrelse(), getExpected().formelltNamn());
+	}
+
+	private void verifyAppealInDecision() {
+		wiremock.verify(1, postRequestedFor(urlEqualTo(errandPath + "/decisions")).withRequestBody(matchingJsonPath("$.description", containing(getAppeal()))));
+	}
+
+	private void verifyEmail(final String text) {
+		wiremock.verify(1, postRequestedFor(urlEqualTo("/api-messaging/2281/email")).withRequestBody(matchingJsonPath("$.message", containing(text))));
+	}
+
+	private void verifyEverySender(final int emails) {
+		wiremock.verify(emails, postRequestedFor(urlEqualTo("/api-messaging/2281/email")));
+		wiremock.verify(emails, postRequestedFor(urlEqualTo("/api-messaging/2281/email"))
+			.withRequestBody(matchingJsonPath("$.sender.name", equalTo(getExpected().namn())))
+			.withRequestBody(matchingJsonPath("$.sender.address", equalTo(getExpected().avsandare()))));
 	}
 
 	private void awaitEnd(final String endEventId) {

@@ -40,11 +40,11 @@
 		<bpmn:serviceTask id="UnderrattaPolis" name="Underrätta polismyndigheten + begär yttrande (14§ FBE)" camunda:type="external" camunda:topic="send-email">
 			<bpmn:extensionElements>
 				<camunda:inputOutput>
-					<camunda:inputParameter name="emailAddress">registrator.nord@polisen.se</camunda:inputParameter>
+					<camunda:inputParameter name="emailAddress">${forbund.polisensEpost()}</camunda:inputParameter>
 					<camunda:inputParameter name="subject">Begäran om yttrande enligt 14 § FBE — tillstånd för explosiv vara</camunda:inputParameter>
-					<camunda:inputParameter name="message">Hej, Medelpads Räddningstjänstförbund har mottagit en ansökan om tillstånd för hantering av explosiv vara. Med stöd av 14 § förordningen (2010:1075) om brandfarliga och explosiva varor (FBE) begärs polismyndighetens yttrande avseende sökanden samt anmälda föreståndare och deltagare. Underlag översänds separat. Vänligen återkom med yttrande till Medelpads Räddningstjänstförbund.</camunda:inputParameter>
-					<camunda:inputParameter name="senderName">Räddningstjänsten Medelpad</camunda:inputParameter>
-					<camunda:inputParameter name="senderAddress">noreply@sundsvall.se</camunda:inputParameter>
+					<camunda:inputParameter name="message">Hej, ${forbund.formelltNamn()} har mottagit en ansökan om tillstånd för hantering av explosiv vara. Med stöd av 14 § förordningen (2010:1075) om brandfarliga och explosiva varor (FBE) begärs polismyndighetens yttrande avseende sökanden samt anmälda föreståndare och deltagare. Underlag översänds separat. Vänligen återkom med yttrande till ${forbund.formelltNamn()}.</camunda:inputParameter>
+					<camunda:inputParameter name="senderName">${forbund.namn()}</camunda:inputParameter>
+					<camunda:inputParameter name="senderAddress">${forbund.avsandare()}</camunda:inputParameter>
 				</camunda:inputOutput>
 			</bpmn:extensionElements>
 			<bpmn:incoming>Flow_Start_UnderrattaPolis</bpmn:incoming>
@@ -112,8 +112,8 @@
 					<camunda:inputParameter name="emailAddress">${applicantEmail}</camunda:inputParameter>
 					<camunda:inputParameter name="subject">Komplettering behövs – ansökan om tillstånd för explosiv vara</camunda:inputParameter>
 					<camunda:inputParameter name="message">Hej, din ansökan om tillstånd för explosiv vara behöver kompletteras (t.ex. riskutredning enligt 7 § LBE, situationsplan, uppgifter om hanteringsplats eller om de explosiva varorna). Vänligen logga in på Mina sidor och komplettera ansökan.</camunda:inputParameter>
-					<camunda:inputParameter name="senderName">Räddningstjänsten Medelpad</camunda:inputParameter>
-					<camunda:inputParameter name="senderAddress">noreply@sundsvall.se</camunda:inputParameter>
+					<camunda:inputParameter name="senderName">${forbund.namn()}</camunda:inputParameter>
+					<camunda:inputParameter name="senderAddress">${forbund.avsandare()}</camunda:inputParameter>
 				</camunda:inputOutput>
 			</bpmn:extensionElements>
 			<bpmn:incoming>Flow_AwaitingStatus_BegarKomplettering</bpmn:incoming>
@@ -139,8 +139,8 @@
 					<camunda:inputParameter name="emailAddress">${applicantEmail}</camunda:inputParameter>
 					<camunda:inputParameter name="subject">Mottagningsbevis – ansökan om tillstånd för explosiv vara</camunda:inputParameter>
 					<camunda:inputParameter name="message">Hej, din ansökan om tillstånd för explosiv vara har tagits emot och bedömts fullständig. Beslut fattas normalt inom tre (3) månader från det att en fullständig ansökan inkommit (17 § förordningen [2010:1075] om brandfarliga och explosiva varor). Du kan följa ärendet på Mina sidor.</camunda:inputParameter>
-					<camunda:inputParameter name="senderName">Räddningstjänsten Medelpad</camunda:inputParameter>
-					<camunda:inputParameter name="senderAddress">noreply@sundsvall.se</camunda:inputParameter>
+					<camunda:inputParameter name="senderName">${forbund.namn()}</camunda:inputParameter>
+					<camunda:inputParameter name="senderAddress">${forbund.avsandare()}</camunda:inputParameter>
 				</camunda:inputOutput>
 			</bpmn:extensionElements>
 			<bpmn:incoming>Flow_Outcome_Manuell</bpmn:incoming>
@@ -241,9 +241,9 @@
 				<camunda:inputOutput>
 					<camunda:inputParameter name="emailAddress">${applicantEmail}</camunda:inputParameter>
 					<camunda:inputParameter name="subject">Beslut: Tillstånd för explosiv vara beviljat</camunda:inputParameter>
-					<camunda:inputParameter name="message">Hej, din ansökan om tillstånd för hantering av explosiv vara har beviljats med stöd av 16 och 19 §§ lagen (2010:1011) om brandfarliga och explosiva varor (LBE). Tillståndets omfattning, villkor och giltighetstid framgår av beslutet på Mina sidor. Beslutet kan överklagas skriftligt till Länsstyrelsen i Västernorrlands län inom tre (3) veckor från delgivning; överklagandet skickas till Medelpads Räddningstjänstförbund.</camunda:inputParameter>
-					<camunda:inputParameter name="senderName">Räddningstjänsten Medelpad</camunda:inputParameter>
-					<camunda:inputParameter name="senderAddress">noreply@sundsvall.se</camunda:inputParameter>
+					<camunda:inputParameter name="message">Hej, din ansökan om tillstånd för hantering av explosiv vara har beviljats med stöd av 16 och 19 §§ lagen (2010:1011) om brandfarliga och explosiva varor (LBE). Tillståndets omfattning, villkor och giltighetstid framgår av beslutet på Mina sidor. Beslutet kan överklagas skriftligt till ${forbund.getLansstyrelse(execution)} inom tre (3) veckor från delgivning; överklagandet skickas till ${forbund.formelltNamn()}.</camunda:inputParameter>
+					<camunda:inputParameter name="senderName">${forbund.namn()}</camunda:inputParameter>
+					<camunda:inputParameter name="senderAddress">${forbund.avsandare()}</camunda:inputParameter>
 				</camunda:inputOutput>
 			</bpmn:extensionElements>
 			<bpmn:incoming>Flow_Permit_Mail</bpmn:incoming>
@@ -274,7 +274,7 @@
 				<camunda:inputOutput>
 					<camunda:inputParameter name="decisionType">REJECTION</camunda:inputParameter>
 					<camunda:inputParameter name="value">REJECTED</camunda:inputParameter>
-					<camunda:inputParameter name="description">Ansökan om tillstånd för explosiv vara avslås. Beslut enligt 16 och 19 §§ lagen (2010:1011) om brandfarliga och explosiva varor (LBE). Beslutet kan överklagas skriftligt till Länsstyrelsen i Västernorrlands län inom tre (3) veckor från delgivning; överklagandet skickas till Medelpads Räddningstjänstförbund.</camunda:inputParameter>
+					<camunda:inputParameter name="description">Ansökan om tillstånd för explosiv vara avslås. Beslut enligt 16 och 19 §§ lagen (2010:1011) om brandfarliga och explosiva varor (LBE). Beslutet kan överklagas skriftligt till ${forbund.getLansstyrelse(execution)} inom tre (3) veckor från delgivning; överklagandet skickas till ${forbund.formelltNamn()}.</camunda:inputParameter>
 					<camunda:inputParameter name="createdBy">SYSTEM</camunda:inputParameter>
 				</camunda:inputOutput>
 			</bpmn:extensionElements>
@@ -289,9 +289,9 @@
 				<camunda:inputOutput>
 					<camunda:inputParameter name="emailAddress">${applicantEmail}</camunda:inputParameter>
 					<camunda:inputParameter name="subject">Beslut: Avslag på ansökan om tillstånd för explosiv vara</camunda:inputParameter>
-					<camunda:inputParameter name="message">Hej, efter prövning har din ansökan om tillstånd för hantering av explosiv vara avslagits. Beslutet är fattat med stöd av 16 och 19 §§ lagen (2010:1011) om brandfarliga och explosiva varor (LBE). Skäl och fullständigt beslut finns på Mina sidor. Beslutet kan överklagas skriftligt till Länsstyrelsen i Västernorrlands län inom tre (3) veckor från delgivning; överklagandet skickas till Medelpads Räddningstjänstförbund.</camunda:inputParameter>
-					<camunda:inputParameter name="senderName">Räddningstjänsten Medelpad</camunda:inputParameter>
-					<camunda:inputParameter name="senderAddress">noreply@sundsvall.se</camunda:inputParameter>
+					<camunda:inputParameter name="message">Hej, efter prövning har din ansökan om tillstånd för hantering av explosiv vara avslagits. Beslutet är fattat med stöd av 16 och 19 §§ lagen (2010:1011) om brandfarliga och explosiva varor (LBE). Skäl och fullständigt beslut finns på Mina sidor. Beslutet kan överklagas skriftligt till ${forbund.getLansstyrelse(execution)} inom tre (3) veckor från delgivning; överklagandet skickas till ${forbund.formelltNamn()}.</camunda:inputParameter>
+					<camunda:inputParameter name="senderName">${forbund.namn()}</camunda:inputParameter>
+					<camunda:inputParameter name="senderAddress">${forbund.avsandare()}</camunda:inputParameter>
 				</camunda:inputOutput>
 			</bpmn:extensionElements>
 			<bpmn:incoming>Flow_Avslag_Mail</bpmn:incoming>

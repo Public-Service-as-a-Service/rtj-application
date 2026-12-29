@@ -1,6 +1,7 @@
 package se.sundsvall.rtjmanagement.types.egensotning.application.service;
 
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -10,12 +11,14 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
 import se.sundsvall.dept44.problem.Problem;
 import se.sundsvall.rtjmanagement.attachments.service.AttachmentService;
 import se.sundsvall.rtjmanagement.core.api.model.Errand;
 import se.sundsvall.rtjmanagement.core.service.ErrandService;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
 import se.sundsvall.rtjmanagement.stakeholders.api.model.ContactChannel;
 import se.sundsvall.rtjmanagement.stakeholders.api.model.Stakeholder;
 import se.sundsvall.rtjmanagement.stakeholders.service.StakeholderService;
@@ -36,6 +39,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.CONFLICT;
+import static se.sundsvall.rtjmanagement.forbund.TestForbund.MEDELPAD;
 import static se.sundsvall.rtjmanagement.types.egensotning.EgensotningTestSupport.EMAIL;
 import static se.sundsvall.rtjmanagement.types.egensotning.EgensotningTestSupport.ERRAND_ID;
 import static se.sundsvall.rtjmanagement.types.egensotning.EgensotningTestSupport.FASTIGHET;
@@ -72,6 +76,9 @@ class EgensotningApplicationServiceTest {
 	@Mock
 	private EgensotningPropertyValidator propertyValidator;
 
+	@Spy
+	private final Forbund forbund = MEDELPAD;
+
 	@InjectMocks
 	private EgensotningApplicationService service;
 
@@ -106,7 +113,7 @@ class EgensotningApplicationServiceTest {
 		order.verify(stakeholderService).create(eq(MUNICIPALITY_ID), eq(NAMESPACE), eq(ERRAND_ID), stakeholderCaptor.capture());
 		order.verify(attachmentService).createAttachment(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, BRANDSKYDD, "BRANDSKYDDSKONTROLL");
 		order.verify(attachmentService).createAttachment(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, INTYG, "UTBILDNINGSINTYG");
-		order.verify(errandService).startProcess(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "Hantera ansökan om egensotning", null);
+		order.verify(errandService).startProcess(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "Hantera ansökan om egensotning", Map.of("lansstyrelse", "Länsstyrelsen i Västernorrlands län"));
 		order.verifyNoMoreInteractions();
 
 		assertThat(errandCaptor.getValue()).isEqualTo(Errand.create()

@@ -1,6 +1,7 @@
 package se.sundsvall.rtjmanagement.types.explosivvara.application.service;
 
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11,6 +12,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
@@ -18,6 +20,7 @@ import se.sundsvall.dept44.problem.Problem;
 import se.sundsvall.rtjmanagement.attachments.service.AttachmentService;
 import se.sundsvall.rtjmanagement.core.api.model.Errand;
 import se.sundsvall.rtjmanagement.core.service.ErrandService;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
 import se.sundsvall.rtjmanagement.stakeholders.api.model.ContactChannel;
 import se.sundsvall.rtjmanagement.stakeholders.api.model.Stakeholder;
 import se.sundsvall.rtjmanagement.stakeholders.service.StakeholderService;
@@ -41,6 +44,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static se.sundsvall.rtjmanagement.forbund.TestForbund.PROVFORBUND;
 
 @ExtendWith(MockitoExtension.class)
 class ExplosivVaraApplicationServiceTest {
@@ -71,6 +75,9 @@ class ExplosivVaraApplicationServiceTest {
 	@Captor
 	private ArgumentCaptor<Stakeholder> stakeholderCaptor;
 
+	@Spy
+	private final Forbund forbund = PROVFORBUND;
+
 	@InjectMocks
 	private ExplosivVaraApplicationService service;
 
@@ -88,7 +95,7 @@ class ExplosivVaraApplicationServiceTest {
 			.withTypAvHantering("STORAGE")
 			.withAnlaggningTyp("NEW")
 			.withProxy(true)
-			.withFastighetsbeteckning("Testby 1:23")
+			.withFastighetsbeteckning("Norra Provköping 1:23")
 			.withHandlingLocationAddress("Testgatan 1")
 			.withHandlingLocationZipCode("85230")
 			.withHandlingLocationCity("Teststad")
@@ -101,7 +108,7 @@ class ExplosivVaraApplicationServiceTest {
 			.withTypAvHantering("STORAGE")
 			.withAnlaggningTyp("NEW")
 			.withProxy(true)
-			.withFastighetsbeteckning("Testby 1:23")
+			.withFastighetsbeteckning("Norra Provköping 1:23")
 			.withHandlingLocationAddress("Testgatan 1")
 			.withHandlingLocationZipCode("85230")
 			.withHandlingLocationCity("Teststad");
@@ -113,7 +120,7 @@ class ExplosivVaraApplicationServiceTest {
 		order.verify(stakeholderService).create(eq(MUNICIPALITY_ID), eq(NAMESPACE), eq(ERRAND_ID), any());
 		order.verify(attachmentService).createAttachment(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, file1, "OTHER");
 		order.verify(attachmentService).createAttachment(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, file2, "OTHER");
-		order.verify(errandService).startProcess(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, PROCESS, null);
+		order.verify(errandService).startProcess(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, PROCESS, Map.of("lansstyrelse", "Länsstyrelsen i Norra Provlän"));
 		verifyNoMoreInteractions(errandService, detailsService, productService, stakeholderService, attachmentService);
 	}
 
@@ -229,7 +236,7 @@ class ExplosivVaraApplicationServiceTest {
 		assertThat(service.submit(MUNICIPALITY_ID, NAMESPACE, application(), null)).isEqualTo(ERRAND_ID);
 
 		verifyNoInteractions(productService, attachmentService);
-		verify(errandService).startProcess(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, PROCESS, null);
+		verify(errandService).startProcess(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, PROCESS, Map.of("lansstyrelse", "länsstyrelsen i det län där fastigheten ligger"));
 	}
 
 	@Test

@@ -2,12 +2,14 @@ package se.sundsvall.rtjmanagement.types.egensotning.application.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import se.sundsvall.rtjmanagement.attachments.service.AttachmentService;
 import se.sundsvall.rtjmanagement.core.api.model.Errand;
 import se.sundsvall.rtjmanagement.core.service.ErrandService;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
 import se.sundsvall.rtjmanagement.stakeholders.api.model.ContactChannel;
 import se.sundsvall.rtjmanagement.stakeholders.api.model.Stakeholder;
 import se.sundsvall.rtjmanagement.stakeholders.service.StakeholderService;
@@ -30,6 +32,8 @@ import static java.util.Optional.ofNullable;
 public class EgensotningApplicationService {
 
 	private static final String PROCESS_DEFINITION_NAME = "Hantera ansökan om egensotning";
+	/** Länsstyrelsen som beslutet överklagas till. Processen skriver in den i besluten och mejlen. */
+	private static final String VARIABLE_LANSSTYRELSE = "lansstyrelse";
 	private static final String DEFAULT_TITLE = "Ansökan om egensotning";
 	private static final String CHANNEL_EMAIL = "Email";
 	private static final String CHANNEL_PHONE = "Phone";
@@ -40,16 +44,18 @@ public class EgensotningApplicationService {
 	private final StakeholderService stakeholderService;
 	private final AttachmentService attachmentService;
 	private final EgensotningPropertyValidator propertyValidator;
+	private final Forbund forbund;
 
 	EgensotningApplicationService(final ErrandService errandService, final EgensotningDetailsService detailsService,
 		final SotningsobjektService sotningsobjektService, final StakeholderService stakeholderService,
-		final AttachmentService attachmentService, final EgensotningPropertyValidator propertyValidator) {
+		final AttachmentService attachmentService, final EgensotningPropertyValidator propertyValidator, final Forbund forbund) {
 		this.errandService = errandService;
 		this.detailsService = detailsService;
 		this.sotningsobjektService = sotningsobjektService;
 		this.stakeholderService = stakeholderService;
 		this.attachmentService = attachmentService;
 		this.propertyValidator = propertyValidator;
+		this.forbund = forbund;
 	}
 
 	public String submit(final String municipalityId, final String namespace, final EgensotningApplication application,
@@ -69,7 +75,8 @@ public class EgensotningApplicationService {
 		attachmentService.createAttachment(municipalityId, namespace, errandId, utbildningsintyg, EgensotningModuleConfig.CATEGORY_UTBILDNINGSINTYG);
 
 		// 6. Starta processen sist — nu finns all data → verify kör på komplett ansökan
-		errandService.startProcess(municipalityId, namespace, errandId, PROCESS_DEFINITION_NAME, null);
+		errandService.startProcess(municipalityId, namespace, errandId, PROCESS_DEFINITION_NAME,
+			Map.of(VARIABLE_LANSSTYRELSE, forbund.lansstyrelseFor(application.getFastighetsbeteckning())));
 
 		return errandId;
 	}

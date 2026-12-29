@@ -1,6 +1,7 @@
 #========================================
 # Test profile settings (junit tests)
 #========================================
+forbund: medelpad
 logging:
   level:
     # Not DEBUG: Testcontainers would then log its calls to Docker, including the login to the registry.
