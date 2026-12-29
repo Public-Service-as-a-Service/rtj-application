@@ -11,6 +11,8 @@ import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.model
 import se.sundsvall.rtjmanagement.types.egensotning.sotningsobjekt.integration.db.model.SotningsobjektEntity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static se.sundsvall.rtjmanagement.forbund.TestForbund.MEDELPAD;
+import static se.sundsvall.rtjmanagement.forbund.TestForbund.PROVFORBUND;
 import static se.sundsvall.rtjmanagement.types.egensotning.EgensotningTestSupport.FASTIGHET;
 
 class EgensotningDecisionTextBuilderTest {
@@ -23,7 +25,7 @@ class EgensotningDecisionTextBuilderTest {
 
 	@Test
 	void approvalListsPropertyObjectsAndLegalText() {
-		final var text = EgensotningDecisionTextBuilder.buildApprovalDescription(details(null), OBJEKT);
+		final var text = EgensotningDecisionTextBuilder.buildApprovalDescription(details(null), OBJEKT, MEDELPAD);
 
 		assertThat(text)
 			.startsWith("Ansökan om egensotning godkänd. Fastighet: " + FASTIGHET + ". ")
@@ -45,7 +47,7 @@ class EgensotningDecisionTextBuilderTest {
 	void editedMotivationReplacesStandardText() {
 		final var details = details("Egen motivering.");
 
-		assertThat(EgensotningDecisionTextBuilder.buildApprovalDescription(details, OBJEKT))
+		assertThat(EgensotningDecisionTextBuilder.buildApprovalDescription(details, OBJEKT, MEDELPAD))
 			.contains("Motivering: Egen motivering. Villkor")
 			.doesNotContain("räddningstjänsten bedömer");
 		assertThat(EgensotningDecisionTextBuilder.documentMotivering(details, true)).isEqualTo("Egen motivering.");
@@ -54,7 +56,7 @@ class EgensotningDecisionTextBuilderTest {
 
 	@Test
 	void blankMotivationUsesStandardText() {
-		assertThat(EgensotningDecisionTextBuilder.buildApprovalDescription(details(" "), OBJEKT)).contains("Motivering: räddningstjänsten bedömer");
+		assertThat(EgensotningDecisionTextBuilder.buildApprovalDescription(details(" "), OBJEKT, MEDELPAD)).contains("Motivering: räddningstjänsten bedömer");
 	}
 
 	@ParameterizedTest
@@ -63,14 +65,14 @@ class EgensotningDecisionTextBuilderTest {
 	void missingPropertyIsLeftOut(final String fastighet) {
 		final var details = details(null).withFastighetsbeteckning(fastighet);
 
-		assertThat(EgensotningDecisionTextBuilder.buildApprovalDescription(details, null))
+		assertThat(EgensotningDecisionTextBuilder.buildApprovalDescription(details, null, MEDELPAD))
 			.startsWith("Ansökan om egensotning godkänd. Beslutet är fattat")
 			.contains("inga objekt angivna");
 	}
 
 	@Test
 	void missingDetailsAndObjects() {
-		assertThat(EgensotningDecisionTextBuilder.buildApprovalDescription(null, List.of())).doesNotContain("Fastighet:").contains("inga objekt angivna", "Motivering: räddningstjänsten");
+		assertThat(EgensotningDecisionTextBuilder.buildApprovalDescription(null, List.of(), MEDELPAD)).doesNotContain("Fastighet:").contains("inga objekt angivna", "Motivering: räddningstjänsten");
 	}
 
 	@ParameterizedTest
@@ -81,7 +83,7 @@ class EgensotningDecisionTextBuilderTest {
 		final var many = Collections.nCopies(objects, SotningsobjektEntity.create().withTyp("Värmepanna"));
 		final var details = details("m".repeat(motivationLength)).withFastighetsbeteckning("f".repeat(255));
 
-		assertThat(EgensotningDecisionTextBuilder.buildApprovalDescription(details, many))
+		assertThat(EgensotningDecisionTextBuilder.buildApprovalDescription(details, many, MEDELPAD))
 			.hasSizeLessThanOrEqualTo(4096)
 			.contains("Motivering: ", "Villkor: (1)")
 			.endsWith(APPEAL);
@@ -91,7 +93,7 @@ class EgensotningDecisionTextBuilderTest {
 	void shortenedPartsAreMarked() {
 		final var many = Collections.nCopies(500, SotningsobjektEntity.create().withTyp("Värmepanna"));
 
-		assertThat(EgensotningDecisionTextBuilder.buildApprovalDescription(details("m".repeat(4096)), many))
+		assertThat(EgensotningDecisionTextBuilder.buildApprovalDescription(details("m".repeat(4096)), many, MEDELPAD))
 			.containsPattern("Värmepanna samt ytterligare \\d+ enligt ansökan\\. Motivering: m{1500}… \\(hela motiveringen finns i beslutsdokumentet\\)\\. Villkor");
 	}
 
@@ -102,5 +104,16 @@ class EgensotningDecisionTextBuilderTest {
 
 	private static EgensotningDetailsEntity details(final String motivering) {
 		return EgensotningDetailsEntity.create().withFastighetsbeteckning(FASTIGHET).withMotivering(motivering);
+	}
+
+	@Test
+	void otherForbundUsesTheCountyOfTheProperty() {
+		final var details = details(null);
+
+		assertThat(EgensotningDecisionTextBuilder.buildApprovalDescription(details.withFastighetsbeteckning("PROVSTAD TESTBY 1:1"), OBJEKT, PROVFORBUND)).contains("till Länsstyrelsen i Provlän inom");
+		assertThat(EgensotningDecisionTextBuilder.buildApprovalDescription(details.withFastighetsbeteckning("NORRA PROVKÖPING TESTBY 1:1"), OBJEKT, PROVFORBUND))
+			.contains("till Länsstyrelsen i Norra Provlän inom")
+			.endsWith("skickas till Provbygdens Räddningstjänstförbund.")
+			.doesNotContain("Medelpad", "Västernorrland");
 	}
 }

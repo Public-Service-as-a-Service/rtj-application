@@ -33,6 +33,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static se.sundsvall.rtjmanagement.forbund.TestForbund.MEDELPAD;
+import static se.sundsvall.rtjmanagement.forbund.TestForbund.PROVFORBUND;
 import static se.sundsvall.rtjmanagement.types.egensotning.EgensotningTestSupport.EMAIL;
 import static se.sundsvall.rtjmanagement.types.egensotning.EgensotningTestSupport.ERRAND_ID;
 import static se.sundsvall.rtjmanagement.types.egensotning.EgensotningTestSupport.MUNICIPALITY_ID;
@@ -68,7 +70,7 @@ class EgensotningMottagningsbevisListenerTest {
 
 	@BeforeEach
 	void setUp() {
-		listener = new EgensotningMottagningsbevisListener(errandRepository, detailsRepository, stakeholderService, mapper, documentService, messagingClient);
+		listener = new EgensotningMottagningsbevisListener(errandRepository, detailsRepository, stakeholderService, mapper, documentService, messagingClient, MEDELPAD);
 	}
 
 	@ParameterizedTest
@@ -92,6 +94,8 @@ class EgensotningMottagningsbevisListenerTest {
 		verify(messagingClient).sendEmail(eq(MUNICIPALITY_ID), email.capture());
 		assertThat(email.getValue().getEmailAddress()).isEqualTo(EMAIL);
 		assertThat(email.getValue().getSubject()).isEqualTo("Mottagningsbevis – ansökan om egensotning");
+		assertThat(email.getValue().getMessage()).isEqualTo("Hej! Din ansökan om egensotning har tagits emot och handläggningen har påbörjats. Bifogat finns "
+			+ "ditt mottagningsbevis. Du kan följa ditt ärende på Mina sidor. Hälsningar, Räddningstjänsten Medelpad.");
 		assertThat(email.getValue().getSender().getName()).isEqualTo("Räddningstjänsten Medelpad");
 		assertThat(email.getValue().getAttachments()).containsExactly(new EmailAttachment()
 			.name("Mottagningsbevis egensotning.pdf").contentType("application/pdf").content(Base64.getEncoder().encodeToString(PDF)));
@@ -157,5 +161,19 @@ class EgensotningMottagningsbevisListenerTest {
 
 	private static ErrandAssigned event(final String typeSlug, final String previousAssignee) {
 		return new ErrandAssigned(ERRAND_ID, typeSlug, MUNICIPALITY_ID, NAMESPACE, previousAssignee, "bsk-1", null, null);
+	}
+
+	@Test
+	void emailNamesTheForbund() {
+		final var errand = errand("ONGOING");
+		when(errandRepository.findById(ERRAND_ID)).thenReturn(Optional.of(errand));
+		when(mapper.toParameters(errand, null, null)).thenReturn(Map.of());
+		when(documentService.renderPdf(DocumentTemplate.EGENSOTNING_MOTTAGNINGSBEVIS, Map.of())).thenReturn(PDF);
+
+		new EgensotningMottagningsbevisListener(errandRepository, detailsRepository, stakeholderService, mapper, documentService, messagingClient, PROVFORBUND).on(event("EGENSOTNING", null));
+
+		final var email = ArgumentCaptor.forClass(EmailRequest.class);
+		verify(messagingClient).sendEmail(eq(MUNICIPALITY_ID), email.capture());
+		assertThat(email.getValue().getMessage()).contains("Räddningstjänsten Provbygden").doesNotContain("Medelpad");
 	}
 }

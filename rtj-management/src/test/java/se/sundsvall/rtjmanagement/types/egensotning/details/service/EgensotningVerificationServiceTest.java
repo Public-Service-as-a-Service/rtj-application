@@ -38,6 +38,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.BAD_GATEWAY;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
+import static se.sundsvall.rtjmanagement.forbund.TestForbund.MEDELPAD;
 import static se.sundsvall.rtjmanagement.types.egensotning.EgensotningTestSupport.ERRAND_ID;
 import static se.sundsvall.rtjmanagement.types.egensotning.EgensotningTestSupport.FASTIGHET;
 import static se.sundsvall.rtjmanagement.types.egensotning.EgensotningTestSupport.MUNICIPALITY_ID;
@@ -280,7 +281,7 @@ class EgensotningVerificationServiceTest {
 	}
 
 	private EgensotningVerificationService service(final boolean reapplicationCheck) {
-		return new EgensotningVerificationService(errandRepository, detailsRepository, attachmentRepository, sotningsobjektRepository, citizenClient, reapplicationCheck);
+		return new EgensotningVerificationService(errandRepository, detailsRepository, attachmentRepository, sotningsobjektRepository, citizenClient, MEDELPAD, reapplicationCheck);
 	}
 
 	private void citizenLivesAt(final String fastighet) {

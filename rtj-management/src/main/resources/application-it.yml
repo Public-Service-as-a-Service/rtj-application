@@ -4,6 +4,7 @@
 logging:
   level:
     root: INFO
+forbund: medelpad
 integration:
   operaton:
     url: http://localhost:${wiremock.server.port:}/api-operaton

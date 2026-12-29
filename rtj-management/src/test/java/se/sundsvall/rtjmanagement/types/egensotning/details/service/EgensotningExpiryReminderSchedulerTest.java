@@ -30,6 +30,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static se.sundsvall.rtjmanagement.forbund.TestForbund.MEDELPAD;
+import static se.sundsvall.rtjmanagement.forbund.TestForbund.PROVFORBUND;
 import static se.sundsvall.rtjmanagement.types.egensotning.EgensotningTestSupport.EMAIL;
 import static se.sundsvall.rtjmanagement.types.egensotning.EgensotningTestSupport.ERRAND_ID;
 import static se.sundsvall.rtjmanagement.types.egensotning.EgensotningTestSupport.FASTIGHET;
@@ -58,7 +60,7 @@ class EgensotningExpiryReminderSchedulerTest {
 
 	@BeforeEach
 	void setUp() {
-		scheduler = new EgensotningExpiryReminderScheduler(detailsRepository, errandRepository, messagingClient, 90);
+		scheduler = new EgensotningExpiryReminderScheduler(detailsRepository, errandRepository, messagingClient, MEDELPAD, 90);
 	}
 
 	@Test
@@ -72,7 +74,8 @@ class EgensotningExpiryReminderSchedulerTest {
 		verify(messagingClient).sendEmail(eq(MUNICIPALITY_ID), emailCaptor.capture());
 		assertThat(emailCaptor.getValue().getEmailAddress()).isEqualTo(EMAIL);
 		assertThat(emailCaptor.getValue().getSubject()).isEqualTo("Påminnelse: ditt beslut om egensotning behöver förnyas");
-		assertThat(emailCaptor.getValue().getMessage()).contains("egensotning för " + FASTIGHET + " upphör att gälla 2027-03-01.");
+		assertThat(emailCaptor.getValue().getMessage()).isEqualTo("Hej! Ditt beslut om egensotning för " + FASTIGHET + " upphör att gälla 2027-03-01. För att fortsätta sköta sotningen "
+			+ "själv behöver du ansöka om förnyelse i god tid innan dess. Logga in på Mina sidor för att skicka in en ny ansökan. Hälsningar, Räddningstjänsten Medelpad.");
 		assertThat(emailCaptor.getValue().getSender()).isEqualTo(new EmailSender().name("Räddningstjänsten Medelpad").address("noreply@sundsvall.se"));
 		assertThat(details.getReminderSentAt()).isNotNull();
 		verify(detailsRepository).save(details);
@@ -153,5 +156,17 @@ class EgensotningExpiryReminderSchedulerTest {
 
 	private static EgensotningDetailsEntity details(final String errandId) {
 		return EgensotningDetailsEntity.create().withErrandId(errandId).withFastighetsbeteckning(FASTIGHET).withValidUntil(LocalDate.of(2027, 3, 1));
+	}
+
+	@Test
+	void emailNamesTheForbund() {
+		scheduler = new EgensotningExpiryReminderScheduler(detailsRepository, errandRepository, messagingClient, PROVFORBUND, 90);
+		due(details(ERRAND_ID));
+		when(errandRepository.findById(ERRAND_ID)).thenReturn(Optional.of(errand("DECIDED")));
+
+		run();
+
+		verify(messagingClient).sendEmail(eq(MUNICIPALITY_ID), emailCaptor.capture());
+		assertThat(emailCaptor.getValue().getMessage()).contains("Räddningstjänsten Provbygden").doesNotContain("Medelpad");
 	}
 }

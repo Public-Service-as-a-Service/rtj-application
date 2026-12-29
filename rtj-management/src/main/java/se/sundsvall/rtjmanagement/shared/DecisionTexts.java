@@ -2,6 +2,7 @@ package se.sundsvall.rtjmanagement.shared;
 
 import java.util.ArrayList;
 import java.util.List;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
 
 /**
  * Hjälp för beslutstexter som ska rymmas i {@code decision.description}. Bara de delar som varierar i
@@ -12,9 +13,17 @@ public final class DecisionTexts {
 	/** Längden på kolumnen {@code decision.description}. */
 	public static final int MAX_DESCRIPTION_LENGTH = 4096;
 
+	private static final String OVERKLAGANDE = "Detta beslut kan överklagas skriftligt till %s inom tre (3) veckor från delgivning; överklagandet skickas till %s.";
 	private static final String SEPARATOR = "; ";
 
 	private DecisionTexts() {}
+
+	/**
+	 * Överklagandehänvisningen, med länsstyrelsen i fastighetens län. Den står även i mallen {@code egensotning-beslut}.
+	 */
+	public static String overklagande(final Forbund forbund, final String fastighetsbeteckning) {
+		return OVERKLAGANDE.formatted(forbund.lansstyrelseFor(fastighetsbeteckning), forbund.formelltNamn());
+	}
 
 	/**
 	 * Räknar upp alla poster om de ryms på {@code maxLength} tecken. Annars räknas så många hela poster

@@ -13,6 +13,7 @@ import se.sundsvall.dept44.problem.Problem;
 import se.sundsvall.rtjmanagement.attachments.integration.db.AttachmentRepository;
 import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
 import se.sundsvall.rtjmanagement.core.integration.db.model.ErrandEntity;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
 import se.sundsvall.rtjmanagement.types.egensotning.configuration.EgensotningModuleConfig;
 import se.sundsvall.rtjmanagement.types.egensotning.details.api.model.EgensotningVerificationResult;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.citizen.CitizenClient;
@@ -68,16 +69,18 @@ public class EgensotningVerificationService {
 	private final AttachmentRepository attachmentRepository;
 	private final SotningsobjektRepository sotningsobjektRepository;
 	private final CitizenClient citizenClient;
+	private final Forbund forbund;
 	private final boolean reapplicationCheckEnabled;
 
 	EgensotningVerificationService(final ErrandRepository errandRepository, final EgensotningDetailsRepository detailsRepository,
-		final AttachmentRepository attachmentRepository, final SotningsobjektRepository sotningsobjektRepository, final CitizenClient citizenClient,
+		final AttachmentRepository attachmentRepository, final SotningsobjektRepository sotningsobjektRepository, final CitizenClient citizenClient, final Forbund forbund,
 		@Value("${egensotning.reapplication-check.enabled:true}") final boolean reapplicationCheckEnabled) {
 		this.errandRepository = errandRepository;
 		this.detailsRepository = detailsRepository;
 		this.attachmentRepository = attachmentRepository;
 		this.sotningsobjektRepository = sotningsobjektRepository;
 		this.citizenClient = citizenClient;
+		this.forbund = forbund;
 		this.reapplicationCheckEnabled = reapplicationCheckEnabled;
 	}
 
@@ -132,7 +135,7 @@ public class EgensotningVerificationService {
 			manualReviewReason = null;
 		}
 
-		final var decisionDescription = EgensotningDecisionTextBuilder.buildApprovalDescription(details, sotningsobjekt);
+		final var decisionDescription = EgensotningDecisionTextBuilder.buildApprovalDescription(details, sotningsobjekt, forbund);
 
 		details.setBilagaPresent(bilagaPresent);
 		details.setRegisteredAtProperty(registeredAtProperty);

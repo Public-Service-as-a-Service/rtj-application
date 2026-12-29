@@ -5,8 +5,10 @@
   fastighetsbeteckning, propertyAddress, sotningsobjekt (typ, fabrikat, tillverkningsar, bransleslag, branslemangd,
   sotningsintervallVeckor), decisionText (motiveringen), decidedBy.
 
+  Länsstyrelsen väljs efter fastighetens kommun.
+
   Lagstöd, villkor och överklagandehänvisning står här i mallen. Formuleringarna är desamma som i
-  EgensotningDecisionTextBuilder, som skriver beslutets text i ärendet. Ändra på båda ställena.
+  EgensotningDecisionTextBuilder och DecisionTexts, som skriver beslutets text i ärendet. Ändra på båda ställena.
 #}
 {% extends "_brev" %}
 {% block titel %}Beslut om egen sotning {{ errandNumber }}{% endblock %}
@@ -51,7 +53,7 @@
 {% endif %}
 
 <h2>Hur man överklagar</h2>
-<p>Detta beslut kan överklagas skriftligt till Länsstyrelsen i Västernorrlands län inom tre (3) veckor från delgivning. Överklagandet skickas till Medelpads Räddningstjänstförbund.</p>
+<p>Detta beslut kan överklagas skriftligt till {{ lansstyrelse }} inom tre (3) veckor från delgivning. Överklagandet skickas till {{ forbund.formelltNamn }}.</p>
 
 {% if decidedBy is not empty %}<p class="underskrift">Beslutet är fattat av {{ decidedBy }}</p>{% endif %}
 {% endblock %}
