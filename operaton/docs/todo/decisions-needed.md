@@ -11,8 +11,8 @@ The case workers' view changes the errand directly instead. Decide which of the 
 
 ## The explosiv-vara process emails the police
 
-Its first step sends an email to a real police address. Decide the address per environment before it is deployed
-anywhere where Messaging delivers for real.
+Its first step sends an email to the police registry in `polisensEpost`, a real address for Medelpad. Only the profile
+`produktion` delivers it there. Confirm the address with the police before the process is deployed in production.
 
 ## Every deploy makes a new version
 

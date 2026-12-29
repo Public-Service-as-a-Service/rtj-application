@@ -155,11 +155,13 @@ services:
   # Motorns REST-gränssnitt saknar inloggning. Tjänsten ska därför aldrig få en egen domän.
   rtjp-operaton:
     build:
-      context: ./operaton
-      dockerfile: docker/Dockerfile
+      # Bygget behöver även mappen forbund i repots rot.
+      context: .
+      dockerfile: operaton/docker/Dockerfile
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: utveckling
+      FORBUND: medelpad
       JAVA_TOOL_OPTIONS: -Xmx768m -XX:+ExitOnOutOfMemoryError
       EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:?Ange EPOST_OMDIRIGERAS_TILL, adressen som all e-post i utveckling ska gå till}
       NOTIS_HANDLAGGARE: ${NOTIS_HANDLAGGARE:-rtj-admin,rtj-editor}

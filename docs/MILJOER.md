@@ -64,13 +64,13 @@ databasen får samma lösenord som ärendetjänstens. Processmodellen läggs in 
 `CHEF_GROUP` är AD-gruppen för chefer (flera skrivs med komma emellan). Chefen ser alla sakområden och sekretessmarkerade ärenden,
 och styr behörigheter och register. Gruppen måste också finnas i `ADMIN_GROUP`, annars startar inte tjänsten.
 
-`FORBUND` är namnet på förbundets fil i mappen `forbund`, till exempel `medelpad`. Webben och ärendetjänsten läser samma fil. Se [FORBUND.md](FORBUND.md).
+`FORBUND` är namnet på förbundets fil i mappen `forbund`, till exempel `medelpad`. Webben, ärendetjänsten och processmotorn läser samma fil. Se [FORBUND.md](FORBUND.md).
 
 `MUNICIPALITY_ID` är kommunkoden i anropen mellan tjänsterna, 2281 om inget anges.
 
 `CITIZEN_URL` ska innehålla version och kommun (`.../citizen/3.0/2281`), `MESSAGING_URL` bara version.
 
 Processmotorn ingår inte i filen för test och produktion. `OPERATON_URL` pekar på en motor som körs för sig, med samma miljö som profil.
-Den behöver `RTJ_MANAGEMENT_URL`, `MESSAGING_URL`, `TOKEN_URL`, `CLIENT_KEY`, `CLIENT_SECRET`, `DB_HOST` och `DB_PASSWORD`.
+Den behöver `FORBUND` (samma värde som ovan), `RTJ_MANAGEMENT_URL`, `MESSAGING_URL`, `TOKEN_URL`, `CLIENT_KEY`, `CLIENT_SECRET`, `DB_HOST` och `DB_PASSWORD`.
 
 Processmodelleraren skickar ingen e-post. Den har redan inställningar per miljö i `operaton-modeler/backend/.env.example.local`.

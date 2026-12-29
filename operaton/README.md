@@ -114,6 +114,12 @@ Configuration is crucial for the application to run successfully. Ensure all nec
   No admin user is configured by default. To get a Cockpit admin, set `OPERATON_BPM_ADMIN_USER_ID` and
   `OPERATON_BPM_ADMIN_USER_PASSWORD`. The engine creates the user once, on a database that lacks it.
 
+- **Rescue Service:**
+
+  `FORBUND` names the file in [`forbund/`](../forbund/) with the settings of the rescue service this installation belongs
+  to, for example `medelpad`. The process models read its name, sender address, police registry and county board. Required:
+  the service does not start without it, or when the file is incomplete. The files are built into the service.
+
 - **Process Variables:**
 
   ```yaml

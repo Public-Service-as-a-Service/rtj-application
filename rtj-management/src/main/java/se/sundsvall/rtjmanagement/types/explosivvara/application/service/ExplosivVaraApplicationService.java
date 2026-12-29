@@ -2,12 +2,14 @@ package se.sundsvall.rtjmanagement.types.explosivvara.application.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import se.sundsvall.rtjmanagement.attachments.service.AttachmentService;
 import se.sundsvall.rtjmanagement.core.api.model.Errand;
 import se.sundsvall.rtjmanagement.core.service.ErrandService;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
 import se.sundsvall.rtjmanagement.stakeholders.api.model.ContactChannel;
 import se.sundsvall.rtjmanagement.stakeholders.api.model.Stakeholder;
 import se.sundsvall.rtjmanagement.stakeholders.service.StakeholderService;
@@ -39,6 +41,8 @@ import static org.springframework.util.StringUtils.hasText;
 public class ExplosivVaraApplicationService {
 
 	private static final String PROCESS_DEFINITION_NAME = "Hantera ansökan om tillstånd för explosiv vara";
+	/** Länsstyrelsen som beslutet överklagas till. Processen skriver in den i besluten och mejlen. */
+	private static final String VARIABLE_LANSSTYRELSE = "lansstyrelse";
 	private static final String DEFAULT_TITLE = "Ansökan om tillstånd för explosiv vara";
 	private static final String CHANNEL_EMAIL = "Email";
 	private static final String CHANNEL_PHONE = "Phone";
@@ -51,15 +55,17 @@ public class ExplosivVaraApplicationService {
 	private final ExplosivGoodsService explosivGoodsService;
 	private final StakeholderService stakeholderService;
 	private final AttachmentService attachmentService;
+	private final Forbund forbund;
 
 	ExplosivVaraApplicationService(final ErrandService errandService, final ExplosivVaraDetailsService detailsService,
 		final ExplosivGoodsService explosivGoodsService, final StakeholderService stakeholderService,
-		final AttachmentService attachmentService) {
+		final AttachmentService attachmentService, final Forbund forbund) {
 		this.errandService = errandService;
 		this.detailsService = detailsService;
 		this.explosivGoodsService = explosivGoodsService;
 		this.stakeholderService = stakeholderService;
 		this.attachmentService = attachmentService;
+		this.forbund = forbund;
 	}
 
 	public String submit(final String municipalityId, final String namespace, final ExplosivVaraApplication application, final List<MultipartFile> files) {
@@ -85,7 +91,8 @@ public class ExplosivVaraApplicationService {
 			.forEach(file -> attachmentService.createAttachment(municipalityId, namespace, errandId, file, ATTACHMENT_CATEGORY_OTHER));
 
 		// 6. Starta processen sist — nu finns all data → verify kör på komplett ansökan
-		errandService.startProcess(municipalityId, namespace, errandId, PROCESS_DEFINITION_NAME, null);
+		errandService.startProcess(municipalityId, namespace, errandId, PROCESS_DEFINITION_NAME,
+			Map.of(VARIABLE_LANSSTYRELSE, forbund.lansstyrelseFor(application.getFastighetsbeteckning())));
 
 		return errandId;
 	}

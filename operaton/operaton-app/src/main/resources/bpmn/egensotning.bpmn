@@ -110,9 +110,9 @@
 				<camunda:inputOutput>
 					<camunda:inputParameter name="emailAddress">${applicantEmail}</camunda:inputParameter>
 					<camunda:inputParameter name="subject">Beslut i ditt ärende om egensotning</camunda:inputParameter>
-					<camunda:inputParameter name="message">Hej! Ett beslut i ditt ärende om egensotning finns nu att hämta på Mina sidor. Logga in på Mina sidor för att läsa och ladda ner beslutet i sin helhet. Hälsningar, Räddningstjänsten Medelpad.</camunda:inputParameter>
-					<camunda:inputParameter name="senderName">Räddningstjänsten Medelpad</camunda:inputParameter>
-					<camunda:inputParameter name="senderAddress">noreply@sundsvall.se</camunda:inputParameter>
+					<camunda:inputParameter name="message">Hej! Ett beslut i ditt ärende om egensotning finns nu att hämta på Mina sidor. Logga in på Mina sidor för att läsa och ladda ner beslutet i sin helhet. Hälsningar, ${forbund.namn()}.</camunda:inputParameter>
+					<camunda:inputParameter name="senderName">${forbund.namn()}</camunda:inputParameter>
+					<camunda:inputParameter name="senderAddress">${forbund.avsandare()}</camunda:inputParameter>
 				</camunda:inputOutput>
 			</bpmn:extensionElements>
 			<bpmn:incoming>Flow_SattStatus_MailaBeslut</bpmn:incoming>
@@ -145,8 +145,8 @@
 					<camunda:inputParameter name="emailAddress">${applicantEmail}</camunda:inputParameter>
 					<camunda:inputParameter name="subject">Komplettering behövs för din ansökan om egensotning</camunda:inputParameter>
 					<camunda:inputParameter name="message">Hej, vi behöver komplettera din ansökan om egensotning (t.ex. en bilaga eller uppgifter om sotningsobjekt). Vänligen logga in på Mina sidor och komplettera.</camunda:inputParameter>
-					<camunda:inputParameter name="senderName">Räddningstjänsten Medelpad</camunda:inputParameter>
-					<camunda:inputParameter name="senderAddress">noreply@sundsvall.se</camunda:inputParameter>
+					<camunda:inputParameter name="senderName">${forbund.namn()}</camunda:inputParameter>
+					<camunda:inputParameter name="senderAddress">${forbund.avsandare()}</camunda:inputParameter>
 				</camunda:inputOutput>
 			</bpmn:extensionElements>
 			<bpmn:incoming>Flow_AwaitingStatus_BegarKomplettering</bpmn:incoming>
@@ -248,7 +248,7 @@
 				<camunda:inputOutput>
 					<camunda:inputParameter name="decisionType">REJECTION</camunda:inputParameter>
 					<camunda:inputParameter name="value">REJECTED</camunda:inputParameter>
-					<camunda:inputParameter name="description">Ansökan om egensotning avslagen efter manuell granskning. Beslut enligt 3 kap. 4 § lagen (2003:778) om skydd mot olyckor (LSO). Beslutet kan överklagas skriftligt till Länsstyrelsen i Västernorrlands län inom tre (3) veckor från delgivning; överklagandet skickas till Medelpads Räddningstjänstförbund.</camunda:inputParameter>
+					<camunda:inputParameter name="description">Ansökan om egensotning avslagen efter manuell granskning. Beslut enligt 3 kap. 4 § lagen (2003:778) om skydd mot olyckor (LSO). Beslutet kan överklagas skriftligt till ${forbund.getLansstyrelse(execution)} inom tre (3) veckor från delgivning; överklagandet skickas till ${forbund.formelltNamn()}.</camunda:inputParameter>
 					<camunda:inputParameter name="createdBy">SYSTEM</camunda:inputParameter>
 				</camunda:inputOutput>
 			</bpmn:extensionElements>
@@ -273,9 +273,9 @@
 				<camunda:inputOutput>
 					<camunda:inputParameter name="emailAddress">${applicantEmail}</camunda:inputParameter>
 					<camunda:inputParameter name="subject">Beslut i ditt ärende om egensotning</camunda:inputParameter>
-					<camunda:inputParameter name="message">Hej! Ett beslut i ditt ärende om egensotning finns nu att hämta på Mina sidor. Logga in på Mina sidor för att läsa och ladda ner beslutet i sin helhet. Hälsningar, Räddningstjänsten Medelpad.</camunda:inputParameter>
-					<camunda:inputParameter name="senderName">Räddningstjänsten Medelpad</camunda:inputParameter>
-					<camunda:inputParameter name="senderAddress">noreply@sundsvall.se</camunda:inputParameter>
+					<camunda:inputParameter name="message">Hej! Ett beslut i ditt ärende om egensotning finns nu att hämta på Mina sidor. Logga in på Mina sidor för att läsa och ladda ner beslutet i sin helhet. Hälsningar, ${forbund.namn()}.</camunda:inputParameter>
+					<camunda:inputParameter name="senderName">${forbund.namn()}</camunda:inputParameter>
+					<camunda:inputParameter name="senderAddress">${forbund.avsandare()}</camunda:inputParameter>
 				</camunda:inputOutput>
 			</bpmn:extensionElements>
 			<bpmn:incoming>Flow_SattStatus_MailaAvslag</bpmn:incoming>

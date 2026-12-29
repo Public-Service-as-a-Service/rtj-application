@@ -13,7 +13,7 @@ calls pass through `mockgw/`, which forwards egensotning to this service and sim
 |              Module              |                                                                        Role                                                                        |
 |----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
 | `operaton-app`                   | The Spring Boot application. Pulls in every other module, holds `application.yml`, the Flyway migrations and the integration tests                 |
-| `operaton-core`                  | The engine (`operaton-bpm-spring-boot-starter-rest`) and the optional CORS configuration                                                           |
+| `operaton-core`                  | The engine (`operaton-bpm-spring-boot-starter-rest`), the optional CORS configuration and the rescue service's settings (`forbund`)                |
 | `operaton-deployment`            | `/deployments`: upload, list and delete BPMN and DMN files                                                                                         |
 | `operaton-process`               | `/process-definitions`, `/process-instances`, `/message`                                                                                           |
 | `operaton-decision`              | `/decision-definitions`: read and evaluate DMN decisions                                                                                           |
@@ -29,7 +29,14 @@ and a `*AutoConfiguration` class that component-scans its own package.
 - **Every path is scoped by `{municipalityId}`, but the engine is shared.** The id is validated and then not used.
   Deployments, definitions and instances are global to the engine.
 - **Service tasks are external tasks.** A model names a topic, and the worker for that topic polls the engine for it.
-  Nothing in a model calls Java code directly.
+  The only Java a model calls is the bean `forbund`, in expressions.
+- **The models are shared by every rescue service.** What differs between them is read from the bean `forbund`
+  (`operaton-core/src/main/java/se/sundsvall/operaton/core/forbund/Forbund.java`), for example `${forbund.namn()}`. Its
+  values come from the file in [`forbund/`](../../forbund/) that `FORBUND` names. They are read when a step starts, so a
+  changed value reaches running instances too. `ProcessModelsTest` fails when a model holds a value of its own.
+- **The county board comes with the process.** rtj-management works it out from the property and sends it as the
+  variable `lansstyrelse`. An instance without it gets the only county board in the file. When there are several, the
+  text names none.
 - **A topic has exactly one worker.** `TopicRegistry` fails startup when two `@TopicWorker` beans declare the same
   topic.
 - **A failed task is retried, then becomes an incident.** `AbstractTopicWorker` gives a task 5 attempts, waiting
@@ -106,7 +113,7 @@ The rescue service's models are in `operaton-app/src/main/resources/bpmn/`:
 | `explosiv-vara.bpmn`    | Hantera ansökan om tillstånd för explosiv vara    |
 
 rtj-management looks a process up by its name, so a renamed process no longer starts. `ProcessModelsIT` deploys the
-three models and runs egensotning through the engine.
+three models and runs them through the engine, once for each of two rescue services.
 
 `StartupDeployment` deploys the models listed in `operaton.deploy-at-startup`. Only the profile `utveckling` lists one,
 egensotning. An unchanged file gives no new version. Other models reach the engine through

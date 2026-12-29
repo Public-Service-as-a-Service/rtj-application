@@ -1,6 +1,7 @@
 #========================================
 # Test profile settings (IT tests)
 #========================================
+forbund: medelpad
 logging:
   level:
     root: INFO
