@@ -9,6 +9,8 @@ import { HttpException } from '@exceptions/HttpException';
 import { ErrandService, TILLSTAND_TYPER } from '@services/errand.service';
 import { DokumentService } from '@services/dokument.service';
 import { overklagandehanvisning } from '@services/aterkallelse.service';
+import { lansstyrelseForArende } from '@services/lansstyrelse.service';
+import { riktlinjeLbe } from '@/config/forbund';
 import {
   arBifall, Handelse, Handling, HANDLINGSTYPER, kraverGranskning, LAGRUM, mangderPerKategori, plusManader, raknaLage, Sammanhang, TillstandService, Utfall, UTFALL,
 } from '@services/tillstand.service';
@@ -188,7 +190,7 @@ export class TillstandController {
         arende: errand.title ?? '',
         beslut: `Ni föreläggs att senast ${sistaDatum} komma in med följande handlingar:\n${text}`,
         motivering: 'Räddningstjänsten behöver handlingarna för att kunna pröva ansökan. Kommer kompletteringen inte in i tid, eller är den bristfällig, kan beslut fattas på befintligt underlag. Det innebär normalt att ansökan avslås och att hantering förbjuds.',
-        lagrum: 'Förvaltningslagen (2017:900) 23 §, MRF:s riktlinje LBE avsnitt 3.6.2',
+        lagrum: ['Förvaltningslagen (2017:900) 23 §', ...riktlinjeLbe(' avsnitt 3.6.2')].join(', '),
         handlaggare: u.namn,
         datum: idag(),
       });
@@ -490,7 +492,7 @@ export class TillstandController {
         motivering: forslag.motivering ?? '',
         bilagor: valda.join('\n'),
         lagrum: (LAGRUM[errand.typeSlug ?? ''] ?? []).join('\n'),
-        overklagan: overklagandehanvisning({ decisionType: utfall, value: u.varde }),
+        overklagan: overklagandehanvisning({ decisionType: utfall, value: u.varde }, await lansstyrelseForArende(errand)),
         handlaggare: handlaggare.namn,
         kvalitetsgranskare: granskare?.namn ?? '',
         datum: idag(),

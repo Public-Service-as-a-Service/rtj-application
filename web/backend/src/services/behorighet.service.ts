@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { CHEF_GROUP, MUNICIPALITY_ID, RTJ_NAMESPACE, testHandlaggare, VIEWER_GROUP } from '@config';
-import { KOMMUNER } from '@/config/organisation';
+import { forbund, kommunnamn } from '@/config/forbund';
 import { Errand, Note } from '@/data-contracts/rtj-management/data-contracts';
 import { lasTillsynshandelser } from './tillsyn.service';
 import { AnlaggningService } from './anlaggning.service';
@@ -17,14 +17,14 @@ export type Sakomrade = 'LSO' | 'BRANDFARLIG' | 'EXPLOSIV';
 export const SAKOMRADEN: Record<Sakomrade, string> = { LSO: 'Skydd mot olyckor (LSO)', BRANDFARLIG: 'Brandfarlig vara', EXPLOSIV: 'Explosiv vara' };
 const ALLA: Sakomrade[] = ['LSO', 'BRANDFARLIG', 'EXPLOSIV'];
 
-/** Organisationen: räddningstjänsten och dess kommuner. Fler räddningstjänster läggs till som egna organisationer. */
-export const ORGANISATION = {
-  namn: 'Medelpads räddningstjänstförbund',
-  kortnamn: 'MRF',
-  kommuner: KOMMUNER,
+/** Organisationen: räddningstjänsten och dess kommuner. Varje räddningstjänst har en egen installation. */
+export const organisation = () => ({
+  namn: forbund().formelltNamn,
+  kortnamn: forbund().kortnamn,
+  kommuner: kommunnamn(),
   namnrymd: RTJ_NAMESPACE || 'EGENSOTNING',
   kommunkod: MUNICIPALITY_ID,
-};
+});
 
 const FIL = path.join(path.dirname(process.env.ANLAGGNING_DATA || path.join(process.cwd(), 'data', 'anlaggningar.json')), 'behorigheter.json');
 type Lager = Record<string, { sakomraden: Sakomrade[]; andrad?: string; av?: string }>;

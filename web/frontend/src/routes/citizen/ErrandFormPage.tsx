@@ -28,13 +28,10 @@ import { apiService, type SotningsobjektInput } from '@/api/api-service';
 import { useEngagements, useSubmitApplication } from '@/api/queries';
 import { apiErrorMessage } from '@/utils/apiError';
 import { kommunForFastighet } from '@/utils/kommun';
+import { useForbund } from '@/forbund/ForbundContext';
 import { useAuth } from '@/auth/AuthContext';
 import { Wrapper } from '@/components/Wrapper';
 import { ObjektInfoDialog } from '@/components/ObjektInfoDialog';
-
-/** Förbundets kommuner (sprinten I4). Fastighetsbeteckningen börjar med kommunens namn. */
-const KOMMUNER = ['Sundsvall', 'Timrå', 'Ånge'];
-const iForbundet = (beteckning: string) => !!kommunForFastighet(beteckning, KOMMUNER);
 
 interface ObjektRow {
   typChoice: string; // dropdown selection or 'ANNAT'
@@ -133,6 +130,9 @@ function AttachmentSlot({
 }
 
 export function ErrandFormPage() {
+  const { kommuner } = useForbund();
+  /** Fastighetsbeteckningen börjar med kommunens namn (sprinten I4). */
+  const iForbundet = (beteckning: string) => !!kommunForFastighet(beteckning, kommuner);
   const navigate = useNavigate();
   const { user, clear } = useAuth();
 
@@ -199,7 +199,7 @@ export function ErrandFormPage() {
       return;
     }
     if (!iForbundet(fastighetsbeteckning)) {
-      setError(`Fastigheten ligger inte i ${KOMMUNER.join(', ').replace(/, ([^,]*)$/, ' eller $1')}. Kontakta räddningstjänsten i den kommun där fastigheten ligger.`);
+      setError(`Fastigheten ligger inte i ${kommuner.join(', ').replace(/, ([^,]*)$/, ' eller $1')}. Kontakta räddningstjänsten i den kommun där fastigheten ligger.`);
       return;
     }
     if (!ownsProperty && !ownershipMotivation.trim()) {
@@ -263,7 +263,7 @@ export function ErrandFormPage() {
 
   return (
     <Wrapper
-      title="Räddningstjänsten Medelpad - Ny ansökan"
+      title="Ny ansökan"
       logout={logout}
       color="primary"
       user={user}
@@ -326,7 +326,7 @@ export function ErrandFormPage() {
                 </Box>
                 <TextField
                   label="Fastighetsbeteckning"
-                  placeholder="t.ex. Sundsvall Stenstaden 1:23"
+                  placeholder={`t.ex. ${kommuner[0]} Exempelbyn 1:23`}
                   value={fastighetsbeteckning}
                   onChange={e => setFastighetsbeteckning(e.target.value)}
                   required
@@ -334,7 +334,7 @@ export function ErrandFormPage() {
                   error={!!fastighetsbeteckning.trim() && !iForbundet(fastighetsbeteckning)}
                   helperText={
                     fastighetsbeteckning.trim() && !iForbundet(fastighetsbeteckning)
-                      ? `Fastigheten måste ligga i ${KOMMUNER.join(', ').replace(/, ([^,]*)$/, ' eller $1')}. Börja med kommunens namn.`
+                      ? `Fastigheten måste ligga i ${kommuner.join(', ').replace(/, ([^,]*)$/, ' eller $1')}. Börja med kommunens namn.`
                       : appliesForOtherProperty
                         ? 'Fastighetsbeteckningen börjar med kommunens namn och står i lagfarten eller på Lantmäteriets karta.'
                         : 'Hämtad från folkbokföringen. Ändra bara om den är fel.'

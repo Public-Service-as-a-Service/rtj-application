@@ -14,7 +14,7 @@ import { FilVal } from "@/components/tillstand/FilVal";
 import { apiErrorMessage } from "@/utils/apiError";
 
 /**
- * Överklagande (Nytt i tjänsten): rättidsprövning, omprövning, överlämnande till Länsstyrelsen Västernorrland och dess beslut
+ * Överklagande (Nytt i tjänsten): rättidsprövning, omprövning, överlämnande till länsstyrelsen och dess beslut
  * (förvaltningslagen 38, 45 och 46 §§).
  */
 const sv = (d?: string | null) => (d ? new Date(d).toLocaleDateString("sv-SE") : "");
@@ -101,8 +101,8 @@ export function OverklaganArende({ data, roll, onAndrad }: { data: ErrandDetail;
           <Typography variant="body2">
             {dom ? `Länsstyrelsen har meddelat beslut ${sv(dom.datum)}: ${DOMAR[dom.utfall ?? ""]?.toLowerCase()}.`
               : avslutat ? (data.decisions.slice(-1)[0]?.description ?? "Överklagandet är avslutat.")
-              : over ? `Överklagandet är överlämnat till ${over.domstol ?? "Länsstyrelsen Västernorrland"}${over.referens ? `, dnr ${over.referens}` : ""}. Domstolen kontaktar er.`
-              : "Räddningstjänsten kontrollerar att överklagandet kom in i tid och prövar om beslutet ska ändras. Ändras det inte skickas överklagandet till Länsstyrelsen Västernorrland."}
+              : over ? `Överklagandet är överlämnat till ${over.domstol ?? data.lansstyrelse}${over.referens ? `, dnr ${over.referens}` : ""}. Domstolen kontaktar er.`
+              : `Räddningstjänsten kontrollerar att överklagandet kom in i tid och prövar om beslutet ska ändras. Ändras det inte skickas överklagandet till ${data.lansstyrelse}.`}
           </Typography>
         </Paper>
       ) : (

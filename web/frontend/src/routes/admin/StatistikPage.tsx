@@ -6,6 +6,7 @@ import { hamtaStatistik, statistikCsvUrl, type Statistik } from "@/api/api-servi
 import { kr } from "@/components/fakturering/Fakturering";
 import { AdminRam } from "./anlaggning/AdminRam";
 import { apiErrorMessage } from "@/utils/apiError";
+import { useForbund } from "@/forbund/ForbundContext";
 
 /**
  * Statistik och uppföljning (Nytt i tjänsten): tillsyner per månad och kommun, beslutstyper, tillstånd,
@@ -40,6 +41,7 @@ function Tabell({ rubrik, kolumner, rader }: { rubrik: string; kolumner: string[
 }
 
 export function StatistikPage() {
+  const { kommuner } = useForbund();
   const navigate = useNavigate();
   const [filter, setFilter] = useState({ fran: `${idag().slice(0, 4)}-01-01`, till: idag(), kommun: "" });
   const [s, setS] = useState<Statistik | null>(null);
@@ -60,7 +62,7 @@ export function StatistikPage() {
             <TextField size="small" type="date" label="Till" InputLabelProps={{ shrink: true }} value={filter.till} onChange={(e) => setFilter({ ...filter, till: e.target.value })} />
             <TextField select size="small" label="Kommun" value={filter.kommun} onChange={(e) => setFilter({ ...filter, kommun: e.target.value })} sx={{ minWidth: 160 }}>
               <MenuItem value="">Alla</MenuItem>
-              {["Sundsvall", "Timrå", "Ånge"].map((k) => <MenuItem key={k} value={k}>{k}</MenuItem>)}
+              {kommuner.map((k) => <MenuItem key={k} value={k}>{k}</MenuItem>)}
             </TextField>
             <Box sx={{ flex: 1 }} />
             <Button variant="outlined" component="a" href={statistikCsvUrl(filter.kommun)}>Ladda ner underlaget (CSV)</Button>

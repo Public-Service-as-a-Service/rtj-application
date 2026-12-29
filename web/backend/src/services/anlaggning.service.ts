@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { appMode } from '@config';
-import { KOMMUNER } from '@/config/organisation';
+import { kommunnamn } from '@/config/forbund';
 import { kommunForFastighet } from '@utils/kommun';
 import { logger } from '@utils/logger';
 import { ANLAGGNINGAR_START, TYPER_START } from '@/data/anlaggningar-start';
@@ -270,7 +270,7 @@ export class AnlaggningService {
       tidigareNamn: [],
       typ: u.typ,
       lagar: [u.lag],
-      kommun: kommunForFastighet(u.fastighet, KOMMUNER) ?? OKAND_KOMMUN,
+      kommun: kommunForFastighet(u.fastighet, kommunnamn()) ?? OKAND_KOMMUN,
       adress: u.adress,
       postort: u.postort,
       fastigheter: u.fastighet ? [{ beteckning: u.fastighet, byggnader: [] }] : [],

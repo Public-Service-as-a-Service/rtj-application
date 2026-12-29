@@ -38,7 +38,7 @@ export function AdminDashboardPage() {
 
   return (
     <Wrapper
-      title='Räddningstjänsten Medelpad - Admin'
+      title='Admin'
       logout={logout}
       color='secondary'
       user={user}

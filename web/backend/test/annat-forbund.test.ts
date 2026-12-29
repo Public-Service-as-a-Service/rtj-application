@@ -11,6 +11,7 @@ after(() => fs.rmSync(katalog, { recursive: true, force: true }));
 Object.assign(process.env, {
   NODE_ENV: 'test',
   MILJO: 'produktion',
+  FORBUND: 'medelpad',
   ANLAGGNING_DATA: path.join(katalog, 'anlaggningar.json'),
   LOG_DIR: path.join(katalog, 'logg'),
   API_BASE_URL: 'http://gateway.test',

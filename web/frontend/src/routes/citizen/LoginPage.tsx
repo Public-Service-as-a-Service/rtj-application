@@ -26,7 +26,7 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { apiService } from "@/api/api-service";
 import { useAuth } from "@/auth/AuthContext";
 import { Laddar } from "@/auth/Laddar";
-import Logo from "@/assets/logo-red.svg?react";
+import { Logotyp } from "@/forbund/Logotyp";
 import bgImage from "@/assets/background.jpg";
 import DemoInfoDialog from "@/components/DemoInfoDialog";
 
@@ -235,7 +235,7 @@ export function CitizenLoginPage() {
           >
             Mina Sidor
           </Typography>
-          <Logo width={"64px"} />
+          <Logotyp storlek={64} />
         </Box>
         <Box
           sx={{

@@ -13,7 +13,10 @@ services:
     depends_on: [bff]
 
   bff:
-    build: ./web/backend
+    build:
+      # Bygget behöver även mappen forbund i repots rot.
+      context: .
+      dockerfile: web/backend/Dockerfile
     restart: unless-stopped
     networks:
       default:
@@ -21,6 +24,7 @@ services:
     environment:
       NODE_ENV: production
       MILJO: ${MILJO}
+      FORBUND: ${FORBUND:?Ange FORBUND, namnet på förbundets fil i mappen forbund, till exempel medelpad}
       # Krävs i test, ska vara tom i produktion
       EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:-}
       PORT: 3000

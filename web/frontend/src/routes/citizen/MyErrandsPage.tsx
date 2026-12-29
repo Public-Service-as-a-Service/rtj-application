@@ -56,7 +56,7 @@ export function MyErrandsPage() {
 
   return (
     <Wrapper
-      title="Räddningstjänsten Medelpad - Mina ärenden"
+      title="Mina ärenden"
       logout={logout}
       color="primary"
       user={user}

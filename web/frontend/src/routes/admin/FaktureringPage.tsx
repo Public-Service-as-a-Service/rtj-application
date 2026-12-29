@@ -6,12 +6,14 @@ import { FSTATUS, kr } from "@/components/fakturering/Fakturering";
 import { useMinBehorighet } from "@/components/Sekretess";
 import { AdminRam } from "./anlaggning/AdminRam";
 import { apiErrorMessage } from "@/utils/apiError";
+import { useForbund } from "@/forbund/ForbundContext";
 
 /**
  * Fakturering (Nytt i tjänsten): alla fakturaunderlag med status och summor, avslag (chef) och underlag
  * till Raindance (punkt 25, simulerat). Motsvarar attesteringen och fakturaöversikten i MEX-draken.
  */
 export function FaktureringPage() {
+  const { kommuner } = useForbund();
   const navigate = useNavigate();
   const b = useMinBehorighet();
   const [filter, setFilter] = useState({ status: "", kommun: "", manad: "" });
@@ -47,7 +49,7 @@ export function FaktureringPage() {
             </TextField>
             <TextField select size="small" label="Kommun" value={filter.kommun} onChange={(e) => setFilter({ ...filter, kommun: e.target.value })} sx={{ minWidth: 160 }}>
               <MenuItem value="">Alla</MenuItem>
-              {["Sundsvall", "Timrå", "Ånge"].map((k) => <MenuItem key={k} value={k}>{k}</MenuItem>)}
+              {kommuner.map((k) => <MenuItem key={k} value={k}>{k}</MenuItem>)}
             </TextField>
             <TextField size="small" type="month" label="Aviseringsmånad" InputLabelProps={{ shrink: true }} value={filter.manad} onChange={(e) => setFilter({ ...filter, manad: e.target.value })} />
             <Button disabled={!filter.status && !filter.kommun && !filter.manad} onClick={() => setFilter({ status: "", kommun: "", manad: "" })}>Rensa filter</Button>

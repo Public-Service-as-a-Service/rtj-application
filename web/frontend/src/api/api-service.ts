@@ -61,6 +61,19 @@ export interface Me {
   citizen: CitizenInfo | null;
 }
 
+/** Förbundet som installationen tillhör, från forbund/<förbund>.yml. */
+export interface Forbund {
+  namn: string;
+  inloggningsknapp: string;
+  kommuner: string[];
+  /** Har förbundet en egen logotyp? */
+  logotyp: boolean;
+}
+
+export async function fetchForbund(): Promise<Forbund> {
+  return (await apiService.get<Forbund>('/forbund')).data;
+}
+
 export async function fetchMe(): Promise<Me> {
   const { data } = await apiService.get<Me>('/me');
   return data;
@@ -397,6 +410,8 @@ export async function kvitteraNotiser(roll: 'admin' | 'citizen', errandId: strin
 }
 
 export interface ErrandDetail {
+  /** Länsstyrelsen som ärendets beslut överklagas till. */
+  lansstyrelse: string;
   sekretess?: Sekretess | null;
   arendefunktioner?: Arendefunktioner;
   overklaganden?: { id?: string; errandNumber?: string }[];
@@ -852,6 +867,7 @@ export async function registreraDom(id: string, falt: Record<string, string>, fi
 
 /** Ett beslut på Mina beslut, med överklagan (Nytt i tjänsten). */
 export interface MittBeslut {
+  lansstyrelse: string;
   errandId: string;
   beslutId?: string;
   pdfBilaga?: { id: string; namn: string } | null;

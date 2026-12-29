@@ -1,4 +1,5 @@
 import { MUNICIPALITY_ID, RTJ_MANAGEMENT_BASE_URL, RTJ_NAMESPACE, adressera, getApiBase, testHandlaggare } from '@config';
+import { forbund } from '@/config/forbund';
 import { roleForGroups } from '@utils/saml';
 import { logger } from '@utils/logger';
 import ExternalApiService from './external-api.service';
@@ -70,7 +71,7 @@ export class NotisService {
       const epost = adressera({ till, amne });
       await this.wso2.post({
         url: `${getApiBase('messaging')}/${MUNICIPALITY_ID}/email`,
-        data: { emailAddress: epost.till, subject: epost.amne, message: text, sender: { name: 'Räddningstjänsten', address: 'noreply@sundsvall.se' } },
+        data: { emailAddress: epost.till, subject: epost.amne, message: text, sender: { name: forbund().namn, address: forbund().avsandare } },
       });
     } catch (e) {
       logger.warn(`E-post till sökanden kunde inte skickas: ${(e as Error).message}`);

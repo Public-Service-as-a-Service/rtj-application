@@ -5,6 +5,7 @@ import { logger } from '@utils/logger';
 import { sessionStoreVal, skapaSessionStore } from '@utils/session-store';
 import { seedMocks } from '@services/mock-seed.service';
 import { HealthController } from '@controllers/health.controller';
+import { ForbundController } from '@controllers/forbund.controller';
 import { CitizenAuthController } from '@controllers/citizen-auth.controller';
 import { AdminAuthController } from '@controllers/admin-auth.controller';
 import { MeController } from '@controllers/me.controller';
@@ -35,6 +36,7 @@ validateEnv();
 
 const controllers = [
   HealthController,
+  ForbundController,
   CitizenAuthController,
   AdminAuthController,
   MeController,

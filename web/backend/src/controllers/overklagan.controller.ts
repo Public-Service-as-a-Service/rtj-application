@@ -13,13 +13,14 @@ import { Handling, TillstandService } from '@services/tillstand.service';
 import { NotisService } from '@services/notis.service';
 import { AnlaggningService } from '@services/anlaggning.service';
 import { lasTillsynshandelser, TillsynService } from '@services/tillsyn.service';
+import { lansstyrelseForArende } from '@services/lansstyrelse.service';
 import { logger } from '@utils/logger';
 import { garEmot } from '@services/aterkallelse.service';
 import { Errand } from '@/data-contracts/rtj-management/data-contracts';
 
 /**
  * Överklagan (Nytt i tjänsten), specifikationen och förvaltningslagen 38, 45 och 46 §§:
- * rättidsprövning, omprövning, överlämnande till Länsstyrelsen Västernorrland och länsstyrelsens beslut (34 § LBE,
+ * rättidsprövning, omprövning, överlämnande till länsstyrelsen och länsstyrelsens beslut (34 § LBE,
  * MRF:s riktlinje LBE 3.11.3). Skrivelsen till länsstyrelsen kvalitetsgranskas som själva beslutet.
  */
 export const OVERKLAGAN_TYP = 'OVERKLAGAN';
@@ -144,6 +145,7 @@ export class OverklaganController {
         const dokFor: Record<string, Handling> = {};
         for (const x of h as unknown as { typ: string; beslutId?: string; bilagor?: Handling[] }[]) if (x.typ === 'BESLUTSDOKUMENT' && x.beslutId && x.bilagor?.[0]) dokFor[x.beslutId] = x.bilagor[0];
         const senaste = decisions[decisions.length - 1];
+        const lansstyrelse = await lansstyrelseForArende(e);
         return decisions.map(d => {
           const beslutsdatum = (d.created ?? e.created ?? '').slice(0, 10);
           const mina = overklaganden.filter(o => (o.beslutId ? o.beslutId === d.id : d === senaste));
@@ -161,6 +163,7 @@ export class OverklaganController {
             giltighet: ['ATERKALLELSE', 'GODKANNANDE_PERSONER', 'AVSLAG_PERSON'].includes(d.decisionType ?? '') ? null : giltighet,
             pdfBilaga: dokFor[d.id ?? ''] ?? (d.decisionType === 'ATERKALLELSE' ? aterkallelsePdf ?? null : null),
             sistaDagOverklagan: beslutsdatum ? sistaDag(beslutsdatum) : null,
+            lansstyrelse,
             kanOverklagas: kanTyp && garEmot(d) && !oppet,
             ejOverklagbart: !garEmot(d) ? 'Beslutet har inte gått dig emot och kan därför inte överklagas.' : null,
             overklaganden: mina,
@@ -246,8 +249,8 @@ export class OverklaganController {
   }
 
   /**
-   * Överlämnande till Länsstyrelsen Västernorrland (46 § FL), med handlingarna och en skrivelse om att överklagandet kom in
-   * i rätt tid och MRF:s ställningstagande. Skrivelsen kvalitetsgranskas (riktlinjen 3.11.3). Simulerat i demon.
+   * Överlämnande till länsstyrelsen (46 § FL), med handlingarna och en skrivelse om att överklagandet kom in
+   * i rätt tid och räddningstjänstens ställningstagande. Skrivelsen kvalitetsgranskas (riktlinjen 3.11.3). Simulerat i demon.
    */
   @Post('/admin/overklagan/:id/overlamna')
   @UseBefore(authMiddleware, adminMiddleware, editorMiddleware)
@@ -263,9 +266,10 @@ export class OverklaganController {
     const granskare = granskareFor(u.id).find(g => g.username === valdGranskare);
     if (!granskare) throw new HttpException(400, 'Skrivelsen kvalitetsgranskas av en annan handläggare');
     const granskadAv = granskare.namn;
-    let svar: { malnummer?: string; domstol?: string } = {};
+    const lansstyrelse = await lansstyrelseForArende({ id: start.beslutErrandId, typeSlug: start.beslutTyp });
+    let svar: { malnummer?: string } = {};
     try {
-      const r = await fetch(`${API_BASE_URL}/domstol/overlamning`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ arende: e.errandNumber, beslut: start.beslutNummer }) });
+      const r = await fetch(`${API_BASE_URL}/domstol/overlamning`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ arende: e.errandNumber, beslut: start.beslutNummer, mottagare: lansstyrelse }) });
       svar = r.ok ? await r.json() : {};
     } catch (err) {
       logger.warn(`Överlämnandet kunde inte skickas: ${(err as Error).message}`);
@@ -273,17 +277,17 @@ export class OverklaganController {
     let bilaga: Handling | undefined;
     if (yttrande) {
       try {
-        const pdf = await this.dokument.renderTillstandPdf({ rubrik: 'Skrivelse till Länsstyrelsen Västernorrland', diarienummer: e.errandNumber ?? id, overklagatBeslut: `${start.beslutNummer ?? ''} ${start.beslutTitel ?? ''}`, klagande: start.klagande, yttrande: `Överklagandet har kommit in i rätt tid.\n\n${yttrande}`, handlaggare: u.namn, kvalitetsgranskare: granskadAv, datum: idag() });
+        const pdf = await this.dokument.renderTillstandPdf({ rubrik: `Skrivelse till ${lansstyrelse}`, diarienummer: e.errandNumber ?? id, overklagatBeslut: `${start.beslutNummer ?? ''} ${start.beslutTitel ?? ''}`, klagande: start.klagande, yttrande: `Överklagandet har kommit in i rätt tid.\n\n${yttrande}`, handlaggare: u.namn, kvalitetsgranskare: granskadAv, datum: idag() });
         bilaga = await this.arenden.laddaUppPdf(id, `Skrivelse till länsstyrelsen ${e.errandNumber ?? ''}.pdf`, pdf);
       } catch (err) {
         logger.warn(`Yttrandet kunde inte skapas: ${(err as Error).message}`);
       }
     }
     const handlingar = [...(b?.handlingar ?? []).filter(x => x && typeof x.id === 'string'), ...(bilaga ? [bilaga] : [])];
-    await this.arenden.handelse(id, { typ: 'OVERLAMNAT' as never, text: yttrande, referens: svar.malnummer, domstol: svar.domstol, granskadAv, bilagor: handlingar, av: u.id, avNamn: u.namn } as never,
-      `Överlämnat till ${svar.domstol ?? 'Länsstyrelsen Västernorrland'}${svar.malnummer ? `, dnr ${svar.malnummer}` : ''} (simulerat), med ${handlingar.length} handlingar. Skrivelsen kvalitetsgranskad av ${granskadAv}.`, u.namn);
+    await this.arenden.handelse(id, { typ: 'OVERLAMNAT' as never, text: yttrande, referens: svar.malnummer, domstol: lansstyrelse, granskadAv, bilagor: handlingar, av: u.id, avNamn: u.namn } as never,
+      `Överlämnat till ${lansstyrelse}${svar.malnummer ? `, dnr ${svar.malnummer}` : ''} (simulerat), med ${handlingar.length} handlingar. Skrivelsen kvalitetsgranskad av ${granskadAv}.`, u.namn);
     await this.arenden.status(id, 'AWAITING_COURT').catch(() => undefined);
-    await this.notiser.skapa(id, e.reporterUserId, `Ert överklagande ${e.errandNumber ?? ''} är överlämnat till Länsstyrelsen Västernorrland${svar.malnummer ? ` (dnr ${svar.malnummer})` : ''}.`, u.id);
+    await this.notiser.skapa(id, e.reporterUserId, `Ert överklagande ${e.errandNumber ?? ''} är överlämnat till ${lansstyrelse}${svar.malnummer ? ` (dnr ${svar.malnummer})` : ''}.`, u.id);
     return { ok: true, malnummer: svar.malnummer };
   }
 

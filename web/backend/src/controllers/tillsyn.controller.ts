@@ -10,6 +10,8 @@ import { HttpException } from '@exceptions/HttpException';
 import { ErrandService, UploadFile } from '@services/errand.service';
 import { DokumentService } from '@services/dokument.service';
 import { overklagandehanvisning } from '@services/aterkallelse.service';
+import { lansstyrelseForArende } from '@services/lansstyrelse.service';
+import { forbund } from '@/config/forbund';
 import { Handling, TillstandService } from '@services/tillstand.service';
 import { NotisService } from '@services/notis.service';
 import { AnlaggningService, BILAGAN, partLage, tillsynsklass } from '@services/anlaggning.service';
@@ -323,7 +325,7 @@ export class TillsynController {
         krav: kravText,
         motivering: f.motivering ?? '',
         lagrum: lage.lagar.includes('LBE') ? 'Lag (2010:1011) om brandfarliga och explosiva varor, 25 och 27 §§' : 'Lag (2003:778) om skydd mot olyckor, 5 kap. 2 §',
-        overklagan: overklagandehanvisning({ decisionType: utfall }),
+        overklagan: overklagandehanvisning({ decisionType: utfall }, await lansstyrelseForArende(e)),
         handlaggare: handlaggare.namn,
         kvalitetsgranskare: granskare?.namn ?? '',
         datum: idag(),
@@ -411,7 +413,7 @@ export class TillsynController {
     try {
       const pdf = await this.dokument.renderTillstandPdf({
         rubrik: 'Tjänsteskrivelse: förslag om föreläggande med vite',
-        till: 'Direktionen för Medelpads räddningstjänstförbund',
+        till: `Direktionen för ${forbund().formelltNamn}`,
         diarienummer: e.errandNumber ?? id,
         anlaggning: a ? `${a.namn}, ${a.adress} (${a.id})` : '',
         adressat: nr ? `${nr.namn} (${maskeraIdnummer(nr.idnr)})` : '',

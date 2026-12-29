@@ -14,7 +14,7 @@ export function MinaTillstandPage() {
     navigate("/", { replace: true });
   }
   return (
-    <Wrapper title="Räddningstjänsten Medelpad - Mina tillstånd" logout={logout} color="primary" user={user} showNav navType="citizen">
+    <Wrapper title="Mina tillstånd" logout={logout} color="primary" user={user} showNav navType="citizen">
       <TillstandLista roll="citizen" />
     </Wrapper>
   );
@@ -26,7 +26,7 @@ export function AdminTillstandPage() {
     window.location.href = "/api/saml/logout";
   }
   return (
-    <Wrapper title="Räddningstjänsten Medelpad - Tillstånd" logout={logout} color="primary" user={user} showNav navType="admin">
+    <Wrapper title="Tillstånd" logout={logout} color="primary" user={user} showNav navType="admin">
       <TillstandLista roll="admin" />
     </Wrapper>
   );

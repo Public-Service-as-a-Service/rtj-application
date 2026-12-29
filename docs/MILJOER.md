@@ -64,7 +64,7 @@ databasen får samma lösenord som ärendetjänstens. Processmodellen läggs in 
 `CHEF_GROUP` är AD-gruppen för chefer (flera skrivs med komma emellan). Chefen ser alla sakområden och sekretessmarkerade ärenden,
 och styr behörigheter och register. Gruppen måste också finnas i `ADMIN_GROUP`, annars startar inte tjänsten.
 
-`FORBUND` är namnet på förbundets fil i mappen `forbund`, till exempel `medelpad`. Se [FORBUND.md](FORBUND.md).
+`FORBUND` är namnet på förbundets fil i mappen `forbund`, till exempel `medelpad`. Webben och ärendetjänsten läser samma fil. Se [FORBUND.md](FORBUND.md).
 
 `MUNICIPALITY_ID` är kommunkoden i anropen mellan tjänsterna, 2281 om inget anges.
 

@@ -1,6 +1,7 @@
 import { Box, Typography } from "@mui/material";
 import { CONTENT_MAX_WIDTH } from "@/theme";
-import Logo from "@/assets/logo-red.svg?react";
+import { Logotyp } from "@/forbund/Logotyp";
+import { useForbund } from "@/forbund/ForbundContext";
 
 /**
  * Brand footer (in the spirit of sverigesraddningstjanster.se): deep-maroon bar
@@ -8,6 +9,7 @@ import Logo from "@/assets/logo-red.svg?react";
  * Rendered by Wrapper, so it only appears on logged-in pages.
  */
 export function Footer({ offsetLeft = 0 }: { offsetLeft?: number }) {
+  const { namn } = useForbund();
   return (
     <Box
       component='footer'
@@ -36,13 +38,13 @@ export function Footer({ offsetLeft = 0 }: { offsetLeft?: number }) {
         }}
       >
         <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-          <Logo width={"48px"} />
+          <Logotyp storlek={48} />
           <Typography variant='h6' sx={{ fontWeight: 700, letterSpacing: 0.5 }}>
             Räddningstjänsten
           </Typography>
         </Box>
         <Typography variant='body2' sx={{ opacity: 0.8 }}>
-          © {new Date().getFullYear()} Räddningstjänsten Medelpad
+          © {new Date().getFullYear()} {namn}
         </Typography>
       </Box>
     </Box>

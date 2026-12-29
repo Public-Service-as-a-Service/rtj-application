@@ -35,7 +35,7 @@ export function NyAnsokanPage() {
     navigate("/", { replace: true });
   }
   return (
-    <Wrapper title="Räddningstjänsten Medelpad - Ny ansökan" logout={logout} color="primary" user={user} showNav navType="citizen">
+    <Wrapper title="Ny ansökan" logout={logout} color="primary" user={user} showNav navType="citizen">
       <Stack spacing={2}>
         <Box>
           <Typography variant="h4" component="h1" gutterBottom>Ny ansökan</Typography>

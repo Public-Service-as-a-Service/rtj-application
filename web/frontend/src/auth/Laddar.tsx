@@ -1,9 +1,8 @@
 import { Box, CircularProgress, Typography } from '@mui/material';
 import { useAuth } from './AuthContext';
 
-/** Visas medan vi tar reda på om användaren är inloggad. */
-export function Laddar() {
-  const { omstart } = useAuth();
+/** Visas medan vi väntar på tjänsten. */
+export function Vantar({ omstart }: { omstart: boolean }) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, mt: 8, px: 2 }}>
       <CircularProgress />
@@ -12,4 +11,9 @@ export function Laddar() {
       </Typography>
     </Box>
   );
+}
+
+/** Visas medan vi tar reda på om användaren är inloggad. */
+export function Laddar() {
+  return <Vantar omstart={useAuth().omstart} />;
 }
