@@ -16,7 +16,6 @@ Object.assign(process.env, {
   ANLAGGNING_DATA: path.join(katalog, 'anlaggningar.json'),
   LOG_DIR: path.join(katalog, 'logg'),
   API_BASE_URL: 'http://gateway.test',
-  MUNICIPALITY_ID: '2380',
 });
 
 const { AnlaggningService } = lasIn<typeof import('../src/services/anlaggning.service')>('services/anlaggning.service');
@@ -82,12 +81,17 @@ test('hjälpen följer förbundets regler', async () => {
 });
 
 test('fakturan har förbundets taxa och konton', async t => {
-  t.mock.method(globalThis, 'fetch', async () => ({ ok: false }) as Response);
+  const anrop: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    anrop.push(url);
+    return { ok: false } as Response;
+  });
   const anl = anlaggning('f1', 'PROVSTAD BYN 3:1');
   new AnlaggningService().laggTillPart(anl.id, { roll: 'FAKTURAMOTTAGARE', namn: 'Sundsvalls kommun', idnr: '212000-2411', typ: 'ORG', fran: '2020-01-01' } as never, 'Anna');
   const f = new FaktureringService();
   const arende = { id: 'f1', typeSlug: 'BRANDFARLIG_VARA' };
   const [mottagare] = await f.mottagare(arende);
+  assert.equal(anrop[0], 'http://gateway.test/legalentity/2.0/2380/2120002411');
   assert.equal(mottagare.namn, 'Sundsvalls kommun');
 
   assert.deepEqual(tjanster().map(x => [x.id, x.enhet, x.aPris]), [['TILLSYN', 'timme', 1000], ['PROVNING', 'st', 7500]]);

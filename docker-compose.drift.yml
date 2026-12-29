@@ -31,7 +31,6 @@ services:
       BASE_URL_PREFIX: /api
       ORIGIN: ${PUBLIC_URL:?Ange PUBLIC_URL}
       CREDENTIALS: "true"
-      MUNICIPALITY_ID: ${MUNICIPALITY_ID:-2281}
       RTJ_MANAGEMENT_BASE_URL: http://rtj-${MILJO}-rtj:8080
       RTJ_NAMESPACE: EGENSOTNING
       RTJ_DEFAULT_ASSIGNEE: ${RTJ_DEFAULT_ASSIGNEE:-bsk-handlaggare}
@@ -99,6 +98,7 @@ services:
       MESSAGING_URL: ${MESSAGING_URL:?Ange MESSAGING_URL}
       ENEO_URL: ${ENEO_URL:?Ange ENEO_URL}
       ENEO_API_KEY: ${ENEO_API_KEY:?Ange ENEO_API_KEY}
+      # Id:n i UUID-format
       ENEO_SPACE_ID: ${ENEO_SPACE_ID:?Ange ENEO_SPACE_ID}
       ENEO_ASSISTANT_BRANDSKYDDSKONTROLL: ${ENEO_ASSISTANT_BRANDSKYDDSKONTROLL:?Ange ENEO_ASSISTANT_BRANDSKYDDSKONTROLL}
       ENEO_ASSISTANT_EGENSOTNING: ${ENEO_ASSISTANT_EGENSOTNING:?Ange ENEO_ASSISTANT_EGENSOTNING}
@@ -132,6 +132,61 @@ services:
       timeout: 5s
       retries: 30
 
+  # Processmotorn och dess databas. Startar bara med COMPOSE_PROFILES=motor, för den som inte har en egen motor.
+  # OPERATON_URL är då http://rtj-<MILJO>-operaton:8080. Motorns REST-gränssnitt saknar inloggning, så ge den aldrig en domän.
+  operaton:
+    profiles: [motor]
+    build:
+      # Bygget behöver även mappen forbund i repots rot.
+      context: .
+      dockerfile: operaton/docker/Dockerfile
+    restart: unless-stopped
+    networks:
+      default:
+        aliases: ["rtj-${MILJO}-operaton"]
+    environment:
+      SPRING_PROFILES_ACTIVE: ${MILJO}
+      FORBUND: ${FORBUND}
+      EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:-}
+      RTJ_MANAGEMENT_URL: http://rtj-${MILJO}-rtj:8080
+      MESSAGING_URL: ${MESSAGING_URL}
+      TOKEN_URL: ${TOKEN_URL}
+      CLIENT_KEY: ${CLIENT_KEY}
+      CLIENT_SECRET: ${CLIENT_SECRET}
+      # Processmodellerna som läggs in vid start, med komma emellan. Oförändrade modeller hoppas över.
+      OPERATON_DEPLOYATSTARTUP: ${PROCESSMODELLER:-bpmn/egensotning.bpmn}
+      # Användarnamnen som får notis när ett ärende behöver granskas, med komma emellan
+      INTEGRATION_RTJMANAGEMENT_CASEWORKERS: ${NOTIS_HANDLAGGARE:-}
+      DB_HOST: rtj-${MILJO}-operaton-db
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      operaton-db:
+        condition: service_healthy
+        restart: true
+
+  operaton-db:
+    profiles: [motor]
+    image: mariadb:10.6
+    restart: unless-stopped
+    # Motorn startar inte med databasens vanliga isoleringsnivå
+    command: --transaction-isolation=READ-COMMITTED
+    networks:
+      default:
+        aliases: ["rtj-${MILJO}-operaton-db"]
+    environment:
+      MARIADB_DATABASE: operaton
+      MARIADB_USER: operaton
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - operaton-db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
 volumes:
   db-106:
+  operaton-db:
   bff-data:

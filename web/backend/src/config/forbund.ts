@@ -18,6 +18,8 @@ export interface Forbund {
   namn: string;
   formelltNamn: string;
   kortnamn: string;
+  /** Kommunkoden i anropen mellan tjänsterna. De kräver en, och ett förbund har ingen egen. */
+  vardkommun: string;
   avsandare: string;
   polisensEpost: string;
   /** Texten på knappen där handläggarna loggar in. */
@@ -54,6 +56,7 @@ export function lasForbund(env: Env = process.env): Forbund {
   const kommuner = Array.isArray(f.kommuner) ? f.kommuner : [];
   const fel: string[] = (['namn', 'formelltNamn', 'kortnamn', 'inloggningsknapp'] as const).filter(falt => !finnsText(f[falt]));
   for (const falt of ['avsandare', 'polisensEpost'] as const) if (!/^[^\s@]+@[^\s@]+$/.test(String(f[falt] ?? ''))) fel.push(falt);
+  if (typeof f.vardkommun !== 'string' || !/^\d{4}$/.test(f.vardkommun)) fel.push('vardkommun');
   if (f.riktlinjeLbe !== undefined && !finnsText(f.riktlinjeLbe)) fel.push('riktlinjeLbe');
   if (f.logotyp !== undefined && !(/^[a-z0-9-]+\.(svg|png)$/.test(String(f.logotyp)) && fs.existsSync(path.join(katalog(env), f.logotyp)))) {
     fel.push('logotyp');
@@ -104,3 +107,6 @@ export const remissreglerFor = (kommun: string | undefined, f: Forbund = forbund
 
 /** Hänvisning till ett avsnitt i förbundets riktlinje, som lista: tom när förbundet inte har angett någon. */
 export const riktlinjeLbe = (avsnitt: string, f: Forbund = forbund()): string[] => (f.riktlinjeLbe ? [`${f.riktlinjeLbe}${avsnitt}`] : []);
+
+/** Värdkommunens kod. Tom om filen har fel, och då stoppar validateEnv starten med ett begripligt fel. */
+export const vardkommun = () => (forbundsfel().length === 0 ? forbund().vardkommun : '');

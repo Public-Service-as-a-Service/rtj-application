@@ -1,3 +1,4 @@
+import { useForbund } from "@/forbund/ForbundContext";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -33,6 +34,7 @@ const tomVara = (explosiv: boolean): Vara => ({
 });
 const tomPerson = (): Person => ({ role: "RESPONSIBLE_PERSON", firstName: "", lastName: "", personnummer: "", email: "", phone: "" });
 
+// demodata: start
 /** Påhittade exempeluppgifter, så att en demo går fort. */
 type Plats = { fastighetsbeteckning: string; handlingLocationAddress: string; handlingLocationZipCode: string; handlingLocationCity: string };
 const EXEMPEL: Record<TillstandSlag, { plats: Plats; varor: Vara[]; personer: Person[]; beskrivning: string; verksamhet: string }> = {
@@ -64,7 +66,10 @@ const EXEMPEL: Record<TillstandSlag, { plats: Plats; varor: Vara[]; personer: Pe
   },
 };
 
+// demodata: slut
+
 export function TillstandFormPage() {
+  const { demo } = useForbund();
   const { slag: slagParam } = useParams();
   const slag = (slagParam === "explosiv-vara" || slagParam === "brandfarlig-vara" ? slagParam : "explosiv-vara") as TillstandSlag;
   const explosiv = slag === "explosiv-vara";
@@ -193,7 +198,7 @@ export function TillstandFormPage() {
             </Box>
             <Box><Chip label="Nytt i tjänsten" size="small" /></Box>
           </Stack>
-          <Button variant="outlined" size="small" sx={{ mt: 2 }} onClick={fyllExempel}>Fyll i exempeluppgifter</Button>
+          {demo && <Button variant="outlined" size="small" sx={{ mt: 2 }} onClick={fyllExempel}>Fyll i exempeluppgifter</Button>}
         </Paper>
 
         <Paper sx={{ p: 3 }} component="section" aria-labelledby="rubrik-foretag">

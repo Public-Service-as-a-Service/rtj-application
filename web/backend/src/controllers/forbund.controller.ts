@@ -1,5 +1,6 @@
 import { Controller, Get, Res } from 'routing-controllers';
 import { Response } from 'express';
+import { appMode } from '@config';
 import { HttpException } from '@exceptions/HttpException';
 import { forbund, kommunnamn, logotypfil } from '@/config/forbund';
 
@@ -9,7 +10,7 @@ export class ForbundController {
   @Get('/forbund')
   uppgifter() {
     const { namn, formelltNamn, inloggningsknapp, logotyp, sotningsfrister } = forbund();
-    return { namn, formelltNamn, inloggningsknapp, kommuner: kommunnamn(), logotyp: !!logotyp, sotningsfrister };
+    return { namn, formelltNamn, inloggningsknapp, kommuner: kommunnamn(), logotyp: !!logotyp, sotningsfrister, demo: appMode() === 'demo' };
   }
 
   @Get('/forbund/logotyp')

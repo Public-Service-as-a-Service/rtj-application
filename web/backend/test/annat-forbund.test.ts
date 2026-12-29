@@ -5,7 +5,7 @@ import path from 'node:path';
 import { after, test } from 'node:test';
 import { lasIn } from './las-in.ts';
 
-/** Tjänsten i produktion hos ett annat förbund: egen kommunkod, egna AD-grupper och ett tomt register. */
+/** Tjänsten i produktion hos ett annat förbund: egna AD-grupper och ett tomt register. */
 const katalog = fs.mkdtempSync(path.join(os.tmpdir(), 'rtj-'));
 after(() => fs.rmSync(katalog, { recursive: true, force: true }));
 Object.assign(process.env, {
@@ -15,7 +15,6 @@ Object.assign(process.env, {
   ANLAGGNING_DATA: path.join(katalog, 'anlaggningar.json'),
   LOG_DIR: path.join(katalog, 'logg'),
   API_BASE_URL: 'http://gateway.test',
-  MUNICIPALITY_ID: '2380',
   ADMIN_GROUP: 'RTJ-Ledning,RTJ-Handlaggare',
   CHEF_GROUP: 'RTJ-Ledning',
   VIEWER_GROUP: 'RTJ-Las',
@@ -25,6 +24,7 @@ const anlaggning = lasIn<typeof import('../src/services/anlaggning.service')>('s
 const behorighet = lasIn<typeof import('../src/services/behorighet.service')>('services/behorighet.service');
 const { FaktureringService } = lasIn<typeof import('../src/services/fakturering.service')>('services/fakturering.service');
 const { AnlaggningController } = lasIn<typeof import('../src/controllers/anlaggning.controller')>('controllers/anlaggning.controller');
+const { ForbundController } = lasIn<typeof import('../src/controllers/forbund.controller')>('controllers/forbund.controller');
 
 const register = new anlaggning.AnlaggningService();
 const ansokan = (errandId: string, fastighet: string, postort: string) =>
@@ -68,7 +68,7 @@ test('bolagsuppgifter hämtas med installationens kommunkod, och fakturan får p
   const [mottagare] = await new FaktureringService().mottagare({ id: 'e1' } as never);
   assert.equal(mottagare.addressDetails.city, 'Kvissleby');
   await new AnlaggningController().organisation('559999-0001');
-  assert.deepEqual(anrop, Array(2).fill('http://gateway.test/legalentity/2.0/2380/5599990001'));
+  assert.deepEqual(anrop, Array(2).fill('http://gateway.test/legalentity/2.0/2281/5599990001'));
 });
 
 test('Sundsvalls kommun faktureras via Drakfastigheter i Medelpad', async t => {
@@ -91,4 +91,8 @@ test('registret kan inte återställas till demodata i produktion', async () => 
   const fore = register.lista().length;
   await assert.rejects(new AnlaggningController().aterstall(begaran(['RTJ-Ledning', 'CHEFER'])), /utvecklingsmiljön/);
   assert.equal(register.lista().length, fore);
+});
+
+test('webbsidan döljer påhittade exempeluppgifter i produktion', () => {
+  assert.equal(new ForbundController().uppgifter().demo, false);
 });

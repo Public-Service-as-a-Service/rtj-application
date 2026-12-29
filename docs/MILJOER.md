@@ -57,8 +57,10 @@ databasen får samma lösenord som ärendetjänstens. Processmodellen läggs in 
 
 ## Sätta upp test eller produktion
 
+För ett nytt förbund, se [NYTT-FORBUND.md](NYTT-FORBUND.md).
+
 1. Skapa en egen Compose-tjänst i Dokploy med Compose Path `./docker-compose.drift.yml`.
-2. Fyll i värdena i fliken Environment. Obligatoriska värden är markerade med `:?` i filen. Dokploy visar vilket som saknas.
+2. Klistra in `.env.drift.example` i fliken Environment och fyll i värdena. Obligatoriska värden är markerade med `:?` i filen. Dokploy visar vilket som saknas.
 3. Peka domänen på tjänsten `frontend`, port 80.
 
 `CHEF_GROUP` är AD-gruppen för chefer (flera skrivs med komma emellan). Chefen ser alla sakområden och sekretessmarkerade ärenden,
@@ -66,11 +68,11 @@ och styr behörigheter och register. Gruppen måste också finnas i `ADMIN_GROUP
 
 `FORBUND` är namnet på förbundets fil i mappen `forbund`, till exempel `medelpad`. Webben, ärendetjänsten och processmotorn läser samma fil. Se [FORBUND.md](FORBUND.md).
 
-`MUNICIPALITY_ID` är kommunkoden i anropen mellan tjänsterna, 2281 om inget anges.
+Kommunkoden i anropen mellan tjänsterna är `vardkommun` i förbundets fil. `CITIZEN_URL` ska innehålla version och samma kod (`.../citizen/3.0/2281`), `MESSAGING_URL` bara version.
 
-`CITIZEN_URL` ska innehålla version och kommun (`.../citizen/3.0/2281`), `MESSAGING_URL` bara version.
+Med `COMPOSE_PROFILES=motor` startar filen även processmotorn, med processen för egen sotning. `OPERATON_URL` är då
+`http://rtj-<MILJO>-operaton:8080`. Fler modeller anges med `PROCESSMODELLER`, till exempel `bpmn/egensotning.bpmn,bpmn/brandfarlig-vara.bpmn`.
 
-Processmotorn ingår inte i filen för test och produktion. `OPERATON_URL` pekar på en motor som körs för sig, med samma miljö som profil.
-Den behöver `FORBUND` (samma värde som ovan), `RTJ_MANAGEMENT_URL`, `MESSAGING_URL`, `TOKEN_URL`, `CLIENT_KEY`, `CLIENT_SECRET`, `DB_HOST` och `DB_PASSWORD`.
+Utan `COMPOSE_PROFILES` pekar `OPERATON_URL` på en motor som körs för sig, med samma miljö som profil. Den behöver `FORBUND` (samma värde som ovan), `RTJ_MANAGEMENT_URL`, `MESSAGING_URL`, `TOKEN_URL`, `CLIENT_KEY`, `CLIENT_SECRET`, `DB_HOST` och `DB_PASSWORD`.
 
 Processmodelleraren skickar ingen e-post. Den har redan inställningar per miljö i `operaton-modeler/backend/.env.example.local`.

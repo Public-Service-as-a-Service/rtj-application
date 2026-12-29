@@ -1,3 +1,4 @@
+import { useForbund } from "@/forbund/ForbundContext";
 import { NollstallDemodata } from "@/components/NollstallDemodata";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -24,6 +25,7 @@ const MARKNINGAR = [
 
 export function StartPage() {
   const navigate = useNavigate();
+  const { demo } = useForbund();
   const { refresh } = useAuth();
   const [personer, setPersoner] = useState<Person[]>([]);
   const [handlaggare, setHandlaggare] = useState<Handlaggare[]>([]);
@@ -153,18 +155,22 @@ export function StartPage() {
 
           <NollstallDemodata />
 
-          <Box component="section" aria-labelledby="bakgrund">
-            <Typography id="bakgrund" variant="h5" component="h2" gutterBottom>
-              Bakgrund
-            </Typography>
-            <Typography variant="body2" sx={{ mb: 2, maxWidth: 680 }}>
-              Tjänsten bygger vidare på sprinten om egen sotning, som räddningstjänsten och Sundsvalls kommun genomförde
-              2–3 juni 2026. Där finns processen, deltagarna, besluten och restlistan från sprinten.
-            </Typography>
-            <Button variant="outlined" href="https://sprint-egen-sotning-app.lovable.app" target="_blank" rel="noopener">
-              Om sprinten för egen sotning (öppnas i ny flik)
-            </Button>
-          </Box>
+          {/* demodata: start */}
+          {demo && (
+            <Box component="section" aria-labelledby="bakgrund">
+              <Typography id="bakgrund" variant="h5" component="h2" gutterBottom>
+                Bakgrund
+              </Typography>
+              <Typography variant="body2" sx={{ mb: 2, maxWidth: 680 }}>
+                Tjänsten bygger vidare på sprinten om egen sotning, som räddningstjänsten och Sundsvalls kommun genomförde
+                2–3 juni 2026. Där finns processen, deltagarna, besluten och restlistan från sprinten.
+              </Typography>
+              <Button variant="outlined" href="https://sprint-egen-sotning-app.lovable.app" target="_blank" rel="noopener">
+                Om sprinten för egen sotning (öppnas i ny flik)
+              </Button>
+            </Box>
+          )}
+          {/* demodata: slut */}
         </Stack>
       </Container>
     </Box>

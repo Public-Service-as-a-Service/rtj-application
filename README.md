@@ -19,7 +19,7 @@ Processmotorn och processmodelleraren är kopior av Sundsvalls `api-service-oper
 | `web/frontend/` | Startsidan, Mina sidor och handläggarstödet (React) |
 | `web/backend/` | BFF:n mellan webben och ärendetjänsten (Express) |
 | `rtj-management/` | Ärendetjänsten (Java). Profilen `utveckling` pekar alla anrop till `mockgw`. Skapar även beslut och brev som PDF, från [mallarna](docs/MALLAR.md) i `src/main/resources/documents` |
-| `forbund/` | Inställningarna som skiljer förbunden åt, [en fil per förbund](docs/FORBUND.md). |
+| `forbund/` | Inställningarna som skiljer förbunden åt, [en fil per förbund](docs/FORBUND.md). Så [sätter du upp ett nytt förbund](docs/NYTT-FORBUND.md) |
 | `mockgw/` | Gateway med påhittade svar i stället för WSO2, Citizen, Employee, Messaging, Lantmäteriet och Eneo. Simulerar processerna för brandfarlig och explosiv vara, och skickar egen sotning vidare till `operaton/` |
 | `operaton/` | Processmotorn Operaton med räddningstjänstens processmodeller och workers (Java). I utvecklingsmiljön körs egen sotning här, övriga processer simuleras i `mockgw` |
 | `operaton-modeler/` | Webbapp för att rita och publicera processmodeller till Operaton. Ingår inte i utvecklingsmiljöns Compose-tjänst |

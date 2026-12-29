@@ -42,7 +42,7 @@ const medAndring = (andra: (f: Record<string, any>) => void) => {
 test('felet räknar upp allt som saknas', () => {
   assert.equal(
     felI(''),
-    'Förbundets fil prov.yml är ofullständig. Saknas eller är fel: namn, formelltNamn, kortnamn, inloggningsknapp, avsandare, polisensEpost, kommuner, ' +
+    'Förbundets fil prov.yml är ofullständig. Saknas eller är fel: namn, formelltNamn, kortnamn, inloggningsknapp, avsandare, polisensEpost, vardkommun, kommuner, ' +
       'giltighet.egenSotning, giltighet.brandfarligVara, giltighet.explosivVara, giltighet.slutdatum, sotningsfrister.grupper, ' +
       'fakturering.kategori, fakturering.timtaxa, fakturering.konto.ansvar, fakturering.konto.underkonto, fakturering.konto.verksamhet, fakturering.konto.aktivitet, fakturering.tjanster.',
   );
@@ -61,6 +61,7 @@ test('fel i reglerna pekas ut', () => {
     [f => (f.giltighet.slutdatum = ['02-30']), 'giltighet.slutdatum'],
     [f => (f.sotningsfrister.grupper[0].objekt = []), 'sotningsfrister.grupper[0].objekt'],
     [f => (f.sotningsfrister.kalla = { text: 'Länk', adress: 'javascript:alert(1)' }), 'sotningsfrister.kalla'],
+    [f => (f.vardkommun = 2380), 'vardkommun'],
     // Konton utan citattecken blir tal och kan tappa inledande nollor.
     [f => (f.fakturering.konto.ansvar = 100), 'fakturering.konto.ansvar'],
     [f => (f.fakturering.tjanster[1].pris = '7500 kr'), 'fakturering.tjanster[1].pris'],

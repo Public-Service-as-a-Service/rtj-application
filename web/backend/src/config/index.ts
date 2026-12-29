@@ -1,5 +1,6 @@
 import { config } from "dotenv";
 import { harGrupp, parseGroups } from "../utils/grupper";
+import { vardkommun } from "./forbund";
 import { AppMode, lageForMiljo } from "./miljo";
 
 config({ path: `.env.${process.env.NODE_ENV || "development"}.local` });
@@ -20,7 +21,6 @@ export const {
   API_BASE_URL,
   CLIENT_KEY,
   CLIENT_SECRET,
-  MUNICIPALITY_ID,
   // Mock-BankID citizens: comma-separated, parallel lists of personId + personnummer.
   // personnummer drives both the picker and the citizen-mock seeding; personId is
   // only used in WSO2 mode (in citizen-mock mode the mock assigns the personId).
@@ -72,6 +72,9 @@ export const {
   RTJ_PROCESS_DEFINITION,
 } = process.env;
 
+/** The host municipality's code, from the file of the rescue service. */
+export const MUNICIPALITY_ID = vardkommun();
+
 /**
  * The deployment mode follows from MILJO (see miljo.ts), so there is one variable to set per environment:
  *  - 'demo' (utveckling): standalone mocks (off-VPN), mock-BankID citizens, Test SSO available.
@@ -113,6 +116,7 @@ const splitCsv = (value?: string): string[] =>
     .map((s) => s.trim())
     .filter(Boolean);
 
+// demodata: start
 /**
  * Display + address data for the seeded mock citizens, zipped by index with the
  * personnummer in CITIZEN_PERSON_NUMBER. Real personnummer stay in env; the rest
@@ -149,6 +153,8 @@ const MOCK_CITIZEN_PROFILES: MockCitizenProfile[] = [
     city: "TIMRÅ",
   },
 ];
+
+// demodata: slut
 
 /** The mock citizens (personnummer from env, profile from code), zipped by index. */
 export const mockCitizens = (): Array<
@@ -198,6 +204,7 @@ const EDITOR =
   "Raddningstjansten-AVD-EDITOR";
 const VIEWER = parseGroups(VIEWER_GROUP)[0] ?? "Raddningstjansten-AVD-VIEWER";
 
+// demodata: start
 const HANDLAGGARE_PROFILES: Omit<TestHandlaggare, "personNumber">[] = [
   {
     loginName: "rtj-admin",
@@ -224,6 +231,8 @@ const HANDLAGGARE_PROFILES: Omit<TestHandlaggare, "personNumber">[] = [
     groups: [VIEWER],
   },
 ];
+
+// demodata: slut
 
 /** The Test-SSO handläggare (personnummer from env, used only for mock seeding). */
 export const testHandlaggare = (): TestHandlaggare[] =>
