@@ -17,7 +17,33 @@ Varje förbund har en egen installation av samma kod. Det som skiljer förbunden
 | `kommuner[].lansstyrelse` | Länsstyrelsen i ärendetjänstens och processernas beslut och i processernas e-post, till exempel `Länsstyrelsen i Västernorrlands län` |
 | `kommuner[].lansstyrelseKortnamn` | Länsstyrelsen i webbens sidor och beslut, till exempel `Länsstyrelsen Västernorrland` |
 
-Övriga fält är obligatoriska. Tjänsterna startar inte om `FORBUND` saknas eller om filen är ofullständig, och loggen visar vad
+## Verksamhetens regler
+
+| Fält | Används till |
+|---|---|
+| `kommuner[].remiss.mottagare` | Föreslagen mottagare när handläggaren skickar remiss om brandfarlig vara |
+| `kommuner[].remiss.allaArenden` | `true` om kommunen ska ha alla tillståndsärenden på remiss, `false` om den gör ett urval |
+| `kommuner[].remiss.anvisning` | Hjälptexten för handläggaren. Visas efter kommunens namn och kolon |
+| `giltighet.egenSotning` | Antal år som ett medgivande gäller. `0` betyder tills vidare |
+| `giltighet.brandfarligVara` | Antal år som ett tillstånd gäller |
+| `giltighet.explosivVara` | Antal år som ett tillstånd gäller, högst 3 (19 b § LBE) |
+| `giltighet.slutdatum` | Fasta slutdatum, månad och dag. Giltighetstiden förlängs till nästa av dem. `[]` ger slutdatum på dagen |
+| `sotningsfrister` | Rutan "Vad är ett objekt?" för sökande. `kalla` (länk till förbundets sida) är valfri |
+| `fakturering.kategori` | Kategorin i fakturan till ekonomisystemet |
+| `fakturering.timtaxa` | Kronor per timme för tjänster utan `pris` |
+| `fakturering.konto` | Ansvar, underkonto, verksamhet och aktivitet på fakturaraderna |
+| `fakturering.tjanster[]` | Prislistan. `pris` ger fast pris, `aktivitet` ersätter den i `konto` och `objekt` är valfritt. `arendetyper` är `TILLSYN`, `BRANDFARLIG_VARA` eller `EXPLOSIV_VARA` |
+| `fakturering.via[]` | Valfri. Parter som faktureras via någon annan, i Medelpad Sundsvalls kommun via Drakfastigheter. `part` är namnet att känna igen |
+
+Skriv konton, organisationsnummer och datum inom citattecken, annars läses de som tal.
+
+Beloppen, kontona och Drakfastigheters uppgifter i `medelpad.yml` är påhittade och ska bytas före drift.
+
+En ändrad giltighetstid gäller beslut som fattas efteråt. Redan fattade beslut behåller sitt slutdatum.
+
+## Regler för filen
+
+Fält som inte är markerade som valfria är obligatoriska. Tjänsterna startar inte om `FORBUND` saknas eller om filen är ofullständig, och loggen visar vad
 som är fel.
 
 Länsstyrelsen har två skrivsätt eftersom Medelpads granskade texter använder båda.
@@ -43,9 +69,10 @@ Processmodellerna är gemensamma för alla förbund. De hämtar uppgifterna med 
 Ärendetjänsten skickar med länsstyrelsen när processen startar. Skriv aldrig in ett förbunds namn eller adress i en modell.
 Ett test stoppar Medelpads uppgifter.
 
-Det här är fortfarande Medelpads i koden, och en installation kan därför inte tas i drift av ett annat förbund ännu:
+Det här är fortfarande Medelpads i koden:
 
-- webben: vem som får remisser och samråd, taxa och konton, sotningsfrister
+- värdkommunens kommunkod (`2281`), som är standard i `docker-compose.drift.yml` och måste bytas där
+- exempeltexter i ansökningsformulären
 - demodata, startsidans text om sprinten och informationssidan (`infosida/`), som bara används i utveckling
 
 ## Ändra eller lägga till ett förbund

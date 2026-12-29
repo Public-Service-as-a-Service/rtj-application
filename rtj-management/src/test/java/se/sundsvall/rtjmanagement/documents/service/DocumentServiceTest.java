@@ -25,6 +25,7 @@ import org.springframework.http.HttpStatus;
 import se.sundsvall.dept44.problem.ThrowableProblem;
 import se.sundsvall.rtjmanagement.forbund.Forbund;
 import se.sundsvall.rtjmanagement.forbund.Forbund.Kommun;
+import se.sundsvall.rtjmanagement.forbund.Giltighet;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -126,7 +127,7 @@ class DocumentServiceTest {
 	/** Namnet i sidfoten står i stilmallen, där vissa tecken betyder något annat. */
 	@Test
 	void specialCharactersInTheNameAreShownInTheFooter() throws IOException {
-		final var forbund = new Forbund("Räddning \"Öst\" & Väst", "Förbundet", "a@b.example", List.of(new Kommun("Provstad", "Länsstyrelsen")));
+		final var forbund = new Forbund("Räddning \"Öst\" & Väst", "Förbundet", "a@b.example", List.of(new Kommun("Provstad", "Länsstyrelsen")), MEDELPAD.giltighet());
 
 		try (var pdf = Loader.loadPDF(new DocumentService(forbund).renderPdf(TILLSTAND_BESLUT, Map.of()))) {
 			assertThat(new PDFTextStripper().getText(pdf)).contains("Räddning \"Öst\" & Väst Sida 1 av 1");
@@ -243,5 +244,14 @@ class DocumentServiceTest {
 		try (var pdf = pdf(template, parameters)) {
 			return new PDFTextStripper().getText(pdf);
 		}
+	}
+
+	@Test
+	void validityFollowsTheForbund() {
+		final var tillsVidare = new Forbund("Namn", "Förbundet", "a@b.example", PROVFORBUND.kommuner(), new Giltighet(0, 5, 3, List.of()));
+		final var approved = Map.<String, Object>of("approved", true);
+
+		assertThat(Jsoup.parse(new DocumentService(PROVFORBUND).renderHtml(EGENSOTNING_BESLUT, approved)).text()).contains("Medgivandet gäller i fyra (4) år från beslutsdatum");
+		assertThat(Jsoup.parse(new DocumentService(tillsVidare).renderHtml(EGENSOTNING_BESLUT, approved)).text()).contains("Medgivandet gäller tills vidare. Det kan").doesNotContain("förnyas");
 	}
 }

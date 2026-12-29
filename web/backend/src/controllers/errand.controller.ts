@@ -27,6 +27,7 @@ import { beslutaMedDokument } from '@utils/beslutsdokument';
 import { AnlaggningService } from '@services/anlaggning.service';
 import { arendefunktioner, Arendefunktioner, AVSLUTADE } from '@services/arendefunktioner.service';
 import { aterkallaEgenSotning } from '@services/aterkallelse.service';
+import { remissreglerFor } from '@/config/forbund';
 import { lansstyrelseForArende } from '@services/lansstyrelse.service';
 import { farSeSekretess, harSakomrade, organisation, Sekretess, sekretessFor } from '@services/behorighet.service';
 import { lasTillsynshandelser, TILLSYN_TYP, tillsynLage, TillsynLage, TillsynHandelse } from '@services/tillsyn.service';
@@ -171,6 +172,8 @@ interface ErrandDetail {
   tillstand?: { details: unknown; goods: unknown[] } | null;
   /** Handläggningens läge för ett tillstånd (bara till handläggare). */
   tillstandLage?: TillstandLage | null;
+  /** Vart remisser skickas (bara till handläggare). */
+  remissregler?: ReturnType<typeof remissreglerFor>;
   /** Utfärdade tillstånd (till handläggare och sökande). */
   tillstandBeslut?: Permit[];
   /** Begäran om komplettering som väntar på den sökande (bara till sökanden). */
@@ -367,7 +370,7 @@ export class ErrandController {
           tillstandBeslutSenast: lage.beslutad ? null : lage.fristDatum,
         };
       }
-      return { ...common, errand: this.sanitizeErrand(errand), statusHistory, decisions, notes: synligaNotes, tillstandLage: lage, tillstandBeslut: permits };
+      return { ...common, errand: this.sanitizeErrand(errand), statusHistory, decisions, notes: synligaNotes, tillstandLage: lage, tillstandBeslut: permits, remissregler: remissreglerFor(anl?.kommun) };
     }
 
     if (audience === 'citizen') {

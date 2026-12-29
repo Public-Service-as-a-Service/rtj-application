@@ -26,7 +26,6 @@ import static se.sundsvall.rtjmanagement.shared.DecisionTexts.overklagande;
 public final class BrandfarligVaraDecisionTextBuilder {
 
 	private static final String LAGSTOD = "Beslutet är fattat med stöd av 16–19 §§ lagen (2010:1011) om brandfarliga och explosiva varor (LBE).";
-	private static final String TILLSTANDSTID = "Tillståndet gäller i fem (5) år från beslutsdatum, dock längst till nästkommande fasta datum (1 mars, 1 juni, 1 september eller 1 december).";
 	private static final String VILLKOR = "Villkor: hanteringen ska ske i enlighet med de uppgifter och handlingar som ligger till grund för tillståndet; väsentliga förändringar av hanteringen eller hanterade mängder kräver nytt tillstånd.";
 
 	private BrandfarligVaraDecisionTextBuilder() {}
@@ -40,7 +39,7 @@ public final class BrandfarligVaraDecisionTextBuilder {
 		start.append(" ").append(LAGSTOD);
 		start.append(" Tillståndet omfattar följande brandfarliga varor: ");
 
-		final var end = String.join(" ", ".", TILLSTANDSTID, VILLKOR, overklagande(forbund, fastighet));
+		final var end = String.join(" ", ".", forbund.giltighet().brandfarligVaraText(), VILLKOR, overklagande(forbund, fastighet));
 
 		// Vid platsbrist kortas varulistan. Villkoren och överklagandehänvisningen ska alltid finnas med.
 		return start + formatProducts(products, MAX_DESCRIPTION_LENGTH - start.length() - end.length()) + end;

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
+import { parse, stringify } from 'yaml';
 import { lasIn } from './las-in.ts';
 
 const { forbundsfel, lansstyrelseFor, lasForbund, riktlinjeLbe } = lasIn<typeof import('../src/config/forbund')>('config/forbund');
@@ -30,14 +31,46 @@ test('provförbundet går inte i produktion', () => {
   assert.deepEqual(forbundsfel({ FORBUND: 'medelpad', MILJO: 'produktion' }), []);
 });
 
+/** Provförbundets fil med en ändring. */
+const medAndring = (andra: (f: Record<string, any>) => void) => {
+  const f = parse(fs.readFileSync('../../forbund/provforbundet.yml', 'utf8'));
+  delete f.logotyp;
+  andra(f);
+  return felI(stringify(f));
+};
+
 test('felet räknar upp allt som saknas', () => {
-  assert.match(felI(''), /: namn, formelltNamn, kortnamn, inloggningsknapp, avsandare, kommuner\.$/);
-  const ovrigt = 'namn: A\nformelltNamn: B\nkortnamn: C\ninloggningsknapp: D\navsandare: a@b.se\n';
-  assert.match(felI(`${ovrigt}kommuner:\n  - namn: Provstad\n`), /: kommuner\[0\]\.lansstyrelseKortnamn\.$/);
-  const kommuner = 'kommuner:\n  - namn: Provstad\n    lansstyrelseKortnamn: L\n';
-  assert.equal(felI(ovrigt + kommuner), '');
+  assert.equal(
+    felI(''),
+    'Förbundets fil prov.yml är ofullständig. Saknas eller är fel: namn, formelltNamn, kortnamn, inloggningsknapp, avsandare, polisensEpost, kommuner, ' +
+      'giltighet.egenSotning, giltighet.brandfarligVara, giltighet.explosivVara, giltighet.slutdatum, sotningsfrister.grupper, ' +
+      'fakturering.kategori, fakturering.timtaxa, fakturering.konto.ansvar, fakturering.konto.underkonto, fakturering.konto.verksamhet, fakturering.konto.aktivitet, fakturering.tjanster.',
+  );
+  assert.equal(medAndring(() => {}), '');
+  assert.match(medAndring(f => delete f.kommuner[0].lansstyrelseKortnamn), /: kommuner\[0\]\.lansstyrelseKortnamn\.$/);
   // Logotypen måste finnas i mappen, och kan inte peka ut ur den.
-  for (const fil of ['saknas.svg', '../../etc/passwd', 'prov.yml']) assert.match(felI(`${ovrigt}${kommuner}logotyp: ${fil}\n`), /: logotyp\.$/);
+  for (const fil of ['saknas.svg', '../../etc/passwd', 'prov.yml']) assert.match(medAndring(f => (f.logotyp = fil)), /: logotyp\.$/);
+});
+
+test('fel i reglerna pekas ut', () => {
+  const fall: [(f: Record<string, any>) => void, string][] = [
+    [f => delete f.kommuner[1].remiss, 'kommuner[1].remiss.mottagare, kommuner[1].remiss.anvisning, kommuner[1].remiss.allaArenden'],
+    [f => (f.kommuner[0].remiss.allaArenden = 'ja'), 'kommuner[0].remiss.allaArenden'],
+    [f => (f.giltighet.explosivVara = 4), 'giltighet.explosivVara'],
+    [f => (f.giltighet.egenSotning = -1), 'giltighet.egenSotning'],
+    [f => (f.giltighet.slutdatum = ['02-30']), 'giltighet.slutdatum'],
+    [f => (f.sotningsfrister.grupper[0].objekt = []), 'sotningsfrister.grupper[0].objekt'],
+    [f => (f.sotningsfrister.kalla = { text: 'Länk', adress: 'javascript:alert(1)' }), 'sotningsfrister.kalla'],
+    // Konton utan citattecken blir tal och kan tappa inledande nollor.
+    [f => (f.fakturering.konto.ansvar = 100), 'fakturering.konto.ansvar'],
+    [f => (f.fakturering.tjanster[1].pris = '7500 kr'), 'fakturering.tjanster[1].pris'],
+    [f => (f.fakturering.tjanster[1].id = 'TILLSYN'), 'fakturering.tjanster[1].id'],
+    [f => (f.fakturering.tjanster[0].arendetyper = ['EGENSOTNING']), 'fakturering.tjanster[0].arendetyper'],
+    [f => (f.fakturering.via = [{ part: 'Provstads kommun' }]), 'fakturering.via[0].namn, fakturering.via[0].kortnamn, fakturering.via[0].orgnr, fakturering.via[0].gatuadress, fakturering.via[0].postnummer, fakturering.via[0].ort'],
+  ];
+  for (const [andra, falt] of fall) assert.equal(medAndring(andra), `Förbundets fil prov.yml är ofullständig. Saknas eller är fel: ${falt}.`);
+  // Tomma fasta slutdatum och tills vidare är giltiga val.
+  assert.equal(medAndring(f => Object.assign(f.giltighet, { egenSotning: 0, slutdatum: [] })), '');
 });
 
 test('länsstyrelsen följer kommunen', () => {

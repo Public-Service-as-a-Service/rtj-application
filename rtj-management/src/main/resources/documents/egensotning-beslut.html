@@ -46,7 +46,11 @@
 {% if approved %}
 <h2>Villkor</h2>
 <ol>
-<li>Medgivandet gäller i sex (6) år från beslutsdatum och måste därefter förnyas genom ny ansökan. Det kan återkallas dessförinnan om brandskyddskontroll visar brister.</li>
+{% if forbund.giltighetEgenSotning is empty %}
+<li>Medgivandet gäller tills vidare. Det kan återkallas om brandskyddskontroll visar brister.</li>
+{% else %}
+<li>Medgivandet gäller i {{ forbund.giltighetEgenSotning }} från beslutsdatum och måste därefter förnyas genom ny ansökan. Det kan återkallas dessförinnan om brandskyddskontroll visar brister.</li>
+{% endif %}
 <li>Utförda sotningar ska dokumenteras i en särskild liggare som kan visas vid brandskyddskontroll.</li>
 <li>Medgivandet upphör automatiskt vid ägarbyte av fastigheten.</li>
 </ol>

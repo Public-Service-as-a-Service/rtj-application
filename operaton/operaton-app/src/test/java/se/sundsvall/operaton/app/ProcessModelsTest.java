@@ -3,6 +3,7 @@ package se.sundsvall.operaton.app;
 import java.io.IOException;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -17,6 +18,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** Every rescue service runs the same models, so nothing that belongs to one of them may be written in a model. */
 class ProcessModelsTest {
+
+	/** Settings for other services, with ordinary words and numbers such as TILLSYN and 3 that a model may contain. */
+	private static final Pattern NOT_IN_PROCESSES = Pattern.compile("(giltighet|sotningsfrister|fakturering)\\..*|.*\\.allaArenden");
 
 	static Stream<Resource> models() throws IOException {
 		return Stream.of(new PathMatchingResourcePatternResolver().getResources("classpath:bpmn/*.bpmn"));
@@ -36,7 +40,9 @@ class ProcessModelsTest {
 		for (final var source : new YamlPropertySourceLoader().load("medelpad", new ClassPathResource("forbund/medelpad.yml"))) {
 			final var properties = (EnumerablePropertySource<?>) source;
 			for (final var name : properties.getPropertyNames()) {
-				values.add(String.valueOf(properties.getProperty(name)));
+				if (!NOT_IN_PROCESSES.matcher(name).matches()) {
+					values.add(String.valueOf(properties.getProperty(name)));
+				}
 			}
 		}
 		return values;

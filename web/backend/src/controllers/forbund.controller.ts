@@ -8,8 +8,8 @@ import { forbund, kommunnamn, logotypfil } from '@/config/forbund';
 export class ForbundController {
   @Get('/forbund')
   uppgifter() {
-    const { namn, inloggningsknapp, logotyp } = forbund();
-    return { namn, inloggningsknapp, kommuner: kommunnamn(), logotyp: !!logotyp };
+    const { namn, formelltNamn, inloggningsknapp, logotyp, sotningsfrister } = forbund();
+    return { namn, formelltNamn, inloggningsknapp, kommuner: kommunnamn(), logotyp: !!logotyp, sotningsfrister };
   }
 
   @Get('/forbund/logotyp')

@@ -2931,8 +2931,8 @@ components:
     Permit:
       type: object
       description: Utfärdat LBE-tillstånd (tillstånd) på ett ärende — giltighetstid, villkor och
-        status. validUntil beräknas server-side från permitType + validFrom (5 år brandfarlig /
-        högst 3 år explosiv, förlängt till nästa fasta datum) om den utelämnas.
+        status. validUntil beräknas server-side från permitType + validFrom enligt förbundets
+        giltighetstider om den utelämnas.
       properties:
         id:
           type: string

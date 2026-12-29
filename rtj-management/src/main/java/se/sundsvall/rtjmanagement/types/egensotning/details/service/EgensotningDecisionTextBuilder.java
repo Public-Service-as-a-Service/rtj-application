@@ -33,7 +33,9 @@ public final class EgensotningDecisionTextBuilder {
 	private static final String MOTIVERING_PREFIX = "Motivering: ";
 	private static final String DEFAULT_APPROVAL_MOTIVERING = "räddningstjänsten bedömer att rengöring (sotning) kan utföras på ett från brandskyddssynpunkt betryggande sätt och att sökanden har tillräcklig kunskap om anläggningens konstruktion och funktion.";
 	private static final String DEFAULT_REJECTION_MOTIVERING = "räddningstjänsten bedömer efter manuell granskning att förutsättningarna för egensotning enligt 3 kap. 4 § LSO inte är uppfyllda.";
-	private static final String VILLKOR = "Villkor: (1) medgivandet gäller i sex (6) år från beslutsdatum och måste därefter förnyas genom ny ansökan, och kan återkallas dessförinnan om brandskyddskontroll visar brister, (2) utförda sotningar ska dokumenteras i en särskild liggare som kan visas vid brandskyddskontroll, (3) medgivandet upphör automatiskt vid ägarbyte av fastigheten.";
+	private static final String VILLKOR_TID = "Villkor: (1) medgivandet gäller i %s från beslutsdatum och måste därefter förnyas genom ny ansökan, och kan återkallas dessförinnan om brandskyddskontroll visar brister, ";
+	private static final String VILLKOR_TILLS_VIDARE = "Villkor: (1) medgivandet gäller tills vidare och kan återkallas om brandskyddskontroll visar brister, ";
+	private static final String VILLKOR = "(2) utförda sotningar ska dokumenteras i en särskild liggare som kan visas vid brandskyddskontroll, (3) medgivandet upphör automatiskt vid ägarbyte av fastigheten.";
 
 	private EgensotningDecisionTextBuilder() {}
 
@@ -64,10 +66,18 @@ public final class EgensotningDecisionTextBuilder {
 		sb.append(" ").append(LAGSTOD);
 		sb.append(" Sotningsobjekt som omfattas: ").append(objekt).append(".");
 		sb.append(" ").append(MOTIVERING_PREFIX).append(motivering);
-		sb.append(" ").append(VILLKOR);
+		sb.append(" ").append(validityCondition(forbund)).append(VILLKOR);
 		sb.append(" ").append(overklagande(forbund, Optional.ofNullable(details).map(EgensotningDetailsEntity::getFastighetsbeteckning).orElse(null)));
 
 		return sb.toString();
+	}
+
+	private static String validityCondition(final Forbund forbund) {
+		final var giltighet = forbund.giltighet().egenSotningText();
+		if (giltighet.isEmpty()) {
+			return VILLKOR_TILLS_VIDARE;
+		}
+		return VILLKOR_TID.formatted(giltighet);
 	}
 
 	private static String shortenMotivering(final String motivering) {

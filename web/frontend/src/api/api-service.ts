@@ -64,10 +64,15 @@ export interface Me {
 /** Förbundet som installationen tillhör, från forbund/<förbund>.yml. */
 export interface Forbund {
   namn: string;
+  formelltNamn: string;
   inloggningsknapp: string;
   kommuner: string[];
   /** Har förbundet en egen logotyp? */
   logotyp: boolean;
+  sotningsfrister: {
+    kalla?: { text: string; adress: string };
+    grupper: { rubrik: string; objekt: { namn: string; frist: string }[] }[];
+  };
 }
 
 export async function fetchForbund(): Promise<Forbund> {
@@ -409,6 +414,12 @@ export async function kvitteraNotiser(roll: 'admin' | 'citizen', errandId: strin
   await apiService.put(roll === 'admin' ? `/admin/notifications/${errandId}/kvittera` : `/citizen/errands/${errandId}/notifications/acknowledged`);
 }
 
+export interface Remissregler {
+  polisensEpost: string;
+  /** Regeln i anläggningens kommun. Saknas när kommunen är okänd. */
+  kommun?: { mottagare: string; allaArenden: boolean; anvisning: string };
+}
+
 export interface ErrandDetail {
   /** Länsstyrelsen som ärendets beslut överklagas till. */
   lansstyrelse: string;
@@ -422,6 +433,8 @@ export interface ErrandDetail {
   anlaggning?: { id: string; namn: string; kommun?: string } | null;
   tillstand?: { details: TillstandDetails | null; goods: TillstandVara[] } | null;
   tillstandLage?: TillstandLage | null;
+  /** Vart remisser skickas (bara till handläggare). */
+  remissregler?: Remissregler;
   tillstandBeslut?: TillstandPermit[];
   tillstandKomplettering?: { text: string; begard: string } | null;
   tillstandTillagg?: TillstandTillagg | null;
@@ -977,7 +990,7 @@ export interface Fakturapost {
   extraParameters: { errandId: string; errandNumber: string; typeSlug: string; anlaggningId?: string; kommun?: string };
   created: string; modified: string; createdBy: string; rejectionReason?: string; raindance?: { batch: string; datum: string };
 }
-export interface FaktureringArende { poster: Fakturapost[]; mottagare: FMottagare[]; tjanster: FTjanst[]; ingenDebitering: { motivering: string; av: string; tid: string } | null; klar: boolean; beslutat: boolean }
+export interface FaktureringArende { poster: Fakturapost[]; mottagare: FMottagare[]; tjanster: FTjanst[]; via: { part: string; namn: string }[]; ingenDebitering: { motivering: string; av: string; tid: string } | null; klar: boolean; beslutat: boolean }
 export interface FakturaFormular {
   mottagare: FMottagare;
   rader: { tjanstId: string; antal: number; aPris?: number; beskrivning?: string; utokad?: string[]; kontering?: Partial<FKontering> }[];

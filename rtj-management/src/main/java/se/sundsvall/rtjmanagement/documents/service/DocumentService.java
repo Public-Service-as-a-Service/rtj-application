@@ -64,7 +64,7 @@ public class DocumentService {
 	private Map<String, Object> withForbund(final Map<String, Object> parameters) {
 		final var fastighetsbeteckning = parameters.get("fastighetsbeteckning");
 		final var all = new HashMap<>(parameters);
-		all.put("forbund", Map.of("namn", forbund.namn(), "formelltNamn", forbund.formelltNamn()));
+		all.put("forbund", Map.of("namn", forbund.namn(), "formelltNamn", forbund.formelltNamn(), "giltighetEgenSotning", forbund.giltighet().egenSotningText()));
 		all.put("lansstyrelse", forbund.lansstyrelseFor(fastighetsbeteckning == null ? null : fastighetsbeteckning.toString()));
 		return all;
 	}

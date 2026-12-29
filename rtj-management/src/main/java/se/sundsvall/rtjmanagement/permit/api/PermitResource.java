@@ -45,7 +45,7 @@ import static se.sundsvall.rtjmanagement.Constants.NAMESPACE_VALIDATION_MESSAGE;
 @Validated
 @RequestMapping("/{municipalityId}/{namespace}/errands/{errandId}/permits")
 @Tag(name = "Permits (tillstånd)",
-	description = "Utfärdade LBE-tillstånd på ett ärende: giltighetstid (beräknas från typ — 5 år brandfarlig / högst 3 år explosiv, förlängt till nästa fasta datum), villkor och status. Återkallande enligt 20 § LBE sätter status REVOKED.")
+	description = "Utfärdade LBE-tillstånd på ett ärende: giltighetstid (beräknas från typ, efter förbundets inställningar), villkor och status. Återkallande enligt 20 § LBE sätter status REVOKED.")
 @ApiResponses(value = {
 	@ApiResponse(responseCode = "400", description = "Bad request", content = @Content(mediaType = APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(oneOf = {
 		Problem.class, ConstraintViolationProblem.class

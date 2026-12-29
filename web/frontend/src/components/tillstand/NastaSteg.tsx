@@ -19,12 +19,6 @@ import { REMISSINSTANS, ROLL, slagForTyp, UTFALL } from "@/utils/tillstand";
 const sv = (d?: string | null) => (d ? new Date(d).toLocaleDateString("sv-SE") : "");
 const omDagar = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 const plusDagar = (d: string, n: number) => new Date(new Date(d).getTime() + n * 86400000).toISOString().slice(0, 10);
-/** Samråd per kommun enligt riktlinjens bilaga A. */
-const SAMRAD: Record<string, string> = {
-  Sundsvall: "Sundsvall: miljökontoret vill ha cisterner för diesel, eldnings- och spillolja, tankstationer, hantering i vattenskyddsområde och försäljningsställen (miljonamnden@sundsvall.se).",
-  Timrå: "Timrå: alla tillståndsärenden på remiss till miljökontoret (miljo@timra.se), och en kopia av beslutet.",
-  Ånge: "Ånge: alla tillståndsärenden på remiss till bygg- och miljökontoret (bygg.miljonamnden@ange.se). De meddelar inom fem dagar om de vill yttra sig.",
-};
 const AVSYN: Record<string, string> = { INGA_BRISTER: "Inga brister: villkoren är uppfyllda", BRISTER: "Brister: föreläggande med krav på åtgärd", ALLVARLIGA: "Allvarliga brister: hantering får inte påbörjas, tillståndet återkallas" };
 
 /** Standardtext för motivering vid bifall (punkt 36), som handläggaren justerar. */
@@ -96,10 +90,10 @@ export function NastaSteg({ data, onAndrad }: { data: ErrandDetail; onAndrad: ()
   const [paverkarInte, setPaverkarInte] = useState(false);
   const [avsynUtfall, setAvsynUtfall] = useState("INGA_BRISTER");
   const kommun = data.anlaggning?.kommun ?? "";
-  const kandKommun = kommun in SAMRAD;
+  const regel = data.remissregler?.kommun;
   const [remiss, setRemiss] = useState({
     instans: explosiv ? "POLIS" : "MILJOKONTOR",
-    recipient: explosiv ? "Polismyndigheten (registrator.nord@polisen.se)" : kommun === "Timrå" ? "Miljökontoret, Timrå kommun" : kommun === "Ånge" ? "Bygg- och miljökontoret, Ånge kommun" : kommun === "Sundsvall" ? "Miljökontoret, Sundsvalls kommun" : "",
+    recipient: explosiv ? `Polismyndigheten (${data.remissregler?.polisensEpost ?? ""})` : regel?.mottagare ?? "",
     dueAt: omDagar(21),
   });
   const [svar, setSvar] = useState<Record<string, string>>({});
@@ -194,8 +188,8 @@ export function NastaSteg({ data, onAndrad }: { data: ErrandDetail; onAndrad: ()
     lage.beslutad ? (beviljat && beslut?.avsynKravs && !lage.uppfoljning.avsyning ? "Genomför avsyningen" : beviljat && explosiv && !lage.uppfoljning.natev ? "Registrera tillståndet i NATEV" : null)
     : tilldelad !== jag && !tilldelad ? "Tilldela ärendet"
     : explosiv && !lage.remisser.some((r) => r.instans === "POLIS") ? "Underrätta Polismyndigheten och begär yttrande om lämplighet (14 § FBE)"
-    : !explosiv && lage.remisser.length === 0 && !kandKommun ? "Kontrollera vilken kommun anläggningen ligger i, och skicka remiss till kommunens miljökontor"
-    : !explosiv && lage.remisser.length === 0 && kommun !== "Sundsvall" ? `Skicka remiss till ${kommun === "Ånge" ? "bygg- och miljökontoret" : "miljökontoret"} (alla ärenden i ${kommun})`
+    : !explosiv && lage.remisser.length === 0 && !regel ? "Kontrollera vilken kommun anläggningen ligger i, och skicka remiss till kommunens miljökontor"
+    : !explosiv && lage.remisser.length === 0 && regel?.allaArenden ? `Skicka remiss till ${regel.mottagare} (alla ärenden i ${kommun})`
     : lage.forelaggandeKomplettering?.passerat ? "Sista dag för kompletteringen har passerat: besluta på befintligt underlag"
     : !lage.fullstandigDatum ? "Bedöm om ansökan är fullständig"
     : !nyAnlaggning && !kt && !lage.tillsynUndantag ? "Inled tillsyn enligt 21 § LBE (befintlig anläggning)"
@@ -242,7 +236,7 @@ export function NastaSteg({ data, onAndrad }: { data: ErrandDetail; onAndrad: ()
               <Typography variant="body2" color="text.secondary">
                 {explosiv
                   ? "Underrätta Polismyndigheten direkt när ansökan kommit in och begär yttrande om personernas lämplighet. Svarstid tre veckor."
-                  : `${SAMRAD[kommun] ?? "Anläggningens kommun är okänd. Kontrollera var den ligger och ange kommunens miljökontor som mottagare."} Svarstid tre veckor.`}
+                  : `${regel ? `${kommun}: ${regel.anvisning}` : "Anläggningens kommun är okänd. Kontrollera var den ligger och ange kommunens miljökontor som mottagare."} Svarstid tre veckor.`}
               </Typography>
             )}
             {lage.remisser.map((r) => (

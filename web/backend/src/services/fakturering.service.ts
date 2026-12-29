@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { API_BASE_URL, MUNICIPALITY_ID } from '@config';
 import { Errand } from '@/data-contracts/rtj-management/data-contracts';
 import { AnlaggningService, partLage, postadressOrt } from './anlaggning.service';
+import { forbund } from '@/config/forbund';
 import { logger } from '@utils/logger';
 
 /**
@@ -13,26 +14,20 @@ import { logger } from '@utils/logger';
  * sparas posterna i en fil bredvid anläggningsregistret; i den riktiga lösningen skickas de till Billing
  * Preprocessor, som tar fram underlaget till Raindance.
  */
-export const KATEGORI = 'MRF_INVOICE';
 export type FakturaStatus = 'NEW' | 'APPROVED' | 'INVOICED' | 'REJECTED';
 
 export interface Kontering { costCenter: string; subaccount: string; department: string; activity: string; project?: string; article?: string; counterpart?: string; amount?: number }
 export interface Tjanst { id: string; namn: string; beskrivning: string; enhet: 'timme' | 'st'; aPris: number; fastPris: boolean; momskod: string; kontering: Kontering; arendetyper: string[] }
 
-/** Prislista (taxa). Påhittade belopp och konton i demon; i den riktiga lösningen MRF:s taxa och kontoplan. */
-const TIMTAXA = 1340;
-const KONTO = { costCenter: '61100000', subaccount: '341100', department: '610100', activity: '7010' };
-export const TJANSTER: Tjanst[] = [
-  { id: 'TILLSYN_LSO', namn: 'Tillsyn LSO, timtaxa', beskrivning: 'Tillsyn enligt lag om skydd mot olyckor', enhet: 'timme', aPris: TIMTAXA, fastPris: false, momskod: '00', kontering: { ...KONTO, article: 'TILLSYN' }, arendetyper: ['TILLSYN'] },
-  { id: 'TILLSYN_LBE', namn: 'Tillsyn LBE, timtaxa', beskrivning: 'Tillsyn enligt lag om brandfarliga och explosiva varor', enhet: 'timme', aPris: TIMTAXA, fastPris: false, momskod: '00', kontering: { ...KONTO, activity: '7020', article: 'TILLSYNLBE' }, arendetyper: ['TILLSYN'] },
-  { id: 'UPPFOLJNING', namn: 'Uppföljande tillsyn, timtaxa', beskrivning: 'Efterkontroll av åtgärdade brister', enhet: 'timme', aPris: TIMTAXA, fastPris: false, momskod: '00', kontering: { ...KONTO, article: 'TILLSYN' }, arendetyper: ['TILLSYN'] },
-  { id: 'BV_HANTERING', namn: 'Tillstånd brandfarlig vara, hantering', beskrivning: 'Prövning av tillstånd för hantering av brandfarlig vara', enhet: 'st', aPris: 9380, fastPris: true, momskod: '00', kontering: { ...KONTO, activity: '7030', article: 'TILLSTBV' }, arendetyper: ['BRANDFARLIG_VARA'] },
-  { id: 'BV_ANDRING', namn: 'Tillstånd brandfarlig vara, ändring', beskrivning: 'Prövning av ändrat tillstånd', enhet: 'st', aPris: 5360, fastPris: true, momskod: '00', kontering: { ...KONTO, activity: '7030', article: 'TILLSTBV' }, arendetyper: ['BRANDFARLIG_VARA'] },
-  { id: 'EV_FORVARING', namn: 'Tillstånd explosiv vara, förvaring', beskrivning: 'Prövning av tillstånd för förvaring av explosiv vara', enhet: 'st', aPris: 8040, fastPris: true, momskod: '00', kontering: { ...KONTO, activity: '7040', article: 'TILLSTEV' }, arendetyper: ['EXPLOSIV_VARA'] },
-  { id: 'EV_INKOP', namn: 'Tillstånd explosiv vara, inköp och användning', beskrivning: 'Prövning av tillstånd för inköp och användning', enhet: 'st', aPris: 2680, fastPris: true, momskod: '00', kontering: { ...KONTO, activity: '7040', article: 'TILLSTEV' }, arendetyper: ['EXPLOSIV_VARA'] },
-  { id: 'AVSYNING', namn: 'Avsyning, timtaxa', beskrivning: 'Avsyning av förråd eller anläggning', enhet: 'timme', aPris: TIMTAXA, fastPris: false, momskod: '00', kontering: { ...KONTO, activity: '7040', article: 'AVSYNING' }, arendetyper: ['EXPLOSIV_VARA', 'BRANDFARLIG_VARA'] },
-  { id: 'HANDLAGGNING', namn: 'Handläggning, timtaxa', beskrivning: 'Övrig handläggning enligt taxa', enhet: 'timme', aPris: TIMTAXA, fastPris: false, momskod: '00', kontering: { ...KONTO, article: 'HANDLAGG' }, arendetyper: ['TILLSYN', 'BRANDFARLIG_VARA', 'EXPLOSIV_VARA'] },
-];
+/** Prislistan (taxan) ur förbundets fil. Tjänster utan pris debiteras per timme. */
+export function tjanster(): Tjanst[] {
+  const { timtaxa, konto, tjanster } = forbund().fakturering;
+  return tjanster.map(t => ({
+    id: t.id, namn: t.namn, beskrivning: t.beskrivning, enhet: t.pris === undefined ? 'timme' : 'st', aPris: t.pris ?? timtaxa, fastPris: t.pris !== undefined, momskod: '00',
+    kontering: { costCenter: konto.ansvar, subaccount: konto.underkonto, department: konto.verksamhet, activity: t.aktivitet ?? konto.aktivitet, ...(t.objekt && { article: t.objekt }) },
+    arendetyper: t.arendetyper,
+  }));
+}
 
 export interface Mottagare { namn: string; organizationName?: string; firstName?: string; lastName?: string; legalId?: string; partyId?: string; roll: string; addressDetails: { street: string; postalCode: string; city: string } }
 export interface Fakturarad { tjanstId: string; descriptions: string[]; detailedDescriptions: string[]; quantity: number; costPerUnit: number; totalAmount: number; vatCode: string; accountInformation: Kontering[] }
@@ -70,8 +65,8 @@ function spara() {
 }
 const nu = () => new Date().toISOString();
 const tva = (n: number) => Math.round(n * 100) / 100;
-/** Kommunen själv som fastighetsägare faktureras via Drakfastigheter (specifikationen). */
-const DRAKFASTIGHETER = { namn: 'Drakfastigheter AB', legalId: '5560001234', addressDetails: { street: 'Box 800', postalCode: '851 23', city: 'Sundsvall' } };
+/** Den som parten faktureras via, enligt förbundets fil. */
+const faktureras = (part: string) => (forbund().fakturering.via ?? []).find(v => part.toLowerCase().includes(v.part.toLowerCase()));
 
 export class FaktureringService {
   public poster(errandId?: string) {
@@ -96,7 +91,7 @@ export class FaktureringService {
 
   /**
    * Förslag på fakturamottagare (punkt 24): rollen fakturamottagare på anläggningen, annars
-   * nyttjanderättshavare, tillståndshavare eller ärendeägaren. Sundsvalls kommun ersätts av Drakfastigheter.
+   * nyttjanderättshavare, tillståndshavare eller ärendeägaren. Parter som faktureras via någon annan ersätts.
    */
   public async mottagare(e: Errand, sokande?: { namn: string; idnr?: string; email?: string }): Promise<Mottagare[]> {
     const anl = new AnlaggningService().forArende(e.id!);
@@ -115,9 +110,9 @@ export class FaktureringService {
         const m = b?.address?.match(/^(.*),\s*(\d{3}\s?\d{2})\s+(.*)$/);
         if (m) adress = { street: m[1], postalCode: m[2], city: m[3] };
       }
-      const kommunen = /sundsvalls kommun/i.test(p.namn);
-      ut.push(kommunen
-        ? { namn: DRAKFASTIGHETER.namn, organizationName: DRAKFASTIGHETER.namn, legalId: DRAKFASTIGHETER.legalId, roll: `${p.roll} (Sundsvalls kommun, via Drakfastigheter)`, addressDetails: DRAKFASTIGHETER.addressDetails }
+      const via = faktureras(p.namn);
+      ut.push(via
+        ? { namn: via.namn, organizationName: via.namn, legalId: via.orgnr, roll: `${p.roll} (${via.part}, via ${via.kortnamn})`, addressDetails: { street: via.gatuadress, postalCode: via.postnummer, city: via.ort } }
         : p.typ === 'ORG'
           ? { namn: p.namn, organizationName: p.namn, legalId: p.idnr, roll: p.roll, addressDetails: adress }
           : { namn: p.namn, firstName: p.namn.split(' ')[0], lastName: p.namn.split(' ').slice(1).join(' '), partyId: p.idnr, roll: p.roll, addressDetails: adress });
@@ -130,8 +125,9 @@ export class FaktureringService {
 
   /** Bygg en fakturapost av formuläret, som MEX-drakens buildBillingRecord. */
   public bygg(e: Errand, f: { mottagare: Mottagare; rader: { tjanstId: string; antal: number; aPris?: number; beskrivning?: string; utokad?: string[]; kontering?: Partial<Kontering> }[]; varReferens: string; kundensReferens?: string; aviseringsdatum: string; avitext: string }, av: string, befintlig?: Fakturapost): Fakturapost {
+    const prislista = tjanster();
     const rader: Fakturarad[] = f.rader.map(r => {
-      const t = TJANSTER.find(x => x.id === r.tjanstId)!;
+      const t = prislista.find(x => x.id === r.tjanstId)!;
       const aPris = t.fastPris ? t.aPris : Number(r.aPris ?? t.aPris);
       const summa = tva(Number(r.antal) * aPris);
       return {
@@ -144,7 +140,7 @@ export class FaktureringService {
     const tid = nu();
     return {
       id: befintlig?.id ?? crypto.randomUUID(),
-      category: KATEGORI, type: 'EXTERNAL', status: 'NEW',
+      category: forbund().fakturering.kategori, type: 'EXTERNAL', status: 'NEW',
       transferDate: f.aviseringsdatum,
       recipient: f.mottagare,
       invoice: {

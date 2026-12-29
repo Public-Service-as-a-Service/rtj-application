@@ -71,6 +71,16 @@ test('bolagsuppgifter hämtas med installationens kommunkod, och fakturan får p
   assert.deepEqual(anrop, Array(2).fill('http://gateway.test/legalentity/2.0/2380/5599990001'));
 });
 
+test('Sundsvalls kommun faktureras via Drakfastigheter i Medelpad', async t => {
+  t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 404 }));
+  register.laggTillPart(register.forArende('e1')!.id, { roll: 'FAKTURAMOTTAGARE', namn: 'SUNDSVALLS KOMMUN', idnr: '212000-2411', typ: 'ORG', fran: '2020-01-01' } as never, 'Anna');
+  const mottagare = await new FaktureringService().mottagare({ id: 'e1' } as never);
+  assert.deepEqual(mottagare.find(m => m.legalId === '5560001234'), {
+    namn: 'Drakfastigheter AB', organizationName: 'Drakfastigheter AB', legalId: '5560001234', roll: 'FAKTURAMOTTAGARE (Sundsvalls kommun, via Drakfastigheter)',
+    addressDetails: { street: 'Box 800', postalCode: '851 23', city: 'Sundsvall' },
+  });
+});
+
 test('en ny adress i registret ersätter ansökans postort', () => {
   const { id } = register.forArende('e1')!;
   register.genomforAndring(id, { adress: 'Storgatan 1' }, { av: 'Anna', arende: 'e9', anmalare: 'Anna' });

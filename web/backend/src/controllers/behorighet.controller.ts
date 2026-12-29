@@ -12,7 +12,8 @@ import { AnlaggningService } from '@services/anlaggning.service';
 import {
   allaBehorigheter, arChef, farSeSekretess, harSakomrade, organisation, Sakomrade, SAKOMRADEN, sakomraden, sattSakomraden, sekretessFor,
 } from '@services/behorighet.service';
-import { riktlinjeLbe } from '@/config/forbund';
+import { forbund, riktlinjeLbe } from '@/config/forbund';
+import { arText, fastaDatumText, remissText } from '@/config/verksamhet';
 import { logger } from '@utils/logger';
 
 /**
@@ -25,25 +26,27 @@ const NIVAER: Record<number, string> = {
   4: 'Nivå 4 – Uppgifter som rör rikets säkerhet',
 };
 
+const giltighet = () => forbund().giltighet;
+
 /** Processbeskrivningar per ärendetyp. Underlag för hjälpen; i den riktiga lösningen hämtas de från verksamhetens riktlinjer. */
 const processer = (): Record<string, { rubrik: string; steg: string[]; riktlinjer: string[] }> => ({
-  EGENSOTNING: { rubrik: 'Egen sotning', steg: ['Ansökan kommer från Mina sidor med brandskyddskontroll och utbildningsintyg.', 'Intygen granskas automatiskt. Stämmer allt beviljas ansökan direkt.', 'Annars granskar handläggaren och beslutar, eller begär komplettering.', 'Medgivandet gäller sex år.'], riktlinjer: ['LSO 3 kap. 4 §', 'MSBFS 2014:6'] },
+  EGENSOTNING: { rubrik: 'Egen sotning', steg: ['Ansökan kommer från Mina sidor med brandskyddskontroll och utbildningsintyg.', 'Intygen granskas automatiskt. Stämmer allt beviljas ansökan direkt.', 'Annars granskar handläggaren och beslutar, eller begär komplettering.', `Medgivandet gäller ${giltighet().egenSotning === 0 ? 'tills vidare' : arText(giltighet().egenSotning)}.`], riktlinjer: ['LSO 3 kap. 4 §', 'MSBFS 2014:6'] },
   EXPLOSIV_VARA: { rubrik: 'Tillstånd för explosiv vara', steg: [
     'Underrätta Polismyndigheten och begär yttrande om lämplighet direkt när ärendet inleds (14 § FBE). Remissinstanser har normalt tre veckor på sig.',
     'Gör en första kontroll inom tre veckor. Behövs komplettering: kontakta sökanden först, och förelägg om komplettering med sista datum om underlaget inte kan komma in skyndsamt.',
     'Skicka mottagningsbevis när ansökan är fullständig. Beslut ska fattas inom tre månader och fristen får förlängas en gång med tre månader (17 § FBE).',
     'Befintlig anläggning: inled tillsyn enligt 21 § LBE parallellt, med platsbesök, tjänsteanteckning och kommunicering i tio arbetsdagar. Ny anläggning: besluta på det skriftliga underlaget med villkor om avsyning (16 § FBE).',
     'Godkänn föreståndare och deltagare genom beslut, som blir bilaga till tillståndet (19 a § LBE). PBI prövas men godkänns inte. Den som inte godkänns får ett eget avslagsbeslut.',
-    'Besluta. Tillståndet gäller högst tre år till nästa fasta datum (19 b § LBE). Avslag förenas med förbud och kvalitetssäkras med en annan tillståndshandläggare.',
+    `Besluta. Tillståndet gäller högst ${arText(giltighet().explosivVara)}${fastaDatumText(giltighet())} (19 b § LBE). Avslag förenas med förbud och kvalitetssäkras med en annan tillståndshandläggare.`,
     'Gör avsyningen om villkoret finns, och registrera tillstånd och godkända personer i NATEV.',
   ], riktlinjer: [...riktlinjeLbe(' (rev. 2026), avsnitt 3'), 'LBE 16–20 a §§', 'FBE 14, 16 och 17 §§'] },
   BRANDFARLIG_VARA: { rubrik: 'Tillstånd för brandfarlig vara', steg: [
-    'Skicka remiss för samråd: i Timrå och Ånge alltid till miljökontoret, i Sundsvall enligt miljökontorets urval (riktlinjens bilaga A). Remissinstanser har normalt tre veckor på sig.',
+    `Skicka remiss för samråd: ${remissText(forbund())}${forbund().riktlinjeLbe ? ' (riktlinjens bilaga A)' : ''}. Remissinstanser har normalt tre veckor på sig.`,
     'Gör en första kontroll inom tre veckor. Behövs komplettering: kontakta sökanden först, och förelägg om komplettering med sista datum om underlaget inte kan komma in skyndsamt.',
     'Skicka mottagningsbevis när ansökan är fullständig. Beslut ska fattas inom tre månader och fristen får förlängas en gång med tre månader (17 § FBE).',
     'Befintlig anläggning: inled tillsyn enligt 21 § LBE parallellt. Ny anläggning: besluta på det skriftliga underlaget med villkor om avsyning (16 § FBE).',
     'Bedöm föreståndarens kompetens och befogenheter. Föreståndare för brandfarlig vara godkänns inte genom beslut.',
-    'Besluta. Tillståndet gäller normalt fem år till nästa fasta datum. Avslag förenas med förbud och kvalitetssäkras.',
+    `Besluta. Tillståndet gäller normalt ${arText(giltighet().brandfarligVara)}${fastaDatumText(giltighet())}. Avslag förenas med förbud och kvalitetssäkras.`,
   ], riktlinjer: [...riktlinjeLbe(' (rev. 2026), avsnitt 3'), 'LBE 16–20 §§', 'FBE 14, 16 och 17 §§', 'MSBFS 2013:3'] },
   TILLSYN: { rubrik: 'Tillsyn', steg: ['Boka platsbesök, eller motivera tillsyn utan platsbesök.', 'Fyll i protokollet och bedöm alla kontrollpunkter. Punkter med brist blir brister.', 'Kommunicera bristerna med frist: två veckor för LSO, tio arbetsdagar för LBE.', 'Besluta. Föreläggande, förbud och återkallelse kvalitetsgranskas.', 'Följ upp bristerna tills alla är åtgärdade, och föreslå vite om åtgärdstiden passeras.'], riktlinjer: ['LSO 5 kap.', 'LBE 20–27 §§', 'MSBFS 2021:8'] },
   REMISSYTTRANDE: { rubrik: 'Remissyttrande', steg: ['Kontrollera underlaget och svarsdatumet.', 'Gör platsbesök vid behov.', 'Välj utfall och motivera. Ange villkor vid tillstyrkan med villkor.', 'Yttrandet skickas till remittenten.'], riktlinjer: ['Alkohollagen 8 kap. 9 §', 'PBL 9 kap.'] },

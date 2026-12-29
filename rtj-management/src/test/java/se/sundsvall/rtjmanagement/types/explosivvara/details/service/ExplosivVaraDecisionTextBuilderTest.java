@@ -103,4 +103,9 @@ class ExplosivVaraDecisionTextBuilderTest {
 			.endsWith("till Länsstyrelsen i Norra Provlän inom tre (3) veckor från delgivning; överklagandet skickas till Provbygdens Räddningstjänstförbund.")
 			.doesNotContain("Medelpad", "Västernorrland");
 	}
+
+	@Test
+	void validityFollowsTheForbund() {
+		assertThat(buildApprovalDescription(null, List.of(), PROVFORBUND)).contains(". Tillståndet gäller i högst två (2) år (19 b § LBE)").doesNotContain("1 mars");
+	}
 }

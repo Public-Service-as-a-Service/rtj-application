@@ -7,6 +7,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
+import se.sundsvall.rtjmanagement.forbund.Giltighet;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.model.EgensotningDetailsEntity;
 import se.sundsvall.rtjmanagement.types.egensotning.sotningsobjekt.integration.db.model.SotningsobjektEntity;
 
@@ -115,5 +117,16 @@ class EgensotningDecisionTextBuilderTest {
 			.contains("till Länsstyrelsen i Norra Provlän inom")
 			.endsWith("skickas till Provbygdens Räddningstjänstförbund.")
 			.doesNotContain("Medelpad", "Västernorrland");
+	}
+
+	@Test
+	void validityFollowsTheForbund() {
+		final var tillsVidare = new Forbund("Namn", "Förbundet", "a@b.example", PROVFORBUND.kommuner(), new Giltighet(0, 5, 3, List.of()));
+
+		assertThat(EgensotningDecisionTextBuilder.buildApprovalDescription(details(null), OBJEKT, MEDELPAD))
+			.contains("Villkor: (1) medgivandet gäller i sex (6) år från beslutsdatum och måste därefter förnyas genom ny ansökan, och kan återkallas dessförinnan om brandskyddskontroll visar brister, (2) utförda");
+		assertThat(EgensotningDecisionTextBuilder.buildApprovalDescription(details(null), OBJEKT, PROVFORBUND)).contains("(1) medgivandet gäller i fyra (4) år från");
+		assertThat(EgensotningDecisionTextBuilder.buildApprovalDescription(details(null), OBJEKT, tillsVidare))
+			.contains("(1) medgivandet gäller tills vidare och kan återkallas om brandskyddskontroll visar brister, (2) utförda");
 	}
 }
