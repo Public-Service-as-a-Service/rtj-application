@@ -32,7 +32,6 @@ import static se.sundsvall.rtjmanagement.documents.service.DocumentTemplate.TILL
 /** Fills in the real templates and reads the finished PDF. */
 class DocumentServiceTest {
 
-	private static final String DRAFT = "UTKAST. Texten är inte juridiskt granskad.";
 	private static final String PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 	private static final Pattern PLACEHOLDER = Pattern.compile("(?:uppgift|avsnitt)\\(\"[^\"]+\", (\\w+)\\)");
 
@@ -40,7 +39,7 @@ class DocumentServiceTest {
 
 	@ParameterizedTest
 	@EnumSource(DocumentTemplate.class)
-	void everyPageIsMarkedAsDraft(final DocumentTemplate template) throws IOException {
+	void everyPageIsNumberedAndNoneIsMarkedAsDraft(final DocumentTemplate template) throws IOException {
 		final var parameters = Map.<String, Object>of("decisionText", "Rad\n".repeat(120), "motivering", "Rad\n".repeat(120), "applicantAddress", "Rad ".repeat(3000));
 
 		try (var pdf = pdf(template, parameters)) {
@@ -49,10 +48,10 @@ class DocumentServiceTest {
 				final var stripper = new PDFTextStripper();
 				stripper.setStartPage(page);
 				stripper.setEndPage(page);
-				assertThat(stripper.getText(pdf)).contains(DRAFT, "Sida " + page + " av " + pdf.getNumberOfPages());
+				assertThat(stripper.getText(pdf)).contains("Räddningstjänsten Medelpad", "Sida " + page + " av " + pdf.getNumberOfPages()).doesNotContainIgnoringCase("utkast");
 			}
 		}
-		assertThat(service.renderHtml(template, parameters)).contains("<p class=\"utkast\">" + DRAFT);
+		assertThat(service.renderHtml(template, parameters)).doesNotContainIgnoringCase("utkast");
 	}
 
 	@ParameterizedTest

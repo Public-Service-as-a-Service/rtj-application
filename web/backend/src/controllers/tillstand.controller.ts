@@ -20,6 +20,7 @@ import { arChef, sekretessFor } from '@services/behorighet.service';
 import { AnlaggningService } from '@services/anlaggning.service';
 import { UploadFile } from '@services/errand.service';
 import { logger } from '@utils/logger';
+import { maskeraIdnummer } from '@utils/personnummer';
 import { Errand } from '@/data-contracts/rtj-management/data-contracts';
 
 /**
@@ -128,7 +129,7 @@ export class TillstandController {
       const pdf = await this.dokument.renderTillstandPdf({
         rubrik: 'Mottagningsbevis',
         diarienummer: errand.errandNumber ?? id,
-        sokande: `${sokande?.organizationName ?? ''} (${sokande?.externalId ?? ''})`,
+        sokande: `${sokande?.organizationName ?? ''} (${maskeraIdnummer(sokande?.externalId)})`,
         arende: errand.title ?? '',
         fullstandig: `Ansökan är fullständig ${datum}.`,
         handlaggningstid: `Räddningstjänsten ska fatta beslut inom tre månader, senast ${frist} (17 § förordningen om brandfarliga och explosiva varor).`,
@@ -183,7 +184,7 @@ export class TillstandController {
       const pdf = await this.dokument.renderTillstandPdf({
         rubrik: 'Föreläggande om komplettering',
         diarienummer: errand.errandNumber ?? id,
-        sokande: `${sokande?.organizationName ?? ''} (${sokande?.externalId ?? ''})`,
+        sokande: `${sokande?.organizationName ?? ''} (${maskeraIdnummer(sokande?.externalId)})`,
         arende: errand.title ?? '',
         beslut: `Ni föreläggs att senast ${sistaDatum} komma in med följande handlingar:\n${text}`,
         motivering: 'Räddningstjänsten behöver handlingarna för att kunna pröva ansökan. Kommer kompletteringen inte in i tid, eller är den bristfällig, kan beslut fattas på befintligt underlag. Det innebär normalt att ansökan avslås och att hantering förbjuds.',
@@ -458,7 +459,7 @@ export class TillstandController {
       });
       utfardat = (await this.tillstand.tillstand(id).catch(() => [])).slice(-1)[0] ?? {};
     }
-    // Beslutsdokumentet med föreskriftens innehåll (punkt 35–43). Malltexten är ett utkast.
+    // Beslutsdokumentet med föreskriftens innehåll (punkt 35–43).
     try {
       const sokande = stakeholders.find(s => s.role === 'APPLICANT');
       const d = (tillstandUppg?.details ?? {}) as Record<string, string | undefined>;
@@ -476,7 +477,7 @@ export class TillstandController {
       const pdf = await this.dokument.renderTillstandPdf({
         rubrik: `Beslut: ${u.text.toLowerCase()} – ${explosiv ? 'explosiv vara' : 'brandfarlig vara'}`,
         diarienummer: errand.errandNumber ?? errand.id,
-        sokande: `${sokande?.organizationName ?? ''} (${sokande?.externalId ?? ''})`,
+        sokande: `${sokande?.organizationName ?? ''} (${maskeraIdnummer(sokande?.externalId)})`,
         slag: SUBTYP[t.subtyp ?? ''] ?? '',
         hanteringsplats: plats,
         forvaring: explosiv && t.forvaring ? (t.forvaring === 'FAST' ? 'Fast plats' : 'Flyttbart förråd') : '',

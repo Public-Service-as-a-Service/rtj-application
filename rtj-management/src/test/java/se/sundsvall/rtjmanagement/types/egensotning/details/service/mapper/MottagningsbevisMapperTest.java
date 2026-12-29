@@ -17,6 +17,7 @@ import static se.sundsvall.rtjmanagement.types.egensotning.EgensotningTestSuppor
 
 class MottagningsbevisMapperTest {
 
+	private static final String MASKED = PERSONNUMMER.replaceAll("\\D", "").replaceAll("\\d{4}$", "-XXXX");
 	private static final LocalDate TODAY = LocalDate.of(2026, 12, 31);
 
 	private final MottagningsbevisMapper mapper = new MottagningsbevisMapper();
@@ -32,7 +33,7 @@ class MottagningsbevisMapperTest {
 			"applicantName", "Testa Testsson",
 			"applicantAddress", "Hemgatan 2",
 			"applicantCity", "Sundsvall",
-			"personnummer", PERSONNUMMER,
+			"personnummer", MASKED,
 			"fastighetsbeteckning", FASTIGHET,
 			"propertyAddress", "Testgatan 1",
 			"errandNumber", "EGS-2026-0001",
@@ -54,7 +55,7 @@ class MottagningsbevisMapperTest {
 
 		assertThat(mapper.toParameters(null, EgensotningDetailsEntity.create(), applicant))
 			.containsEntry("applicantName", "Testföreningen")
-			.containsEntry("personnummer", PERSONNUMMER);
+			.containsEntry("personnummer", MASKED);
 	}
 
 	private static <T> T today(final Supplier<T> action) {

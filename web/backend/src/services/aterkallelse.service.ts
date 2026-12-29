@@ -18,7 +18,6 @@ export const garEmot = (d: { decisionType?: string; value?: string }) =>
 
 /**
  * Hänvisningen i beslutsdokumentet (33 § förvaltningslagen), tom när beslutet inte går mottagaren emot.
- * UTKAST: texten är inte juridiskt granskad.
  */
 export const overklagandehanvisning = (d: { decisionType?: string; value?: string }) =>
   garEmot(d)

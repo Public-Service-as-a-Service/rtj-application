@@ -2,7 +2,7 @@
 
 Beslut och brev görs i ärendetjänsten (`rtj-management`). Kommunens tjänst Templating används inte.
 
-**Texterna är utkast.** De är inte juridiskt granskade, och varje sida är märkt med UTKAST tills de är det.
+Malltexterna granskades och godkändes 2026-12-29. En ändrad text behöver granskas på nytt innan den driftsätts.
 
 | Mall | Används till | Skapas av |
 |---|---|---|
@@ -10,8 +10,10 @@ Beslut och brev görs i ärendetjänsten (`rtj-management`). Kommunens tjänst T
 | `egensotning-mottagningsbevis.html` | Mottagningsbevis som mejlas när en handläggare tilldelas ärendet | Ärendetjänsten |
 | `raddningstjansten-tillstand-beslut.html` | Alla dokument i tillstånd, tillsyn, remiss, överklagande och återkallelse | Webben |
 
-Filerna ligger i `rtj-management/src/main/resources/documents`. `_brev.html` är den gemensamma layouten med brevhuvud,
-sidfot och utkastmärkning. Vilka uppgifter som finns att använda står överst i varje mall.
+Filerna ligger i `rtj-management/src/main/resources/documents`. `_brev.html` är den gemensamma layouten med brevhuvud
+och sidfot. Vilka uppgifter som finns att använda står överst i varje mall.
+
+Personnummer visas alltid maskerade (`19121212-XXXX`), även när en enskild firma har det som organisationsnummer.
 
 ## Ändra en mall
 
@@ -23,8 +25,3 @@ sidfot och utkastmärkning. Vilka uppgifter som finns att använda står överst
 Lagstöd, villkor och överklagandehänvisning för egen sotning står på två ställen: i mallen, och i
 `EgensotningDecisionTextBuilder` som skriver beslutets text i ärendet. För övriga beslut kommer lagrum och
 överklagandehänvisning från webben.
-
-## När texterna är granskade
-
-1. Byt ut texten i mallen mot den granskade texten.
-2. Ändra `{% set utkast = true %}` till `false` i den mallen, och uppdatera testet `everyPageIsMarkedAsDraft`.

@@ -19,6 +19,7 @@ import static se.sundsvall.rtjmanagement.types.egensotning.EgensotningTestSuppor
 
 class EgensotningBeslutMapperTest {
 
+	private static final String MASKED = PERSONNUMMER.replaceAll("\\D", "").replaceAll("\\d{4}$", "-XXXX");
 	private static final DecisionRecorded EMPTY_EVENT = new DecisionRecorded(null, ERRAND_ID, "EGENSOTNING", null, null, null, null);
 
 	private final EgensotningBeslutMapper mapper = new EgensotningBeslutMapper();
@@ -42,7 +43,7 @@ class EgensotningBeslutMapperTest {
 			entry("errandNumber", "EGS-2026-0001"),
 			entry("applicantEmail", EMAIL),
 			entry("applicantName", "Testa Testsson"),
-			entry("personnummer", PERSONNUMMER),
+			entry("personnummer", MASKED),
 			entry("fastighetsbeteckning", FASTIGHET),
 			entry("propertyAddress", "Testgatan 1"),
 			entry("sotningsobjekt", List.of(Map.of("typ", "Kamin", "fabrikat", "CTC", "tillverkningsar", "1998", "bransleslag", "Ved", "branslemangd", "3 m³", "sotningsintervallVeckor", "8"))));
@@ -69,6 +70,6 @@ class EgensotningBeslutMapperTest {
 
 		final var parameters = mapper.toParameters(EMPTY_EVENT, null, EgensotningDetailsEntity.create().withPersonnummer(" "), null, applicant, null);
 
-		assertThat(parameters).containsEntry("applicantName", "Testföreningen").containsEntry("personnummer", PERSONNUMMER);
+		assertThat(parameters).containsEntry("applicantName", "Testföreningen").containsEntry("personnummer", MASKED);
 	}
 }

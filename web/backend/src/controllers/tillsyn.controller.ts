@@ -17,6 +17,7 @@ import {
   CHECKLISTA, kommuniceringsfrist, SUBTYPER, TILLSYN_TYP, TillsynHandelse, tillsynLage, TillsynService, TillsynUtfall, TILLSYNSUTFALL,
 } from '@services/tillsyn.service';
 import { logger } from '@utils/logger';
+import { maskeraIdnummer } from '@utils/personnummer';
 import { Errand } from '@/data-contracts/rtj-management/data-contracts';
 
 /**
@@ -413,7 +414,7 @@ export class TillsynController {
         till: 'Direktionen för Medelpads räddningstjänstförbund',
         diarienummer: e.errandNumber ?? id,
         anlaggning: a ? `${a.namn}, ${a.adress} (${a.id})` : '',
-        adressat: nr ? `${nr.namn} (${nr.idnr})` : '',
+        adressat: nr ? `${nr.namn} (${maskeraIdnummer(nr.idnr)})` : '',
         bakgrund: `Vid tillsyn ${lage.protokoll?.datum ?? ''} framkom brister. Föreläggande meddelades ${sv(lage.beslut?.tid ?? idag())}. Följande krav är inte uppfyllda inom åtgärdstiden:`,
         ejUppfyllda: passerade.map((x, i) => `${i + 1}. ${x.krav} (åtgärdat senast ${x.atgardstid})`).join('\n'),
         forslag: `Direktionen förelägger ${nr?.namn ?? 'verksamheten'} att åtgärda bristerna vid ett vite om ${belopp}.`,

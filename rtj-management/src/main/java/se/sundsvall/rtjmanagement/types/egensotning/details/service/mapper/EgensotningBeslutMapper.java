@@ -82,6 +82,7 @@ public class EgensotningBeslutMapper {
 	private static String personnummer(final EgensotningDetailsEntity details, final Stakeholder applicant) {
 		return Optional.ofNullable(details).map(EgensotningDetailsEntity::getPersonnummer).filter(StringUtils::hasText)
 			.or(() -> Optional.ofNullable(applicant).map(Stakeholder::getExternalId))
+			.map(PersonnummerMask::mask)
 			.orElse("");
 	}
 
