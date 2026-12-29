@@ -23,7 +23,7 @@ export function CitizenDashboardPage() {
 
   return (
     <Wrapper
-      title='Räddningstjänsten Medelpad - Mina Sidor'
+      title='Mina Sidor'
       logout={logout}
       color='primary'
       user={user}

@@ -1,9 +1,14 @@
 # Påhittat förbund för tester: två län och en kommun med två ord i namnet. Går inte att starta i produktion.
 namn: Räddningstjänsten Provbygden
 formelltNamn: Provbygdens Räddningstjänstförbund
+kortnamn: PRF
 avsandare: noreply@provbygden.example
+inloggningsknapp: Logga in med Provbygdens konto
+logotyp: provforbundet.svg
 kommuner:
   - namn: Provstad
     lansstyrelse: Länsstyrelsen i Provlän
+    lansstyrelseKortnamn: Länsstyrelsen Prov
   - namn: Norra Provköping
     lansstyrelse: Länsstyrelsen i Norra Provlän
+    lansstyrelseKortnamn: Länsstyrelsen Norra Prov

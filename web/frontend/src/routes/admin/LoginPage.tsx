@@ -31,7 +31,8 @@ import {
 } from "@/api/api-service";
 import { useAuth } from "@/auth/AuthContext";
 import { Laddar } from "@/auth/Laddar";
-import Logo from "@/assets/logo-red.svg?react";
+import { Logotyp } from "@/forbund/Logotyp";
+import { useForbund } from "@/forbund/ForbundContext";
 import bgImage from "@/assets/background.jpg";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import DemoInfoDialog from "@/components/DemoInfoDialog";
@@ -51,7 +52,7 @@ const ROLE_LABEL: Record<TestSsoUser["role"], string> = {
 
 /**
  * Admin login. Two paths:
- *  - "AD - Sundsvall SSO": full-page navigation to the BFF (GET /api/saml/login),
+ *  - AD (förbundets text på knappen): full-page navigation to the BFF (GET /api/saml/login),
  *    the real SAML redirect handshake; only members of the configured groups pass.
  *  - "Test SSO": a dialog that logs in as one of three mocked handläggare
  *    (admin/editor/viewer) with the shared password — no AD/Citizen involved.
@@ -60,6 +61,7 @@ const ROLE_LABEL: Record<TestSsoUser["role"], string> = {
 export function AdminLoginPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const { inloggningsknapp } = useForbund();
   const { user, loading, refresh } = useAuth();
   const error = params.get("error");
 
@@ -200,7 +202,7 @@ export function AdminLoginPage() {
           >
             Administration
           </Typography>
-          <Logo width={"64px"} />
+          <Logotyp storlek={64} />
         </Box>
         <Box
           sx={{
@@ -233,7 +235,7 @@ export function AdminLoginPage() {
                     onClick={login}
                     fullWidth
                   >
-                    {"Logga in med AD - Sundsvall SSO"}
+                    {inloggningsknapp}
                   </Button>
                   {testSsoEnabled && (
                     <Button

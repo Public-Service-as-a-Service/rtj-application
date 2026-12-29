@@ -1,11 +1,17 @@
 # Räddningstjänsten Medelpad. Fälten beskrivs i docs/FORBUND.md.
 namn: Räddningstjänsten Medelpad
 formelltNamn: Medelpads Räddningstjänstförbund
+kortnamn: MRF
 avsandare: noreply@sundsvall.se
+inloggningsknapp: Logga in med AD - Sundsvall SSO
+riktlinjeLbe: MRF:s riktlinje LBE
 kommuner:
   - namn: Sundsvall
     lansstyrelse: Länsstyrelsen i Västernorrlands län
+    lansstyrelseKortnamn: Länsstyrelsen Västernorrland
   - namn: Timrå
     lansstyrelse: Länsstyrelsen i Västernorrlands län
+    lansstyrelseKortnamn: Länsstyrelsen Västernorrland
   - namn: Ånge
     lansstyrelse: Länsstyrelsen i Västernorrlands län
+    lansstyrelseKortnamn: Länsstyrelsen Västernorrland

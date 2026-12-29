@@ -27,7 +27,8 @@ import { beslutaMedDokument } from '@utils/beslutsdokument';
 import { AnlaggningService } from '@services/anlaggning.service';
 import { arendefunktioner, Arendefunktioner, AVSLUTADE } from '@services/arendefunktioner.service';
 import { aterkallaEgenSotning } from '@services/aterkallelse.service';
-import { farSeSekretess, harSakomrade, ORGANISATION, Sekretess, sekretessFor } from '@services/behorighet.service';
+import { lansstyrelseForArende } from '@services/lansstyrelse.service';
+import { farSeSekretess, harSakomrade, organisation, Sekretess, sekretessFor } from '@services/behorighet.service';
 import { lasTillsynshandelser, TILLSYN_TYP, tillsynLage, TillsynLage, TillsynHandelse } from '@services/tillsyn.service';
 import { DecisionContext, DokumentService } from '@services/dokument.service';
 import { SessionUser } from '@interfaces/user.interface';
@@ -109,8 +110,9 @@ const tillstandUpload = multer({
  * äger fastigheten ska förklara sin koppling till den (R4).
  */
 function kontrolleraEgensotning(a: EgensotningApplication) {
-  if (!kommunForFastighet(a.fastighetsbeteckning, ORGANISATION.kommuner)) {
-    throw new HttpException(400, `Fastigheten ligger inte i ${ORGANISATION.kommuner.join(', ').replace(/, ([^,]*)$/, ' eller $1')}. Kontakta räddningstjänsten i den kommun där fastigheten ligger.`);
+  const { kommuner } = organisation();
+  if (!kommunForFastighet(a.fastighetsbeteckning, kommuner)) {
+    throw new HttpException(400, `Fastigheten ligger inte i ${kommuner.join(', ').replace(/, ([^,]*)$/, ' eller $1')}. Kontakta räddningstjänsten i den kommun där fastigheten ligger.`);
   }
   if (a.ownsProperty === false && !String(a.ownershipMotivation ?? '').trim()) {
     throw new HttpException(400, 'Beskriv din koppling till fastigheten, eftersom du inte äger den');
@@ -147,6 +149,8 @@ function kontrolleraTillstandsansokan(slag: string, a: Record<string, unknown>) 
 
 /** Aggregated view of everything the detail pages render. */
 interface ErrandDetail {
+  /** Länsstyrelsen som ärendets beslut överklagas till. */
+  lansstyrelse?: string;
   /** Gällande sekretessmarkering (bara till handläggare). */
   sekretess?: Sekretess | null;
   /** Svar senast, tid, meddelanden, logg och frist (tid och logg bara till handläggare). */
@@ -263,7 +267,10 @@ export class ErrandController {
     const overklaganden = lasTillsynshandelser(notes)
       .filter(x => x.typ === 'OVERKLAGAD')
       .map(x => ({ id: x.text, errandNumber: (x as unknown as { referens?: string }).referens }));
+    const start = lasTillsynshandelser(notes).find(x => x.typ === ('OVERKLAGAN_START' as never)) as unknown as { beslutErrandId?: string; beslutTyp?: string } | undefined;
     const common = {
+      // Överklagandet prövas av länsstyrelsen för det ärende som är överklagat.
+      lansstyrelse: await lansstyrelseForArende(start?.beslutErrandId ? { id: start.beslutErrandId, typeSlug: start.beslutTyp } : errand),
       arendefunktioner: arendefunktioner(errand, notes, statusHistory, decisions, audience === 'admin'),
       overklaganden,
       tillstand,

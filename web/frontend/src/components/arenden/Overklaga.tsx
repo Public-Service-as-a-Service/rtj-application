@@ -43,7 +43,7 @@ export function Overklaga({ data, roll }: { data: ErrandDetail; roll: "admin" | 
         </Stack>
       ) : (
         <Typography variant="body2" sx={{ mb: 1 }}>
-          {roll === "citizen" ? `Är ni inte nöjda med beslutet kan ni överklaga det till Länsstyrelsen Västernorrland. Överklagandet ska ha kommit in till räddningstjänsten senast ${sista}.` : "Ett överklagande som kommit in med post eller e-post registreras här."}
+          {roll === "citizen" ? `Är ni inte nöjda med beslutet kan ni överklaga det till ${data.lansstyrelse}. Överklagandet ska ha kommit in till räddningstjänsten senast ${sista}.` : "Ett överklagande som kommit in med post eller e-post registreras här."}
         </Typography>
       )}
       {kan && <Button variant="outlined" size="small" onClick={() => setOppen(true)}>{roll === "citizen" ? "Överklaga beslutet" : "Registrera överklagande"}</Button>}

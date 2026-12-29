@@ -60,7 +60,7 @@ export function MyDecisionsPage() {
   const idag = new Date().toISOString().slice(0, 10);
 
   return (
-    <Wrapper title="Räddningstjänsten Medelpad - Mina beslut" logout={logout} color="primary" user={user} showNav navType="citizen">
+    <Wrapper title="Mina beslut" logout={logout} color="primary" user={user} showNav navType="citizen">
       <>
       <Box>
         <Typography variant="h4" component="h1" sx={{ mb: 1 }}>Mina beslut</Typography>
@@ -143,7 +143,7 @@ export function MyDecisionsPage() {
             {valt?.sistaDagOverklagan && valt.sistaDagOverklagan < idag && (
               <Alert severity="warning">Sista dag att överklaga var {fmtDate(valt.sistaDagOverklagan)}. Du kan ändå skicka in överklagandet, men det kan avvisas för att det kom in för sent.</Alert>
             )}
-            <Typography variant="body2">Räddningstjänsten prövar först om beslutet ska ändras. Ändras det inte skickas överklagandet till Länsstyrelsen Västernorrland.</Typography>
+            <Typography variant="body2">Räddningstjänsten prövar först om beslutet ska ändras. Ändras det inte skickas överklagandet till {valt?.lansstyrelse}.</Typography>
             {fel && <Alert severity="error" role="status">{fel}</Alert>}
             <TextField required multiline minRows={4} label="Vad vill du ändra i beslutet, och varför?" value={text} onChange={(e) => setText(e.target.value)} />
             <FilVal filer={filer} setFiler={setFiler} etikett="Bifoga handlingar" disabled={skickar} />

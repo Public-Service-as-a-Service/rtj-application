@@ -321,7 +321,7 @@ export function AnlaggningPage() {
             <TextField select label="Remissen gäller" value={remiss.subtyp} onChange={(e) => setRemiss({ ...remiss, subtyp: e.target.value })}>
               {Object.entries(REMISSTYPER).map(([v, t]) => <MenuItem key={v} value={v}>{t}</MenuItem>)}
             </TextField>
-            <TextField required label="Remittent" placeholder="Till exempel Bygglovsavdelningen, Sundsvalls kommun" value={remiss.remittent} onChange={(e) => setRemiss({ ...remiss, remittent: e.target.value })} />
+            <TextField required label="Remittent" placeholder="Till exempel bygglovsavdelningen i kommunen" value={remiss.remittent} onChange={(e) => setRemiss({ ...remiss, remittent: e.target.value })} />
             <TextField label="Remittentens ärendenummer" value={remiss.remittentArende} onChange={(e) => setRemiss({ ...remiss, remittentArende: e.target.value })} />
             <TextField required type="date" label="Svar senast" InputLabelProps={{ shrink: true }} value={remiss.svarSenast} onChange={(e) => setRemiss({ ...remiss, svarSenast: e.target.value })} />
             <TextField label="Vad remissen gäller" multiline minRows={2} value={remiss.beskrivning} onChange={(e) => setRemiss({ ...remiss, beskrivning: e.target.value })} />

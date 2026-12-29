@@ -68,7 +68,7 @@ export function AdminErrandsPage() {
 
   return (
     <Wrapper
-      title="Räddningstjänsten Medelpad - Ärenden"
+      title="Ärenden"
       logout={logout}
       color="secondary"
       user={user}

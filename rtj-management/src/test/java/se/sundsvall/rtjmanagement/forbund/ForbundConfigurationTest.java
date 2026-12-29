@@ -60,7 +60,7 @@ class ForbundConfigurationTest {
 	}
 
 	static Stream<String> files() throws IOException {
-		return Stream.of(new PathMatchingResourcePatternResolver().getResources("classpath:forbund/*")).map(file -> file.getFilename().replaceFirst("\\.yml$", ""));
+		return Stream.of(new PathMatchingResourcePatternResolver().getResources("classpath:forbund/*.yml")).map(file -> file.getFilename().replaceFirst("\\.yml$", ""));
 	}
 
 	@Test

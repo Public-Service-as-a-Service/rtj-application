@@ -1,6 +1,7 @@
 import { Errand } from '@/data-contracts/rtj-management/data-contracts';
 import { ErrandService } from './errand.service';
 import { overklagandehanvisning } from './aterkallelse.service';
+import { lansstyrelseForArende } from './lansstyrelse.service';
 import { DokumentService } from './dokument.service';
 import { TillstandService } from './tillstand.service';
 import { logger } from '@utils/logger';
@@ -32,7 +33,7 @@ export async function egetBeslut(
       lagrum: b.decisionType === 'ATERKALLELSE'
         ? '20 § lagen (2010:1011) om brandfarliga och explosiva varor'
         : '19 och 19 a §§ lagen (2010:1011) om brandfarliga och explosiva varor, 14 § förordningen (2010:1075) om brandfarliga och explosiva varor',
-      overklagan: overklagandehanvisning(b),
+      overklagan: overklagandehanvisning(b, await lansstyrelseForArende(errand)),
       handlaggare: handlaggare.namn,
       datum: idag(),
     });

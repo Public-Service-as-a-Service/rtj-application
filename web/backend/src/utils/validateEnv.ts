@@ -1,10 +1,11 @@
 import { cleanEnv, num, port, str, url } from 'envalid';
 import { miljofel } from '@config';
+import { forbundsfel } from '@/config/forbund';
 import { gruppfel } from '@utils/grupper';
 
 // Make sure the essentials are present in the environment before booting.
 const validateEnv = () => {
-  const fel = [...miljofel(), ...gruppfel()];
+  const fel = [...miljofel(), ...forbundsfel(), ...gruppfel()];
   if (fel.length > 0) {
     fel.forEach(f => console.error(`[MILJÖ] ${f}`));
     process.exit(1);

@@ -183,7 +183,7 @@ export function TillstandFormPage() {
   const enheter: Record<string, string> = explosiv ? { KG: ENHET.KG, STK: ENHET.STK, L: ENHET.L } : { L: ENHET.L, KG: ENHET.KG, M3: ENHET.M3 };
 
   return (
-    <Wrapper title={`Räddningstjänsten Medelpad - ${SLAG[slag].rubrik}`} logout={logout} color="primary" user={user} showNav navType="citizen">
+    <Wrapper title={SLAG[slag].rubrik} logout={logout} color="primary" user={user} showNav navType="citizen">
       <Stack spacing={2}>
         <Paper sx={{ p: 3 }}>
           <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={2}>

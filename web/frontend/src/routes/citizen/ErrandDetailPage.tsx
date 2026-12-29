@@ -113,7 +113,7 @@ export function CitizenErrandDetailPage() {
 
   return (
     <Wrapper
-      title='Räddningstjänsten Medelpad - Ärende'
+      title='Ärende'
       logout={logout}
       color='primary'
       user={user}

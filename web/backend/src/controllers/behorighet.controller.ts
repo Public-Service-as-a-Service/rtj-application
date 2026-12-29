@@ -10,8 +10,9 @@ import { ErrandService } from '@services/errand.service';
 import { TillstandService } from '@services/tillstand.service';
 import { AnlaggningService } from '@services/anlaggning.service';
 import {
-  allaBehorigheter, arChef, farSeSekretess, harSakomrade, ORGANISATION, Sakomrade, SAKOMRADEN, sakomraden, sattSakomraden, sekretessFor,
+  allaBehorigheter, arChef, farSeSekretess, harSakomrade, organisation, Sakomrade, SAKOMRADEN, sakomraden, sattSakomraden, sekretessFor,
 } from '@services/behorighet.service';
+import { riktlinjeLbe } from '@/config/forbund';
 import { logger } from '@utils/logger';
 
 /**
@@ -25,7 +26,7 @@ const NIVAER: Record<number, string> = {
 };
 
 /** Processbeskrivningar per ärendetyp. Underlag för hjälpen; i den riktiga lösningen hämtas de från verksamhetens riktlinjer. */
-const PROCESSER: Record<string, { rubrik: string; steg: string[]; riktlinjer: string[] }> = {
+const processer = (): Record<string, { rubrik: string; steg: string[]; riktlinjer: string[] }> => ({
   EGENSOTNING: { rubrik: 'Egen sotning', steg: ['Ansökan kommer från Mina sidor med brandskyddskontroll och utbildningsintyg.', 'Intygen granskas automatiskt. Stämmer allt beviljas ansökan direkt.', 'Annars granskar handläggaren och beslutar, eller begär komplettering.', 'Medgivandet gäller sex år.'], riktlinjer: ['LSO 3 kap. 4 §', 'MSBFS 2014:6'] },
   EXPLOSIV_VARA: { rubrik: 'Tillstånd för explosiv vara', steg: [
     'Underrätta Polismyndigheten och begär yttrande om lämplighet direkt när ärendet inleds (14 § FBE). Remissinstanser har normalt tre veckor på sig.',
@@ -35,7 +36,7 @@ const PROCESSER: Record<string, { rubrik: string; steg: string[]; riktlinjer: st
     'Godkänn föreståndare och deltagare genom beslut, som blir bilaga till tillståndet (19 a § LBE). PBI prövas men godkänns inte. Den som inte godkänns får ett eget avslagsbeslut.',
     'Besluta. Tillståndet gäller högst tre år till nästa fasta datum (19 b § LBE). Avslag förenas med förbud och kvalitetssäkras med en annan tillståndshandläggare.',
     'Gör avsyningen om villkoret finns, och registrera tillstånd och godkända personer i NATEV.',
-  ], riktlinjer: ['MRF:s riktlinje och processbeskrivning LBE (rev. 2026), avsnitt 3', 'LBE 16–20 a §§', 'FBE 14, 16 och 17 §§'] },
+  ], riktlinjer: [...riktlinjeLbe(' (rev. 2026), avsnitt 3'), 'LBE 16–20 a §§', 'FBE 14, 16 och 17 §§'] },
   BRANDFARLIG_VARA: { rubrik: 'Tillstånd för brandfarlig vara', steg: [
     'Skicka remiss för samråd: i Timrå och Ånge alltid till miljökontoret, i Sundsvall enligt miljökontorets urval (riktlinjens bilaga A). Remissinstanser har normalt tre veckor på sig.',
     'Gör en första kontroll inom tre veckor. Behövs komplettering: kontakta sökanden först, och förelägg om komplettering med sista datum om underlaget inte kan komma in skyndsamt.',
@@ -43,13 +44,13 @@ const PROCESSER: Record<string, { rubrik: string; steg: string[]; riktlinjer: st
     'Befintlig anläggning: inled tillsyn enligt 21 § LBE parallellt. Ny anläggning: besluta på det skriftliga underlaget med villkor om avsyning (16 § FBE).',
     'Bedöm föreståndarens kompetens och befogenheter. Föreståndare för brandfarlig vara godkänns inte genom beslut.',
     'Besluta. Tillståndet gäller normalt fem år till nästa fasta datum. Avslag förenas med förbud och kvalitetssäkras.',
-  ], riktlinjer: ['MRF:s riktlinje och processbeskrivning LBE (rev. 2026), avsnitt 3', 'LBE 16–20 §§', 'FBE 14, 16 och 17 §§', 'MSBFS 2013:3'] },
+  ], riktlinjer: [...riktlinjeLbe(' (rev. 2026), avsnitt 3'), 'LBE 16–20 §§', 'FBE 14, 16 och 17 §§', 'MSBFS 2013:3'] },
   TILLSYN: { rubrik: 'Tillsyn', steg: ['Boka platsbesök, eller motivera tillsyn utan platsbesök.', 'Fyll i protokollet och bedöm alla kontrollpunkter. Punkter med brist blir brister.', 'Kommunicera bristerna med frist: två veckor för LSO, tio arbetsdagar för LBE.', 'Besluta. Föreläggande, förbud och återkallelse kvalitetsgranskas.', 'Följ upp bristerna tills alla är åtgärdade, och föreslå vite om åtgärdstiden passeras.'], riktlinjer: ['LSO 5 kap.', 'LBE 20–27 §§', 'MSBFS 2021:8'] },
   REMISSYTTRANDE: { rubrik: 'Remissyttrande', steg: ['Kontrollera underlaget och svarsdatumet.', 'Gör platsbesök vid behov.', 'Välj utfall och motivera. Ange villkor vid tillstyrkan med villkor.', 'Yttrandet skickas till remittenten.'], riktlinjer: ['Alkohollagen 8 kap. 9 §', 'PBL 9 kap.'] },
   TIPS: { rubrik: 'Tips och bedömning', steg: ['Läs tipset eller insatsrapporten.', 'Bedöm om tillsyn ska inledas.', 'Inled händelsebaserad tillsyn, eller avsluta med motivering.'], riktlinjer: ['MSBFS 2021:8 6–7 §§'] },
   ANDRING: { rubrik: 'Ändringar och anmälningar', steg: ['Kontrollera anmälan och vem som anmält.', 'Gör ändringen i utkastet och jämför före och efter, eller pröva anmälda personer.', 'Bocka av kontrollistan och godkänn, eller avslå med motivering.'], riktlinjer: ['LBE 18 a, 19 a och 21 §§'] },
-  OVERKLAGAN: { rubrik: 'Överklagan', steg: ['Rättidspröva: kom överklagandet in inom tre veckor från delgivningen?', 'Ompröva beslutet.', 'Överlämna till Länsstyrelsen Västernorrland utan dröjsmål, med handlingarna och en kvalitetsgranskad skrivelse.', 'Registrera länsstyrelsens beslut.'], riktlinjer: ['LBE 34 §', 'Förvaltningslagen 38, 45 och 46 §§', 'MRF:s riktlinje LBE, avsnitt 3.11.3'] },
-};
+  OVERKLAGAN: { rubrik: 'Överklagan', steg: ['Rättidspröva: kom överklagandet in inom tre veckor från delgivningen?', 'Ompröva beslutet.', 'Överlämna till länsstyrelsen utan dröjsmål, med handlingarna och en kvalitetsgranskad skrivelse.', 'Registrera länsstyrelsens beslut.'], riktlinjer: ['LBE 34 §', 'Förvaltningslagen 38, 45 och 46 §§', ...riktlinjeLbe(', avsnitt 3.11.3')] },
+});
 
 @Controller()
 export class BehorighetController {
@@ -67,7 +68,7 @@ export class BehorighetController {
   @UseBefore(authMiddleware, adminMiddleware)
   async min(@Req() req: Request) {
     const u = this.user(req);
-    return { sakomraden: sakomraden(u.id, u.groups), chef: arChef(u.groups), alla: SAKOMRADEN, nivaer: NIVAER, organisation: ORGANISATION };
+    return { sakomraden: sakomraden(u.id, u.groups), chef: arChef(u.groups), alla: SAKOMRADEN, nivaer: NIVAER, organisation: organisation() };
   }
 
   /** Sekretessmarkera ett ärende, eller häv markeringen (niva null). */
@@ -109,7 +110,7 @@ export class BehorighetController {
   @UseBefore(authMiddleware, adminMiddleware)
   async behorigheter(@Req() req: Request) {
     if (!arChef(req.session.user?.groups)) throw new HttpException(403, 'Bara chef kan se behörigheterna');
-    return { handlaggare: allaBehorigheter(), sakomraden: SAKOMRADEN, organisation: ORGANISATION };
+    return { handlaggare: allaBehorigheter(), sakomraden: SAKOMRADEN, organisation: organisation() };
   }
 
   @Post('/admin/behorigheter/:username')
@@ -129,7 +130,8 @@ export class BehorighetController {
   @Get('/admin/hjalp')
   @UseBefore(authMiddleware, adminMiddleware)
   async hjalp(@QueryParam('typ') typ: string) {
-    return { processer: PROCESSER, vald: typ && PROCESSER[typ] ? typ : null };
+    const alla = processer();
+    return { processer: alla, vald: typ && alla[typ] ? typ : null };
   }
 
   /** Fråga assistenten (Eneo, simulerad i demon) med riktlinjerna som underlag. */

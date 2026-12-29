@@ -30,11 +30,15 @@ services:
     depends_on: [rtjp-bff]
 
   rtjp-bff:
-    build: ./web/backend
+    build:
+      # Bygget behöver även mappen forbund i repots rot.
+      context: .
+      dockerfile: web/backend/Dockerfile
     restart: unless-stopped
     environment:
       NODE_ENV: production
       MILJO: utveckling
+      FORBUND: medelpad
       # All e-post går hit i stället för till den riktiga mottagaren
       EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:?Ange EPOST_OMDIRIGERAS_TILL, adressen som all e-post i utveckling ska gå till}
       PORT: 3000

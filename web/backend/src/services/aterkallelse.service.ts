@@ -3,6 +3,7 @@ import { ErrandService } from './errand.service';
 import { Handling, TillstandService } from './tillstand.service';
 import { DokumentService } from './dokument.service';
 import { NotisService } from './notis.service';
+import { lansstyrelseForArende } from './lansstyrelse.service';
 import { logger } from '@utils/logger';
 
 /**
@@ -19,9 +20,9 @@ export const garEmot = (d: { decisionType?: string; value?: string }) =>
 /**
  * Hänvisningen i beslutsdokumentet (33 § förvaltningslagen), tom när beslutet inte går mottagaren emot.
  */
-export const overklagandehanvisning = (d: { decisionType?: string; value?: string }) =>
+export const overklagandehanvisning = (d: { decisionType?: string; value?: string }, lansstyrelse: string) =>
   garEmot(d)
-    ? 'Beslutet kan överklagas till Länsstyrelsen Västernorrland. Överklagandet skickas till räddningstjänsten och ska ha kommit in inom tre veckor från att ni fick del av beslutet.'
+    ? `Beslutet kan överklagas till ${lansstyrelse}. Överklagandet skickas till räddningstjänsten och ska ha kommit in inom tre veckor från att ni fick del av beslutet.`
     : '';
 
 export async function aterkallaEgenSotning(e: Errand, motivering: string, handlaggare: { id: string; namn: string }) {
@@ -39,7 +40,7 @@ export async function aterkallaEgenSotning(e: Errand, motivering: string, handla
       beslut: 'Medgivandet till egen sotning återkallas.',
       motivering,
       lagrum: 'Lag (2003:778) om skydd mot olyckor, 3 kap. 4 §',
-      overklagan: 'Beslutet kan överklagas till Länsstyrelsen Västernorrland. Överklagandet ska ha kommit in till räddningstjänsten inom tre veckor från att du fick del av beslutet.',
+      overklagan: `Beslutet kan överklagas till ${await lansstyrelseForArende(e)}. Överklagandet ska ha kommit in till räddningstjänsten inom tre veckor från att du fick del av beslutet.`,
       handlaggare: handlaggare.namn,
       datum: new Date().toISOString().slice(0, 10),
     });

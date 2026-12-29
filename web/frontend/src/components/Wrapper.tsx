@@ -28,7 +28,8 @@ import {
   NAV_COLLAPSED_WIDTH,
   NAV_EXPANDED_WIDTH,
 } from "./NavContext";
-import Logo from "@/assets/logo-red.svg?react";
+import { Logotyp } from "@/forbund/Logotyp";
+import { useForbund } from "@/forbund/ForbundContext";
 import { NotisKlocka } from "@/components/NotisKlocka";
 import { Hjalp } from "@/components/Hjalp";
 import { CONTENT_MAX_WIDTH } from "@/theme";
@@ -69,6 +70,7 @@ const WrapperContent = ({
   const [open, setOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const { collapsed } = useNav();
+  const forbund = useForbund();
 
   // Width the sidebar occupies on desktop — used to push the AppBar/Footer inner
   // content right so they line up with the centered content container (which
@@ -113,10 +115,10 @@ const WrapperContent = ({
               </IconButton>
             )}
             <Box sx={{ display: "flex", mr: 1.5 }}>
-              <Logo width={"28px"} />
+              <Logotyp storlek={28} />
             </Box>
             <Typography variant='h6' sx={{ flexGrow: 1 }}>
-              {title}
+              {`${forbund.namn} - ${title}`}
             </Typography>
             {user && navType === "admin" && <Hjalp />}
             {user && <NotisKlocka roll={navType} />}

@@ -1,0 +1,22 @@
+import { Controller, Get, Res } from 'routing-controllers';
+import { Response } from 'express';
+import { HttpException } from '@exceptions/HttpException';
+import { forbund, kommunnamn, logotypfil } from '@/config/forbund';
+
+/** Förbundets uppgifter till webbsidan. Hämtas före inloggningen och innehåller bara det som ändå syns på sidorna. */
+@Controller()
+export class ForbundController {
+  @Get('/forbund')
+  uppgifter() {
+    const { namn, inloggningsknapp, logotyp } = forbund();
+    return { namn, inloggningsknapp, kommuner: kommunnamn(), logotyp: !!logotyp };
+  }
+
+  @Get('/forbund/logotyp')
+  async logotyp(@Res() res: Response) {
+    const fil = logotypfil();
+    if (!fil) throw new HttpException(404, 'Förbundet har ingen egen logotyp');
+    await new Promise<void>((klar, fel) => res.sendFile(fil, { maxAge: '1h' }, e => (e ? fel(e) : klar())));
+    return res;
+  }
+}

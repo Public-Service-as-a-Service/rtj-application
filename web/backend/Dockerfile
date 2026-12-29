@@ -1,8 +1,11 @@
+# Byggs från repots rot, eftersom förbundets fil i mappen forbund ska med:
+#   docker build -f web/backend/Dockerfile .
+
 # Install dependencies only when needed
 FROM node:24-slim AS deps
 RUN npm install -g --force yarn@1.22.22
 WORKDIR /app
-COPY package.json yarn.lock* ./
+COPY web/backend/package.json web/backend/yarn.lock* ./
 RUN yarn install --frozen-lockfile
 
 # Build the source
@@ -10,7 +13,7 @@ FROM node:24-slim AS builder
 RUN npm install -g --force yarn@1.22.22
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
-COPY . .
+COPY web/backend .
 RUN yarn build
 
 # Production runner
@@ -24,6 +27,8 @@ RUN addgroup --system --gid 1001 nodejs \
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
+COPY forbund ./forbund
+ENV FORBUND_KATALOG=/app/forbund
 
 # Anläggningsregistret (prototyp) sparas på volymen /data, som måste vara skrivbar för nodejs.
 RUN mkdir -p /data && chown nodejs:nodejs /data

@@ -2,7 +2,7 @@ import { NollstallDemodata } from "@/components/NollstallDemodata";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Container, Stack, Typography } from "@mui/material";
-import Logo from "@/assets/logo-red.svg?react";
+import { Logotyp } from "@/forbund/Logotyp";
 import { apiService, testSsoLogin } from "@/api/api-service";
 import { useAuth } from "@/auth/AuthContext";
 
@@ -95,7 +95,7 @@ export function StartPage() {
         <Stack spacing={4}>
           <Stack direction="row" spacing={2} alignItems="center">
             <Box sx={{ width: 48, height: 48 }}>
-              <Logo width={48} height={48} aria-hidden="true" />
+              <Logotyp storlek={48} />
             </Box>
             <Typography variant="overline" component="p">Under utveckling</Typography>
           </Stack>
