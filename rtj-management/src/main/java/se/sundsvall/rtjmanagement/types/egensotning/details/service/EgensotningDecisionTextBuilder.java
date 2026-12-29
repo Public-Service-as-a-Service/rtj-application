@@ -4,11 +4,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.StringJoiner;
 import org.springframework.util.StringUtils;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.model.EgensotningDetailsEntity;
 import se.sundsvall.rtjmanagement.types.egensotning.sotningsobjekt.integration.db.model.SotningsobjektEntity;
 
 import static se.sundsvall.rtjmanagement.shared.DecisionTexts.MAX_DESCRIPTION_LENGTH;
 import static se.sundsvall.rtjmanagement.shared.DecisionTexts.joinWithin;
+import static se.sundsvall.rtjmanagement.shared.DecisionTexts.overklagande;
 
 /**
  * Composes the formal egensotning beslutstext from the structured application data — the
@@ -32,7 +34,6 @@ public final class EgensotningDecisionTextBuilder {
 	private static final String DEFAULT_APPROVAL_MOTIVERING = "räddningstjänsten bedömer att rengöring (sotning) kan utföras på ett från brandskyddssynpunkt betryggande sätt och att sökanden har tillräcklig kunskap om anläggningens konstruktion och funktion.";
 	private static final String DEFAULT_REJECTION_MOTIVERING = "räddningstjänsten bedömer efter manuell granskning att förutsättningarna för egensotning enligt 3 kap. 4 § LSO inte är uppfyllda.";
 	private static final String VILLKOR = "Villkor: (1) medgivandet gäller i sex (6) år från beslutsdatum och måste därefter förnyas genom ny ansökan, och kan återkallas dessförinnan om brandskyddskontroll visar brister, (2) utförda sotningar ska dokumenteras i en särskild liggare som kan visas vid brandskyddskontroll, (3) medgivandet upphör automatiskt vid ägarbyte av fastigheten.";
-	private static final String OVERKLAGANDE = "Detta beslut kan överklagas skriftligt till Länsstyrelsen i Västernorrlands län inom tre (3) veckor från delgivning; överklagandet skickas till Medelpads Räddningstjänstförbund.";
 
 	private EgensotningDecisionTextBuilder() {}
 
@@ -41,15 +42,15 @@ public final class EgensotningDecisionTextBuilder {
 	 * uppräkningen av objekt, men aldrig villkoren eller överklagandehänvisningen. Hela motiveringen
 	 * finns i beslutsdokumentet, se {@link #documentMotivering}.
 	 */
-	public static String buildApprovalDescription(final EgensotningDetailsEntity details, final List<SotningsobjektEntity> objekt) {
-		final var fullText = approvalText(details, formatObjekt(objekt, Integer.MAX_VALUE), resolveMotivering(details, DEFAULT_APPROVAL_MOTIVERING));
+	public static String buildApprovalDescription(final EgensotningDetailsEntity details, final List<SotningsobjektEntity> objekt, final Forbund forbund) {
+		final var fullText = approvalText(details, formatObjekt(objekt, Integer.MAX_VALUE), resolveMotivering(details, DEFAULT_APPROVAL_MOTIVERING), forbund);
 		if (fullText.length() <= MAX_DESCRIPTION_LENGTH) {
 			return fullText;
 		}
 		final var motivering = shortenMotivering(resolveMotivering(details, DEFAULT_APPROVAL_MOTIVERING));
-		final var lengthWithoutObjekt = approvalText(details, "", motivering).length();
+		final var lengthWithoutObjekt = approvalText(details, "", motivering, forbund).length();
 
-		return approvalText(details, formatObjekt(objekt, MAX_DESCRIPTION_LENGTH - lengthWithoutObjekt), motivering);
+		return approvalText(details, formatObjekt(objekt, MAX_DESCRIPTION_LENGTH - lengthWithoutObjekt), motivering, forbund);
 	}
 
 	/** Motiveringen till beslutsdokumentet, i sin helhet. Resten av texten står i mallen {@code egensotning-beslut}. */
@@ -57,14 +58,14 @@ public final class EgensotningDecisionTextBuilder {
 		return StringUtils.capitalize(resolveMotivering(details, approved ? DEFAULT_APPROVAL_MOTIVERING : DEFAULT_REJECTION_MOTIVERING));
 	}
 
-	private static String approvalText(final EgensotningDetailsEntity details, final String objekt, final String motivering) {
+	private static String approvalText(final EgensotningDetailsEntity details, final String objekt, final String motivering, final Forbund forbund) {
 		final var sb = new StringBuilder("Ansökan om egensotning godkänd.");
 		appendFastighet(sb, details);
 		sb.append(" ").append(LAGSTOD);
 		sb.append(" Sotningsobjekt som omfattas: ").append(objekt).append(".");
 		sb.append(" ").append(MOTIVERING_PREFIX).append(motivering);
 		sb.append(" ").append(VILLKOR);
-		sb.append(" ").append(OVERKLAGANDE);
+		sb.append(" ").append(overklagande(forbund, Optional.ofNullable(details).map(EgensotningDetailsEntity::getFastighetsbeteckning).orElse(null)));
 
 		return sb.toString();
 	}

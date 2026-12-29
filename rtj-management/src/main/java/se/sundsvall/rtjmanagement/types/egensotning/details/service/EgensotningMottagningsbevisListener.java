@@ -13,6 +13,7 @@ import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
 import se.sundsvall.rtjmanagement.core.service.event.ErrandAssigned;
 import se.sundsvall.rtjmanagement.documents.service.DocumentService;
 import se.sundsvall.rtjmanagement.documents.service.DocumentTemplate;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
 import se.sundsvall.rtjmanagement.stakeholders.service.StakeholderService;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.EgensotningDetailsRepository;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.messaging.MessagingClient;
@@ -45,9 +46,9 @@ class EgensotningMottagningsbevisListener {
 	private static final Set<String> MANUAL_HANDLING_STATUSES = Set.of(STATUS_UNDER_MANUAL_REVIEW, STATUS_ONGOING);
 
 	private static final String EMAIL_SUBJECT = "Mottagningsbevis – ansökan om egensotning";
-	private static final String EMAIL_MESSAGE = """
+	private static final String EMAIL_MESSAGE_TEMPLATE = """
 		Hej! Din ansökan om egensotning har tagits emot och handläggningen har påbörjats. Bifogat finns \
-		ditt mottagningsbevis. Du kan följa ditt ärende på Mina sidor. Hälsningar, Räddningstjänsten Medelpad.""";
+		ditt mottagningsbevis. Du kan följa ditt ärende på Mina sidor. Hälsningar, %s.""";
 	private static final String ATTACHMENT_NAME = "Mottagningsbevis egensotning.pdf";
 
 	private final ErrandRepository errandRepository;
@@ -56,16 +57,18 @@ class EgensotningMottagningsbevisListener {
 	private final MottagningsbevisMapper mottagningsbevisMapper;
 	private final DocumentService documentService;
 	private final MessagingClient messagingClient;
+	private final Forbund forbund;
 
 	EgensotningMottagningsbevisListener(final ErrandRepository errandRepository, final EgensotningDetailsRepository egensotningDetailsRepository,
 		final StakeholderService stakeholderService, final MottagningsbevisMapper mottagningsbevisMapper,
-		final DocumentService documentService, final MessagingClient messagingClient) {
+		final DocumentService documentService, final MessagingClient messagingClient, final Forbund forbund) {
 		this.errandRepository = errandRepository;
 		this.egensotningDetailsRepository = egensotningDetailsRepository;
 		this.stakeholderService = stakeholderService;
 		this.mottagningsbevisMapper = mottagningsbevisMapper;
 		this.documentService = documentService;
 		this.messagingClient = messagingClient;
+		this.forbund = forbund;
 	}
 
 	@ApplicationModuleListener
@@ -104,9 +107,9 @@ class EgensotningMottagningsbevisListener {
 		messagingClient.sendEmail(errand.getMunicipalityId(), new EmailRequest()
 			.emailAddress(email)
 			.subject(EMAIL_SUBJECT)
-			.message(EMAIL_MESSAGE)
+			.message(EMAIL_MESSAGE_TEMPLATE.formatted(forbund.namn()))
 			.attachments(List.of(attachment))
-			.sender(citizenEmailSender()));
+			.sender(citizenEmailSender(forbund)));
 
 		LOG.info("Skickade mottagningsbevis för egensotningsärende {} (tilldelat {})", event.errandId(), event.newAssignee());
 	}

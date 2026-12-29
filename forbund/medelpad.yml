@@ -1,0 +1,11 @@
+# Räddningstjänsten Medelpad. Fälten beskrivs i docs/FORBUND.md.
+namn: Räddningstjänsten Medelpad
+formelltNamn: Medelpads Räddningstjänstförbund
+avsandare: noreply@sundsvall.se
+kommuner:
+  - namn: Sundsvall
+    lansstyrelse: Länsstyrelsen i Västernorrlands län
+  - namn: Timrå
+    lansstyrelse: Länsstyrelsen i Västernorrlands län
+  - namn: Ånge
+    lansstyrelse: Länsstyrelsen i Västernorrlands län

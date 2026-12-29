@@ -3,13 +3,13 @@ package se.sundsvall.rtjmanagement.types.explosivvara.details.service;
 import java.util.List;
 import java.util.Optional;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -28,6 +28,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
+import static se.sundsvall.rtjmanagement.forbund.TestForbund.MEDELPAD;
 
 @ExtendWith(MockitoExtension.class)
 class ExplosivVaraVerificationServiceTest {
@@ -49,8 +50,12 @@ class ExplosivVaraVerificationServiceTest {
 	@Mock
 	private AttachmentRepository attachmentRepository;
 
-	@InjectMocks
 	private ExplosivVaraVerificationService service;
+
+	@BeforeEach
+	void setUp() {
+		service = new ExplosivVaraVerificationService(errandRepository, detailsRepository, productRepository, attachmentRepository, MEDELPAD);
+	}
 
 	@Test
 	void completeApplicationNeedsManualReview() {

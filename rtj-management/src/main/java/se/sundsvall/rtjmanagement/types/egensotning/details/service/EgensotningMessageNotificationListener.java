@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
 import se.sundsvall.rtjmanagement.shared.MessagePosted;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.messaging.MessagingClient;
 
@@ -33,16 +34,18 @@ class EgensotningMessageNotificationListener {
 
 	private static final String DIRECTION_OUTBOUND = "OUTBOUND";
 	private static final String EMAIL_SUBJECT = "Du har ett nytt meddelande om din ansökan om egensotning";
-	private static final String EMAIL_MESSAGE = """
-		Hej! Du har fått ett nytt meddelande från Räddningstjänsten Medelpad i ditt ärende om egensotning. \
-		Logga in på Mina sidor för att läsa och svara. Hälsningar, Räddningstjänsten Medelpad.""";
+	private static final String EMAIL_MESSAGE_TEMPLATE = """
+		Hej! Du har fått ett nytt meddelande från %s i ditt ärende om egensotning. \
+		Logga in på Mina sidor för att läsa och svara. Hälsningar, %s.""";
 
 	private final ErrandRepository errandRepository;
 	private final MessagingClient messagingClient;
+	private final Forbund forbund;
 
-	EgensotningMessageNotificationListener(final ErrandRepository errandRepository, final MessagingClient messagingClient) {
+	EgensotningMessageNotificationListener(final ErrandRepository errandRepository, final MessagingClient messagingClient, final Forbund forbund) {
 		this.errandRepository = errandRepository;
 		this.messagingClient = messagingClient;
+		this.forbund = forbund;
 	}
 
 	@ApplicationModuleListener
@@ -65,8 +68,8 @@ class EgensotningMessageNotificationListener {
 		messagingClient.sendEmail(errand.getMunicipalityId(), new EmailRequest()
 			.emailAddress(email)
 			.subject(EMAIL_SUBJECT)
-			.message(EMAIL_MESSAGE)
-			.sender(citizenEmailSender()));
+			.message(EMAIL_MESSAGE_TEMPLATE.formatted(forbund.namn(), forbund.namn()))
+			.sender(citizenEmailSender(forbund)));
 
 		LOG.info("Skickade innehållslös meddelandenotis för egensotningsärende {} (meddelande {})", event.errandId(), event.messageId());
 	}

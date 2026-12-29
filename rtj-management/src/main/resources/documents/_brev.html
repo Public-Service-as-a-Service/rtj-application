@@ -3,6 +3,9 @@
 
   Mallarna är skrivna i Pebble (https://pebbletemplates.io) och visas både som PDF och som förhandsvisning i webben.
   Använd enkel HTML och CSS: PDF-motorn stödjer inte flexbox eller grid. En logotyp läggs in som data:-adress.
+
+  Förbundets uppgifter (forbund.namn, forbund.formelltNamn) och lansstyrelse finns i alla mallar. De kommer från
+  förbundets fil i mappen forbund, se docs/FORBUND.md.
 #}
 {% import "_makron" %}
 <!DOCTYPE html>
@@ -15,7 +18,7 @@
 @page {
   size: A4;
   margin: 20mm 22mm 20mm 25mm;
-  @bottom-left { content: "Räddningstjänsten Medelpad"; font-family: 'Liberation Sans'; font-size: 8pt; color: #444444; }
+  @bottom-left { content: "{{ forbund.namn | escape(strategy="css") }}"; font-family: 'Liberation Sans'; font-size: 8pt; color: #444444; }
   @bottom-right { content: "Sida " counter(page) " av " counter(pages); font-family: 'Liberation Sans'; font-size: 8pt; color: #444444; }
 }
 body { font-family: 'Liberation Sans', Arial, sans-serif; font-size: 10.5pt; line-height: 1.4; color: #000000; margin: 0; }
@@ -37,7 +40,7 @@ tr { page-break-inside: avoid; }
 </style>
 </head>
 <body>
-<p class="avsandare">Räddningstjänsten Medelpad<br>Medelpads Räddningstjänstförbund</p>
+<p class="avsandare">{{ forbund.namn }}<br>{{ forbund.formelltNamn }}</p>
 {% block innehall %}{% endblock %}
 </body>
 </html>

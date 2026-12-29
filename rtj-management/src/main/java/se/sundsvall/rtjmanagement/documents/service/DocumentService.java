@@ -10,6 +10,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.StringWriter;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -17,6 +18,7 @@ import org.jsoup.Jsoup;
 import org.jsoup.helper.W3CDom;
 import org.springframework.stereotype.Service;
 import se.sundsvall.dept44.problem.Problem;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
 
 import static org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR;
 
@@ -35,8 +37,10 @@ public class DocumentService {
 	private static final Pattern CONTROL_CHARACTERS = Pattern.compile("[\\p{Cc}&&[^\\n\\r\\t]]");
 
 	private final PebbleEngine engine;
+	private final Forbund forbund;
 
-	public DocumentService() {
+	public DocumentService(final Forbund forbund) {
+		this.forbund = forbund;
 		final var loader = new ClasspathLoader();
 		loader.setPrefix("documents");
 		loader.setSuffix(".html");
@@ -46,11 +50,23 @@ public class DocumentService {
 	public String renderHtml(final DocumentTemplate template, final Map<String, Object> parameters) {
 		try {
 			final var writer = new StringWriter();
-			engine.getTemplate(template.identifier()).evaluate(writer, parameters);
+			engine.getTemplate(template.identifier()).evaluate(writer, withForbund(parameters));
 			return CONTROL_CHARACTERS.matcher(writer.toString()).replaceAll("");
 		} catch (final IOException e) {
 			throw failure(template, e);
 		}
+	}
+
+	/**
+	 * Förbundets uppgifter läggs till här, så att den som beställer ett dokument aldrig kan ange fel avsändare eller
+	 * länsstyrelse.
+	 */
+	private Map<String, Object> withForbund(final Map<String, Object> parameters) {
+		final var fastighetsbeteckning = parameters.get("fastighetsbeteckning");
+		final var all = new HashMap<>(parameters);
+		all.put("forbund", Map.of("namn", forbund.namn(), "formelltNamn", forbund.formelltNamn()));
+		all.put("lansstyrelse", forbund.lansstyrelseFor(fastighetsbeteckning == null ? null : fastighetsbeteckning.toString()));
+		return all;
 	}
 
 	public byte[] renderPdf(final DocumentTemplate template, final Map<String, Object> parameters) {

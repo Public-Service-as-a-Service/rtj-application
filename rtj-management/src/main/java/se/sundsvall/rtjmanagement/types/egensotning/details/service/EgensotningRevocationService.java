@@ -14,6 +14,7 @@ import se.sundsvall.rtjmanagement.core.api.model.PatchErrand;
 import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
 import se.sundsvall.rtjmanagement.core.integration.db.model.ErrandEntity;
 import se.sundsvall.rtjmanagement.core.service.ErrandService;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
 import se.sundsvall.rtjmanagement.types.egensotning.configuration.EgensotningModuleConfig;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.EgensotningDetailsRepository;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.model.EgensotningDetailsEntity;
@@ -44,7 +45,7 @@ public class EgensotningRevocationService {
 	private static final String EMAIL_SUBJECT = "Ditt beslut om egensotning har återkallats";
 	private static final String EMAIL_MESSAGE_TEMPLATE = """
 		Hej! Ditt beslut om egensotning för %s har återkallats. Du behöver fortsättningsvis anlita ordinarie \
-		sotning tills ett nytt medgivande har beviljats. Vid frågor, kontakta Räddningstjänsten Medelpad.""";
+		sotning tills ett nytt medgivande har beviljats. Vid frågor, kontakta %s.""";
 
 	private static final String ERRAND_NOT_FOUND_MESSAGE = "No errand with id '%s' found in namespace '%s' for municipality id '%s'";
 	private static final String WRONG_TYPE_MESSAGE = "Errand '%s' has typeSlug '%s'; egensotning revocation requires typeSlug '%s'";
@@ -54,13 +55,15 @@ public class EgensotningRevocationService {
 	private final EgensotningDetailsRepository detailsRepository;
 	private final ErrandService errandService;
 	private final MessagingClient messagingClient;
+	private final Forbund forbund;
 
 	EgensotningRevocationService(final ErrandRepository errandRepository, final EgensotningDetailsRepository detailsRepository,
-		final ErrandService errandService, final MessagingClient messagingClient) {
+		final ErrandService errandService, final MessagingClient messagingClient, final Forbund forbund) {
 		this.errandRepository = errandRepository;
 		this.detailsRepository = detailsRepository;
 		this.errandService = errandService;
 		this.messagingClient = messagingClient;
+		this.forbund = forbund;
 	}
 
 	public void revoke(final String municipalityId, final String namespace, final String errandId, final String reason) {
@@ -104,8 +107,8 @@ public class EgensotningRevocationService {
 			messagingClient.sendEmail(errand.getMunicipalityId(), new EmailRequest()
 				.emailAddress(email)
 				.subject(EMAIL_SUBJECT)
-				.message(EMAIL_MESSAGE_TEMPLATE.formatted(fastighet))
-				.sender(EgensotningModuleConfig.citizenEmailSender()));
+				.message(EMAIL_MESSAGE_TEMPLATE.formatted(fastighet, forbund.namn()))
+				.sender(EgensotningModuleConfig.citizenEmailSender(forbund)));
 		} catch (final RuntimeException e) {
 			// The decision is already revoked; a failed e-mail must not roll that back.
 			LOG.error("Failed to send egensotning revocation notice for errand {}", errand.getId(), e);

@@ -4,6 +4,7 @@ import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,10 +18,13 @@ import org.apache.pdfbox.text.PDFTextStripper;
 import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mockito;
 import org.springframework.http.HttpStatus;
 import se.sundsvall.dept44.problem.ThrowableProblem;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
+import se.sundsvall.rtjmanagement.forbund.Forbund.Kommun;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,6 +32,8 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static se.sundsvall.rtjmanagement.documents.service.DocumentTemplate.EGENSOTNING_BESLUT;
 import static se.sundsvall.rtjmanagement.documents.service.DocumentTemplate.EGENSOTNING_MOTTAGNINGSBEVIS;
 import static se.sundsvall.rtjmanagement.documents.service.DocumentTemplate.TILLSTAND_BESLUT;
+import static se.sundsvall.rtjmanagement.forbund.TestForbund.MEDELPAD;
+import static se.sundsvall.rtjmanagement.forbund.TestForbund.PROVFORBUND;
 
 /** Fills in the real templates and reads the finished PDF. */
 class DocumentServiceTest {
@@ -35,7 +41,7 @@ class DocumentServiceTest {
 	private static final String PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 	private static final Pattern PLACEHOLDER = Pattern.compile("(?:uppgift|avsnitt)\\(\"[^\"]+\", (\\w+)\\)");
 
-	private final DocumentService service = new DocumentService();
+	private final DocumentService service = new DocumentService(MEDELPAD);
 
 	@ParameterizedTest
 	@EnumSource(DocumentTemplate.class)
@@ -85,6 +91,46 @@ class DocumentServiceTest {
 			"Hur man överklagar", "inom tre (3) veckor",
 			"Beslutet är fattat av Hanna Handläggare")
 			.doesNotContain("avslås");
+	}
+
+	@Test
+	void medelpadIsTheSenderAndTheAppealGoesToVasternorrland() throws IOException {
+		assertThat(text(EGENSOTNING_BESLUT, egensotning(true)).replaceAll("\\s+", " "))
+			.contains("Räddningstjänsten Medelpad Medelpads Räddningstjänstförbund Beslut om egen sotning")
+			.contains("Detta beslut kan överklagas skriftligt till Länsstyrelsen i Västernorrlands län inom tre (3) veckor från delgivning. Överklagandet skickas till Medelpads Räddningstjänstförbund.");
+	}
+
+	@ParameterizedTest
+	@EnumSource(DocumentTemplate.class)
+	void otherForbundIsTheSenderOnEveryDocument(final DocumentTemplate template) throws IOException {
+		try (var pdf = Loader.loadPDF(new DocumentService(PROVFORBUND).renderPdf(template, Map.of("rubrik", "Beslut")))) {
+			assertThat(new PDFTextStripper().getText(pdf))
+				.contains("Provbygdens Räddningstjänstförbund", "Räddningstjänsten Provbygden Sida 1 av 1")
+				.doesNotContain("Medelpad", "Västernorrland");
+		}
+	}
+
+	@ParameterizedTest
+	@CsvSource({
+		"PROVSTAD TESTBY 1:1, Länsstyrelsen i Provlän", "NORRA PROVKÖPING TESTBY 1:1, Länsstyrelsen i Norra Provlän", "TESTBY 1:1, länsstyrelsen i det län där fastigheten ligger", ", länsstyrelsen i det län där fastigheten ligger"
+	})
+	void appealGoesToTheCountyOfTheProperty(final String fastighet, final String lansstyrelse) {
+		final var parameters = new HashMap<String, Object>(Map.of("lansstyrelse", "Fel länsstyrelse", "forbund", "Fel förbund"));
+		parameters.put("fastighetsbeteckning", fastighet);
+
+		assertThat(Jsoup.parse(new DocumentService(PROVFORBUND).renderHtml(EGENSOTNING_BESLUT, parameters)).text())
+			.contains("överklagas skriftligt till " + lansstyrelse + " inom", "skickas till Provbygdens Räddningstjänstförbund.")
+			.doesNotContain("Fel ");
+	}
+
+	/** Namnet i sidfoten står i stilmallen, där vissa tecken betyder något annat. */
+	@Test
+	void specialCharactersInTheNameAreShownInTheFooter() throws IOException {
+		final var forbund = new Forbund("Räddning \"Öst\" & Väst", "Förbundet", "a@b.example", List.of(new Kommun("Provstad", "Länsstyrelsen")));
+
+		try (var pdf = Loader.loadPDF(new DocumentService(forbund).renderPdf(TILLSTAND_BESLUT, Map.of()))) {
+			assertThat(new PDFTextStripper().getText(pdf)).contains("Räddning \"Öst\" & Väst Sida 1 av 1");
+		}
 	}
 
 	@Test

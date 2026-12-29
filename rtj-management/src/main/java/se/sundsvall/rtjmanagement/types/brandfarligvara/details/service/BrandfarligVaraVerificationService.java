@@ -9,6 +9,7 @@ import se.sundsvall.dept44.problem.Problem;
 import se.sundsvall.rtjmanagement.attachments.integration.db.AttachmentRepository;
 import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
 import se.sundsvall.rtjmanagement.core.integration.db.model.ErrandEntity;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
 import se.sundsvall.rtjmanagement.types.brandfarligvara.configuration.BrandfarligVaraModuleConfig;
 import se.sundsvall.rtjmanagement.types.brandfarligvara.details.api.model.BrandfarligVaraVerificationResult;
 import se.sundsvall.rtjmanagement.types.brandfarligvara.details.integration.db.BrandfarligVaraDetailsRepository;
@@ -56,13 +57,15 @@ public class BrandfarligVaraVerificationService {
 	private final BrandfarligVaraDetailsRepository detailsRepository;
 	private final HazardousGoodsProductRepository productRepository;
 	private final AttachmentRepository attachmentRepository;
+	private final Forbund forbund;
 
 	BrandfarligVaraVerificationService(final ErrandRepository errandRepository, final BrandfarligVaraDetailsRepository detailsRepository,
-		final HazardousGoodsProductRepository productRepository, final AttachmentRepository attachmentRepository) {
+		final HazardousGoodsProductRepository productRepository, final AttachmentRepository attachmentRepository, final Forbund forbund) {
 		this.errandRepository = errandRepository;
 		this.detailsRepository = detailsRepository;
 		this.productRepository = productRepository;
 		this.attachmentRepository = attachmentRepository;
+		this.forbund = forbund;
 	}
 
 	public BrandfarligVaraVerificationResult verify(final String municipalityId, final String namespace, final String errandId) {
@@ -95,7 +98,7 @@ public class BrandfarligVaraVerificationService {
 			supplementReason = null;
 		}
 
-		final var decisionDescription = BrandfarligVaraDecisionTextBuilder.buildApprovalDescription(details, products);
+		final var decisionDescription = BrandfarligVaraDecisionTextBuilder.buildApprovalDescription(details, products, forbund);
 
 		LOG.info("Verified brandfarlig-vara errand {}: outcome={} (bilaga={}, products={}, hanteringsplats={})",
 			errandId, outcome, bilagaPresent, productsPresent, hanteringsplatsPresent);

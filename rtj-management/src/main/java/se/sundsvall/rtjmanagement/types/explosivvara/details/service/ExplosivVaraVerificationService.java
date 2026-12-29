@@ -9,6 +9,7 @@ import se.sundsvall.dept44.problem.Problem;
 import se.sundsvall.rtjmanagement.attachments.integration.db.AttachmentRepository;
 import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
 import se.sundsvall.rtjmanagement.core.integration.db.model.ErrandEntity;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
 import se.sundsvall.rtjmanagement.types.explosivvara.configuration.ExplosivVaraModuleConfig;
 import se.sundsvall.rtjmanagement.types.explosivvara.details.api.model.ExplosivVaraVerificationResult;
 import se.sundsvall.rtjmanagement.types.explosivvara.details.integration.db.ExplosivVaraDetailsRepository;
@@ -56,13 +57,15 @@ public class ExplosivVaraVerificationService {
 	private final ExplosivVaraDetailsRepository detailsRepository;
 	private final ExplosivGoodsProductRepository productRepository;
 	private final AttachmentRepository attachmentRepository;
+	private final Forbund forbund;
 
 	ExplosivVaraVerificationService(final ErrandRepository errandRepository, final ExplosivVaraDetailsRepository detailsRepository,
-		final ExplosivGoodsProductRepository productRepository, final AttachmentRepository attachmentRepository) {
+		final ExplosivGoodsProductRepository productRepository, final AttachmentRepository attachmentRepository, final Forbund forbund) {
 		this.errandRepository = errandRepository;
 		this.detailsRepository = detailsRepository;
 		this.productRepository = productRepository;
 		this.attachmentRepository = attachmentRepository;
+		this.forbund = forbund;
 	}
 
 	public ExplosivVaraVerificationResult verify(final String municipalityId, final String namespace, final String errandId) {
@@ -95,7 +98,7 @@ public class ExplosivVaraVerificationService {
 			supplementReason = null;
 		}
 
-		final var decisionDescription = ExplosivVaraDecisionTextBuilder.buildApprovalDescription(details, products);
+		final var decisionDescription = ExplosivVaraDecisionTextBuilder.buildApprovalDescription(details, products, forbund);
 
 		LOG.info("Verified explosiv-vara errand {}: outcome={} (bilaga={}, products={}, hanteringsplats={})",
 			errandId, outcome, bilagaPresent, productsPresent, hanteringsplatsPresent);

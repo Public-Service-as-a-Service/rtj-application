@@ -276,6 +276,22 @@
 							</sources>
 						</configuration>
 					</execution>
+					<execution>
+						<!-- Förbundens filer ligger i repots rot, eftersom webben och processmotorn ska läsa samma filer. -->
+						<id>add-forbund</id>
+						<goals>
+							<goal>add-resource</goal>
+						</goals>
+						<phase>generate-resources</phase>
+						<configuration>
+							<resources>
+								<resource>
+									<directory>${project.basedir}/../forbund</directory>
+									<targetPath>forbund</targetPath>
+								</resource>
+							</resources>
+						</configuration>
+					</execution>
 				</executions>
 			</plugin>
 		</plugins>

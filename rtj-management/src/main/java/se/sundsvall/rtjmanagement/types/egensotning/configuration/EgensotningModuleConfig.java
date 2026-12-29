@@ -5,6 +5,7 @@ import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import se.sundsvall.rtjmanagement.core.service.registry.ErrandTypeContribution;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
 import se.sundsvall.rtjmanagement.stakeholders.api.model.RoleDefinition;
 import se.sundsvall.rtjmanagement.stakeholders.service.StakeholderRoleContribution;
 
@@ -61,17 +62,14 @@ public class EgensotningModuleConfig {
 	public static final String SUPPLEMENT_MISSING_UTBILDNINGSINTYG = "MISSING_UTBILDNINGSINTYG";
 	public static final String SUPPLEMENT_MISSING_SOTNINGSOBJEKT = "MISSING_SOTNINGSOBJEKT";
 
-	// Avsändare för alla medborgarvända mejl från denna modul — håll i synk med BPMN-flödets
-	// send-email-tasks (samma namn/adress) så alla aviseringar ser ut att komma från samma håll.
-	public static final String EMAIL_SENDER_NAME = "Räddningstjänsten Medelpad";
-	public static final String EMAIL_SENDER_ADDRESS = "noreply@sundsvall.se";
-
 	/**
 	 * Avsändaren för medborgarvända mejl från egensotningsmodulen (mottagningsbevis, meddelandenotis,
-	 * påminnelse, återkallelse). En ny instans per anrop — den genererade {@link EmailSender} är muterbar.
+	 * påminnelse, återkallelse). Håll i synk med avsändaren i BPMN-flödets send-email-tasks, så att alla
+	 * aviseringar ser ut att komma från samma håll. En ny instans per anrop — den genererade {@link EmailSender} är
+	 * muterbar.
 	 */
-	public static EmailSender citizenEmailSender() {
-		return new EmailSender().name(EMAIL_SENDER_NAME).address(EMAIL_SENDER_ADDRESS);
+	public static EmailSender citizenEmailSender(final Forbund forbund) {
+		return new EmailSender().name(forbund.namn()).address(forbund.avsandare());
 	}
 
 	@Bean

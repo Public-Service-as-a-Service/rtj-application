@@ -3,6 +3,7 @@ package se.sundsvall.rtjmanagement.types.egensotning.details.service;
 import generated.se.sundsvall.messaging.EmailRequest;
 import java.time.LocalDate;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -10,7 +11,6 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import se.sundsvall.dept44.problem.Problem;
@@ -32,6 +32,8 @@ import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.CONFLICT;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
+import static se.sundsvall.rtjmanagement.forbund.TestForbund.MEDELPAD;
+import static se.sundsvall.rtjmanagement.forbund.TestForbund.PROVFORBUND;
 import static se.sundsvall.rtjmanagement.types.egensotning.EgensotningTestSupport.EMAIL;
 import static se.sundsvall.rtjmanagement.types.egensotning.EgensotningTestSupport.ERRAND_ID;
 import static se.sundsvall.rtjmanagement.types.egensotning.EgensotningTestSupport.FASTIGHET;
@@ -55,8 +57,12 @@ class EgensotningRevocationServiceTest {
 	@Mock
 	private MessagingClient messagingClient;
 
-	@InjectMocks
 	private EgensotningRevocationService service;
+
+	@BeforeEach
+	void setUp() {
+		service = new EgensotningRevocationService(errandRepository, detailsRepository, errandService, messagingClient, MEDELPAD);
+	}
 
 	@Captor
 	private ArgumentCaptor<EmailRequest> emailCaptor;
@@ -78,7 +84,8 @@ class EgensotningRevocationServiceTest {
 		verify(messagingClient).sendEmail(eq(MUNICIPALITY_ID), emailCaptor.capture());
 		assertThat(emailCaptor.getValue().getEmailAddress()).isEqualTo(EMAIL);
 		assertThat(emailCaptor.getValue().getSubject()).isEqualTo("Ditt beslut om egensotning har återkallats");
-		assertThat(emailCaptor.getValue().getMessage()).contains("egensotning för " + FASTIGHET + " har återkallats");
+		assertThat(emailCaptor.getValue().getMessage()).isEqualTo("Hej! Ditt beslut om egensotning för " + FASTIGHET + " har återkallats. Du behöver fortsättningsvis anlita ordinarie "
+			+ "sotning tills ett nytt medgivande har beviljats. Vid frågor, kontakta Räddningstjänsten Medelpad.");
 		assertThat(emailCaptor.getValue().getSender().getAddress()).isEqualTo("noreply@sundsvall.se");
 	}
 
@@ -167,5 +174,16 @@ class EgensotningRevocationServiceTest {
 	private static EgensotningDetailsEntity details() {
 		return EgensotningDetailsEntity.create().withErrandId(ERRAND_ID).withFastighetsbeteckning(FASTIGHET)
 			.withValidFrom(LocalDate.of(2026, 1, 1)).withValidUntil(LocalDate.of(2032, 3, 1));
+	}
+
+	@Test
+	void emailNamesTheForbund() {
+		when(errandRepository.findByIdAndNamespaceAndMunicipalityId(ERRAND_ID, NAMESPACE, MUNICIPALITY_ID)).thenReturn(Optional.of(errand("DECIDED")));
+		when(detailsRepository.findByErrandId(ERRAND_ID)).thenReturn(Optional.of(EgensotningDetailsEntity.create().withErrandId(ERRAND_ID)));
+
+		new EgensotningRevocationService(errandRepository, detailsRepository, errandService, messagingClient, PROVFORBUND).revoke(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "orsak");
+
+		verify(messagingClient).sendEmail(eq(MUNICIPALITY_ID), emailCaptor.capture());
+		assertThat(emailCaptor.getValue().getMessage()).contains("Räddningstjänsten Provbygden").doesNotContain("Medelpad");
 	}
 }

@@ -74,14 +74,16 @@ services:
 
   rtj:
     build:
-      context: ./rtj-management
-      dockerfile: docker/Dockerfile
+      # Bygget behöver även mappen forbund i repots rot.
+      context: .
+      dockerfile: rtj-management/docker/Dockerfile
     restart: unless-stopped
     networks:
       default:
         aliases: ["rtj-${MILJO}-rtj"]
     environment:
       SPRING_PROFILES_ACTIVE: ${MILJO}
+      FORBUND: ${FORBUND:?Ange FORBUND, namnet på förbundets fil i mappen forbund, till exempel medelpad}
       EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:-}
       DB_HOST: rtj-${MILJO}-db
       DB_PASSWORD: ${DB_PASSWORD:?Ange DB_PASSWORD}

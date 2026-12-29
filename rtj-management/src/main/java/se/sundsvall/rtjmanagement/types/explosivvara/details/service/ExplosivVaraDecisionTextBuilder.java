@@ -3,11 +3,13 @@ package se.sundsvall.rtjmanagement.types.explosivvara.details.service;
 import java.util.List;
 import java.util.Optional;
 import java.util.StringJoiner;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
 import se.sundsvall.rtjmanagement.types.explosivvara.details.integration.db.model.ExplosivVaraDetailsEntity;
 import se.sundsvall.rtjmanagement.types.explosivvara.explosivgoods.integration.db.model.ExplosivGoodsProductEntity;
 
 import static se.sundsvall.rtjmanagement.shared.DecisionTexts.MAX_DESCRIPTION_LENGTH;
 import static se.sundsvall.rtjmanagement.shared.DecisionTexts.joinWithin;
+import static se.sundsvall.rtjmanagement.shared.DecisionTexts.overklagande;
 
 /**
  * Composes the formal tillståndsbeslut text for an explosiv-vara permit from the structured
@@ -28,19 +30,19 @@ public final class ExplosivVaraDecisionTextBuilder {
 	private static final String GODKANNANDE = "Godkända föreståndare och deltagare anges i bilaga till beslutet.";
 	private static final String NATEV = "Uppgifter om tillstånd och godkända personer registreras i NATEV (Nationellt tillståndsregister explosiv vara).";
 	private static final String VILLKOR = "Villkor: hanteringen ska ske i enlighet med de uppgifter och handlingar som ligger till grund för tillståndet; väsentliga förändringar av hanteringen eller hanterade mängder kräver nytt tillstånd.";
-	private static final String OVERKLAGANDE = "Detta beslut kan överklagas skriftligt till Länsstyrelsen i Västernorrlands län inom tre (3) veckor från delgivning; överklagandet skickas till Medelpads Räddningstjänstförbund.";
 
 	private ExplosivVaraDecisionTextBuilder() {}
 
-	public static String buildApprovalDescription(final ExplosivVaraDetailsEntity details, final List<ExplosivGoodsProductEntity> products) {
+	public static String buildApprovalDescription(final ExplosivVaraDetailsEntity details, final List<ExplosivGoodsProductEntity> products, final Forbund forbund) {
 		final var start = new StringBuilder("Tillstånd till hantering av explosiv vara beviljas.");
-		Optional.ofNullable(details).map(ExplosivVaraDetailsEntity::getFastighetsbeteckning)
+		final var fastighet = Optional.ofNullable(details).map(ExplosivVaraDetailsEntity::getFastighetsbeteckning).orElse(null);
+		Optional.ofNullable(fastighet)
 			.filter(f -> !f.isBlank())
 			.ifPresent(f -> start.append(" Hanteringsplats: ").append(f).append("."));
 		start.append(" ").append(LAGSTOD);
 		start.append(" Tillståndet omfattar följande explosiva varor: ");
 
-		final var end = String.join(" ", ".", TILLSTANDSTID, GODKANNANDE, NATEV, VILLKOR, OVERKLAGANDE);
+		final var end = String.join(" ", ".", TILLSTANDSTID, GODKANNANDE, NATEV, VILLKOR, overklagande(forbund, fastighet));
 
 		// Vid platsbrist kortas varulistan. Villkoren och överklagandehänvisningen ska alltid finnas med.
 		return start + formatProducts(products, MAX_DESCRIPTION_LENGTH - start.length() - end.length()) + end;

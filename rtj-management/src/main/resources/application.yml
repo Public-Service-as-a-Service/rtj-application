@@ -94,9 +94,6 @@ egensotning:
     # Antal år ett godkänt egensotningsmedgivande gäller (default 6). 0 = gäller tillsvidare
     # (inget utgångsdatum, inga förnyelsepåminnelser). Kan överstyras per miljö (EGENSOTNING_VALIDITY_YEARS).
     years: 6
-  # Tillåtna registerområden (förbundets kommuner) för egensotning. Tom lista = ingen begränsning.
-  # POC: lokal kontroll mot fastighetsbeteckningens inledande område; ersätts av Lantmäteri/WSO2-slagning.
-  allowed-districts: Sundsvall,Timrå,Ånge
 #========================================
 # Notification settings
 #========================================

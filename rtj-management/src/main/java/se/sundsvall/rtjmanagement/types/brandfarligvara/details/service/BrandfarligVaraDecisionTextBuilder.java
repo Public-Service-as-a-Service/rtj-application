@@ -3,11 +3,13 @@ package se.sundsvall.rtjmanagement.types.brandfarligvara.details.service;
 import java.util.List;
 import java.util.Optional;
 import java.util.StringJoiner;
+import se.sundsvall.rtjmanagement.forbund.Forbund;
 import se.sundsvall.rtjmanagement.types.brandfarligvara.details.integration.db.model.BrandfarligVaraDetailsEntity;
 import se.sundsvall.rtjmanagement.types.brandfarligvara.hazardousgoods.integration.db.model.HazardousGoodsProductEntity;
 
 import static se.sundsvall.rtjmanagement.shared.DecisionTexts.MAX_DESCRIPTION_LENGTH;
 import static se.sundsvall.rtjmanagement.shared.DecisionTexts.joinWithin;
+import static se.sundsvall.rtjmanagement.shared.DecisionTexts.overklagande;
 
 /**
  * Composes the formal tillståndsbeslut text for a brandfarlig-vara permit from the structured
@@ -26,19 +28,19 @@ public final class BrandfarligVaraDecisionTextBuilder {
 	private static final String LAGSTOD = "Beslutet är fattat med stöd av 16–19 §§ lagen (2010:1011) om brandfarliga och explosiva varor (LBE).";
 	private static final String TILLSTANDSTID = "Tillståndet gäller i fem (5) år från beslutsdatum, dock längst till nästkommande fasta datum (1 mars, 1 juni, 1 september eller 1 december).";
 	private static final String VILLKOR = "Villkor: hanteringen ska ske i enlighet med de uppgifter och handlingar som ligger till grund för tillståndet; väsentliga förändringar av hanteringen eller hanterade mängder kräver nytt tillstånd.";
-	private static final String OVERKLAGANDE = "Detta beslut kan överklagas skriftligt till Länsstyrelsen i Västernorrlands län inom tre (3) veckor från delgivning; överklagandet skickas till Medelpads Räddningstjänstförbund.";
 
 	private BrandfarligVaraDecisionTextBuilder() {}
 
-	public static String buildApprovalDescription(final BrandfarligVaraDetailsEntity details, final List<HazardousGoodsProductEntity> products) {
+	public static String buildApprovalDescription(final BrandfarligVaraDetailsEntity details, final List<HazardousGoodsProductEntity> products, final Forbund forbund) {
 		final var start = new StringBuilder("Tillstånd till hantering av brandfarlig vara beviljas.");
-		Optional.ofNullable(details).map(BrandfarligVaraDetailsEntity::getFastighetsbeteckning)
+		final var fastighet = Optional.ofNullable(details).map(BrandfarligVaraDetailsEntity::getFastighetsbeteckning).orElse(null);
+		Optional.ofNullable(fastighet)
 			.filter(f -> !f.isBlank())
 			.ifPresent(f -> start.append(" Hanteringsplats: ").append(f).append("."));
 		start.append(" ").append(LAGSTOD);
 		start.append(" Tillståndet omfattar följande brandfarliga varor: ");
 
-		final var end = String.join(" ", ".", TILLSTANDSTID, VILLKOR, OVERKLAGANDE);
+		final var end = String.join(" ", ".", TILLSTANDSTID, VILLKOR, overklagande(forbund, fastighet));
 
 		// Vid platsbrist kortas varulistan. Villkoren och överklagandehänvisningen ska alltid finnas med.
 		return start + formatProducts(products, MAX_DESCRIPTION_LENGTH - start.length() - end.length()) + end;

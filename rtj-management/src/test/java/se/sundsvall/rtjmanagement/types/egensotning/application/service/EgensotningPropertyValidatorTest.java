@@ -1,6 +1,5 @@
 package se.sundsvall.rtjmanagement.types.egensotning.application.service;
 
-import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +12,8 @@ import se.sundsvall.rtjmanagement.types.egensotning.details.integration.lantmate
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static se.sundsvall.rtjmanagement.forbund.TestForbund.MEDELPAD;
+import static se.sundsvall.rtjmanagement.forbund.TestForbund.PROVFORBUND;
 import static se.sundsvall.rtjmanagement.types.egensotning.EgensotningTestSupport.assertProblem;
 
 @ExtendWith(MockitoExtension.class)
@@ -25,7 +26,7 @@ class EgensotningPropertyValidatorTest {
 
 	@BeforeEach
 	void setUp() {
-		validator = new EgensotningPropertyValidator(lantmaterietIntegration, List.of("Sundsvall", "Timrå", "Ånge"));
+		validator = new EgensotningPropertyValidator(lantmaterietIntegration, MEDELPAD);
 	}
 
 	@Test
@@ -56,6 +57,14 @@ class EgensotningPropertyValidatorTest {
 		lantmaterietReturns("Ånge Testbyn 1:1", " ");
 
 		assertThatCode(() -> validator.assertValid("Ånge Testbyn 1:1")).doesNotThrowAnyException();
+	}
+
+	@Test
+	void errorNamesTheMunicipalitiesOfTheForbund() {
+		final var provforbund = new EgensotningPropertyValidator(lantmaterietIntegration, PROVFORBUND);
+
+		assertThatCode(() -> provforbund.assertValid("Norra Provköping Testbyn 1:1")).doesNotThrowAnyException();
+		assertProblem(() -> provforbund.assertValid("Sundsvall Testbyn 1:1"), BAD_REQUEST, "fel område", "Provstad, Norra Provköping");
 	}
 
 	private void lantmaterietReturns(final String submitted, final String canonical) {
