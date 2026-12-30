@@ -3,6 +3,7 @@ package se.sundsvall.operaton.apptest;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.io.IOException;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -12,8 +13,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.operaton.bpm.engine.HistoryService;
+import org.operaton.bpm.engine.ManagementService;
 import org.operaton.bpm.engine.RepositoryService;
 import org.operaton.bpm.engine.RuntimeService;
+import org.operaton.bpm.engine.runtime.JobQuery;
 import org.operaton.bpm.model.bpmn.instance.ServiceTask;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
@@ -32,6 +35,7 @@ import se.sundsvall.operaton.workers.framework.TopicRegistry;
 import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.created;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.matching;
 import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
 import static com.github.tomakehurst.wiremock.client.WireMock.noContent;
@@ -58,11 +62,18 @@ import static org.springframework.http.MediaType.MULTIPART_FORM_DATA;
 @TestPropertySource(properties = {
 	"operaton.deploy-at-startup=bpmn/egensotning.bpmn",
 	"integration.rtj-management.case-workers=handlaggare1,handlaggare2",
-	"integration.simulated.systems=polisen,miljokontoret,remissinstans,natev",
+	"integration.simulated.systems=polisen,miljokontoret,remissinstans,natev,daedalos",
 	"scheduler.polisen-request-statement.cron=* * * * * *",
 	"scheduler.miljokontoret-request-consultation.cron=* * * * * *",
 	"scheduler.remissinstans-send-remiss.cron=* * * * * *",
+	"scheduler.miljokontoret-send-decision.cron=* * * * * *",
 	"scheduler.natev-register-permit.cron=* * * * * *",
+	"scheduler.natev-remove-permit.cron=* * * * * *",
+	"scheduler.daedalos-register-permit.cron=* * * * * *",
+	"scheduler.daedalos-remove-permit.cron=* * * * * *",
+	"scheduler.rtj-check-remiss.cron=* * * * * *",
+	"scheduler.rtj-create-remiss.cron=* * * * * *",
+	"scheduler.rtj-remind-case-worker.cron=* * * * * *",
 	"scheduler.rtj-add-note.cron=* * * * * *",
 	"scheduler.rtj-add-errand-decision.cron=* * * * * *",
 	"scheduler.rtj-update-errand.cron=* * * * * *",
@@ -77,6 +88,9 @@ class ProcessModelsIT extends AbstractAppTest {
 	private static final String BRANDFARLIG_VARA = "Hantera ansökan om tillstånd för brandfarlig vara";
 	private static final String EXPLOSIV_VARA = "Hantera ansökan om tillstånd för explosiv vara";
 
+	private static final String POLICE_REMISS = "polisens-remiss";
+	private static final String VALID_UNTIL = "2099-12-31";
+
 	private static final Duration PROCESS_TIMEOUT = Duration.ofSeconds(90);
 
 	@Autowired
@@ -87,6 +101,9 @@ class ProcessModelsIT extends AbstractAppTest {
 
 	@Autowired
 	private HistoryService historyService;
+
+	@Autowired
+	private ManagementService managementService;
 
 	@Autowired
 	private TopicRegistry topicRegistry;
@@ -116,7 +133,9 @@ class ProcessModelsIT extends AbstractAppTest {
 		wiremock.stubFor(patch(urlEqualTo(errandPath)).willReturn(noContent()));
 		wiremock.stubFor(post(errandPath + "/decisions").willReturn(created()));
 		wiremock.stubFor(post(errandPath + "/permits").willReturn(created()));
-		wiremock.stubFor(post(errandPath + "/remisser").willReturn(created()));
+		wiremock.stubFor(get(urlEqualTo(errandPath)).willReturn(okJson("""
+			{"assignedUserId": "tilldelad"}""")));
+		wiremock.stubFor(post(errandPath + "/remisser").willReturn(created().withHeader("Location", errandPath + "/remisser/" + POLICE_REMISS)));
 		wiremock.stubFor(post(errandPath + "/notes").willReturn(created()));
 		wiremock.stubFor(post(errandPath + "/notifications").willReturn(created()));
 		wiremock.stubFor(post(errandPath + "/egensotning-details/validate-documents").willReturn(okJson("""
@@ -183,9 +202,9 @@ class ProcessModelsIT extends AbstractAppTest {
 	@Test
 	void test04_emailIsRedirected() throws IOException {
 		deployAllModels();
-		stubVerification("explosiv-vara-details", "NEEDS_SUPPLEMENT");
+		stubVerification("NEEDS_SUPPLEMENT");
 
-		start(EXPLOSIV_VARA);
+		startEgensotning();
 
 		awaitMessage("komplettering-received");
 		wiremock.verify(1, postRequestedFor(urlEqualTo("/api-messaging/2281/email"))
@@ -216,100 +235,225 @@ class ProcessModelsIT extends AbstractAppTest {
 		verifyEverySender(1);
 	}
 
-	/** The processes ask for what is missing, and then leave the errand to the case worker. */
+	/** The first contact is by phone, so the case worker is told what is missing and the applicant gets no email. */
 	@ParameterizedTest
 	@CsvSource({
 		"Hantera ansökan om tillstånd för brandfarlig vara, brandfarlig-vara-details",
 		"Hantera ansökan om tillstånd för explosiv vara, explosiv-vara-details"
 	})
-	void test07_permitIsHandledAfterASupplement(final String process, final String details) throws IOException {
+	void test07_theCaseWorkerIsToldWhatIsMissing(final String process, final String details) throws IOException {
 		deployAllModels();
 		stubVerification(details, "NEEDS_SUPPLEMENT");
 
 		start(process);
-		awaitMessage("komplettering-received");
-		verifyStatus("AWAITING_SUPPLEMENTATION");
-		verifyEmail("Det här saknas: minst en bilaga.");
-		verifyNote("#tillstand {\"typ\":\"KOMPLETTERING\",\"text\":\"Det här saknas: minst en bilaga\"}\nKomplettering begärd automatiskt. Det här saknas: minst en bilaga");
+		awaitActivity("HandlaggarenHandlagger");
+		verifyReminder("Uppgifter saknas i ansökan: minst en bilaga. Ring sökanden");
 
+		// Every supplement is checked.
 		stubVerification(details, "NEEDS_MANUAL_REVIEW");
 		correlate("komplettering-received", Map.of());
+		await().atMost(PROCESS_TIMEOUT).untilAsserted(() -> wiremock.verify(2, postRequestedFor(urlEqualTo(errandPath + "/" + details + "/verify"))));
 		awaitActivity("HandlaggarenHandlagger");
-
-		// The case worker asks for supplements too. The process takes them in and goes on waiting.
-		correlate("komplettering-received", Map.of());
-		awaitActivity("HandlaggarenHandlagger");
-		wiremock.verify(2, postRequestedFor(urlEqualTo(errandPath + "/" + details + "/verify")));
+		verifyReminder("Uppgifter saknas i ansökan: minst en bilaga. Ring sökanden");
 
 		correlate("beslut-fattat", Map.of("beviljat", false));
 		awaitEnd("Avslutat");
-		verifyTheDecisionIsLeftToTheCaseWorker();
-		verifyNotes(1);
-		verifyEverySender(1);
-	}
-
-	@ParameterizedTest
-	@CsvSource({
-		"Hantera ansökan om tillstånd för brandfarlig vara, brandfarlig-vara-details, Avslutat, 3",
-		"Hantera ansökan om tillstånd för explosiv vara, explosiv-vara-details, TillstandRegistrerat, 4"
-	})
-	void test08_remisserAreSentAndTheGrantedPermitIsFollowedUp(final String process, final String details, final String end, final int notes) throws IOException {
-		deployAllModels();
-		stubVerification(details, "NEEDS_MANUAL_REVIEW");
-
-		start(process);
-		// At the same time, so that one would get the other's recipient if they shared variables.
-		sendRemiss("POLIS", "Polisen i norr");
-		sendRemiss("MILJOKONTOR", "Miljökontoret i söder");
-		sendRemiss("LANSSTYRELSE", "Länsstyrelsen i öster");
-		await().atMost(PROCESS_TIMEOUT).untilAsserted(() -> {
-			verifyNoteStarts("Remissen till Polisen i norr är skickad. Referens: SIMULERAD-POLISEN-");
-			verifyNoteStarts("Remissen till Miljökontoret i söder är skickad. Referens: SIMULERAD-MILJOKONTORET-");
-			verifyNoteStarts("Remissen till Länsstyrelsen i öster är skickad. Referens: SIMULERAD-REMISSINSTANS-");
-		});
-		awaitActivity("HandlaggarenHandlagger");
-
-		correlate("beslut-fattat", Map.of("beviljat", true));
-
-		awaitEnd(end);
-		verifyNotes(notes);
 		verifyTheDecisionIsLeftToTheCaseWorker();
 		verifyEverySender(0);
 	}
 
 	@Test
-	void test09_explosivesPermitIsRegisteredInNatev() throws IOException {
+	void test08_thePoliceAreNotifiedAtOnceAboutExplosives() throws IOException {
 		deployAllModels();
 		stubVerification("explosiv-vara-details", "NEEDS_MANUAL_REVIEW");
 
 		start(EXPLOSIV_VARA);
-		correlate("beslut-fattat", Map.of("beviljat", true));
 
-		awaitEnd("TillstandRegistrerat");
-		wiremock.verify(1, postRequestedFor(urlEqualTo(errandPath + "/notes")).withRequestBody(matchingJsonPath("$.body",
-			matching("(?s)#tillstand \\{\"typ\":\"NATEV\",\"referens\":\"SIMULERAD-NATEV-[0-9a-f]{8}\",\"datum\":\"%s\"}\\nTillståndet och godkända personer .*".formatted(LocalDate.now())))));
+		await().atMost(PROCESS_TIMEOUT).untilAsserted(() -> verifyNoteContains("Remissen till Polismyndigheten ("));
+		verifyNoteContains("Svar senast %s. Referens: SIMULERAD-POLISEN-".formatted(LocalDate.now().plusDays(21)));
+		wiremock.verify(1, postRequestedFor(urlEqualTo(errandPath + "/remisser"))
+			.withRequestBody(matchingJsonPath("$.instans", equalTo("POLIS")))
+			.withRequestBody(matchingJsonPath("$.dueAt", equalTo(LocalDate.now().plusDays(21).toString()))));
+		verifyStatus("AWAITING_POLICE_STATEMENT");
+
+		stubRemiss(POLICE_REMISS, "SENT");
+		fireTimer("SvarSenast");
+		awaitReminder("skulle ha besvarats senast %s.".formatted(LocalDate.now().plusDays(21)));
 	}
 
-	/** The case worker may decide on what there is, although the process still waits for the applicant. */
+	@Test
+	void test09_remisserAreSentAndWatchedOneByOne() throws IOException {
+		deployAllModels();
+		stubVerification("brandfarlig-vara-details", "NEEDS_MANUAL_REVIEW");
+
+		start(BRANDFARLIG_VARA);
+		// At the same time, so that one would get the other's recipient if they shared variables.
+		sendRemiss("POLIS", "Polisen i norr", "2098-01-01");
+		sendRemiss("MILJOKONTOR", "Miljökontoret i söder", "2098-01-02");
+		sendRemiss("LANSSTYRELSE", "Länsstyrelsen i öster", "2098-01-03");
+		await().atMost(PROCESS_TIMEOUT).untilAsserted(() -> {
+			verifyNoteContains("Remissen till Polisen i norr är skickad. Svar senast 2098-01-01. Referens: SIMULERAD-POLISEN-");
+			verifyNoteContains("Remissen till Miljökontoret i söder är skickad. Svar senast 2098-01-02. Referens: SIMULERAD-MILJOKONTORET-");
+			verifyNoteContains("Remissen till Länsstyrelsen i öster är skickad. Svar senast 2098-01-03. Referens: SIMULERAD-REMISSINSTANS-");
+		});
+
+		stubRemiss("remiss-POLIS", "RESPONDED");
+		stubRemiss("remiss-MILJOKONTOR", "SENT");
+		stubRemiss("remiss-LANSSTYRELSE", "RESPONDED");
+		await().atMost(PROCESS_TIMEOUT).until(() -> timers("SvarSenast").count() == 3);
+		timers("SvarSenast").list().forEach(job -> managementService.executeJob(job.getId()));
+
+		awaitReminder("Remissen till Miljökontoret i söder skulle ha besvarats senast 2098-01-02.");
+		await().atMost(PROCESS_TIMEOUT).until(() -> runtimeService.createExecutionQuery().processInstanceBusinessKey(errandId).activityId("KontrolleraRemiss").count() == 0);
+		verifyReminders(1);
+		verifyTheDecisionIsLeftToTheCaseWorker();
+	}
+
+	@Test
+	void test10_theFirstCheckIsWatchedForThreeWeeks() throws IOException {
+		startBrandfarligVara();
+		assertThat(timers("ForstaKontrollensTid").singleResult().getDuedate())
+			.isCloseTo(Instant.now().plus(Duration.ofDays(21)), Duration.ofHours(2).toMillis());
+
+		fireTimer("ForstaKontrollensTid");
+
+		awaitReminder("Tre veckor har gått sedan ansökan kom in.");
+	}
+
+	@ParameterizedTest
+	@CsvSource({
+		"komplettering-begard, ''", "handlaggningstid-satt, 2098-06-01"
+	})
+	void test11_noReminderWhenTheFirstCheckIsDone(final String message, final String deadline) throws IOException {
+		startBrandfarligVara();
+		correlate(message, Map.of("forstaKontrollKlar", true, "fristDatum", deadline, "paminnelseDatum", "2098-05-18"));
+
+		fireTimer("ForstaKontrollensTid");
+
+		awaitTimers("ForstaKontrollensTid", 0);
+		verifyReminders(0);
+	}
+
+	@Test
+	void test12_onlyTheDeadlineThatStillAppliesGivesAReminder() throws IOException {
+		startBrandfarligVara();
+		correlate("handlaggningstid-satt", Map.of("forstaKontrollKlar", true, "fristDatum", "2098-06-01", "paminnelseDatum", "2098-05-18"));
+		correlate("handlaggningstid-satt", Map.of("forstaKontrollKlar", true, "fristDatum", "2098-09-01", "paminnelseDatum", "2098-08-18"));
+
+		awaitTimers("PaminnelseDags", 2);
+		timers("PaminnelseDags").orderByJobDuedate().asc().list().forEach(job -> managementService.executeJob(job.getId()));
+
+		awaitReminder("Beslut ska fattas senast 2098-09-01.");
+		verifyReminders(1);
+
+		// A new request for a supplement voids the deadline.
+		correlate("handlaggningstid-satt", Map.of("forstaKontrollKlar", true, "fristDatum", "2098-12-01", "paminnelseDatum", "2098-11-17"));
+		correlate("komplettering-begard", Map.of("forstaKontrollKlar", true, "fristDatum", ""));
+		fireTimer("PaminnelseDags");
+		awaitTimers("PaminnelseDags", 0);
+		verifyReminders(1);
+	}
+
+	@Test
+	void test13_theExplosivesPermitIsRegisteredAndRemovedWhenRevoked() throws IOException {
+		deployAllModels();
+		stubVerification("explosiv-vara-details", "NEEDS_MANUAL_REVIEW");
+
+		start(EXPLOSIV_VARA);
+		correlate("beslut-fattat", Map.of("beviljat", true, "giltigtTill", VALID_UNTIL, "kopiaTill", "Miljökontoret i söder"));
+
+		awaitMessage("tillstand-aterkallat");
+		wiremock.verify(1, postRequestedFor(urlEqualTo(errandPath + "/notes")).withRequestBody(matchingJsonPath("$.body",
+			matching("(?s)#tillstand \\{\"typ\":\"NATEV\",\"referens\":\"SIMULERAD-NATEV-[0-9a-f]{8}\",\"datum\":\"%s\"}\\nTillståndet och godkända personer .*".formatted(LocalDate.now())))));
+		verifyNoteContains("registrerade i DAEDALOS. Gäller till 2099-12-31. Referens: SIMULERAD-DAEDALOS-");
+		verifyNoteContains("Kopia av beslutet är skickad till Miljökontoret i söder. Referens: SIMULERAD-MILJOKONTORET-");
+
+		correlate("tillstand-aterkallat", Map.of());
+
+		awaitEnd("AterkallelsenRegistrerad");
+		verifyNoteContains("Tillståndet är återkallat och borttaget ur NATEV och DAEDALOS.");
+		assertThat(historyService.createHistoricActivityInstanceQuery().processInstanceId(getInstance()).activityId("TaBortUrNatev").finished().count()).isEqualTo(1);
+		assertThat(historyService.createHistoricActivityInstanceQuery().processInstanceId(getInstance()).activityId("TaBortUrDaedalos").finished().count()).isEqualTo(1);
+		verifyTheDecisionIsLeftToTheCaseWorker();
+	}
+
+	@Test
+	void test14_theProcessEndsWhenThePermitExpires() throws IOException {
+		startBrandfarligVara();
+		correlate("beslut-fattat", Map.of("beviljat", true, "giltigtTill", VALID_UNTIL, "kopiaTill", ""));
+
+		fireTimer("TillstandLoptUt");
+
+		awaitEnd("GiltighetstidenSlut");
+		verifyNotes(1);
+		verifyNoteContains("registrerade i DAEDALOS. Gäller till 2099-12-31.");
+	}
+
+	/** The case worker may decide on what there is, although remisser and deadlines are still being watched. */
 	@ParameterizedTest
 	@CsvSource({
 		"Hantera ansökan om tillstånd för brandfarlig vara, brandfarlig-vara-details",
 		"Hantera ansökan om tillstånd för explosiv vara, explosiv-vara-details"
 	})
-	void test10_aDecisionEndsTheProcessWhereverItIs(final String process, final String details) throws IOException {
+	void test15_aDecisionEndsEverythingThatIsWatched(final String process, final String details) throws IOException {
 		deployAllModels();
 		stubVerification(details, "NEEDS_SUPPLEMENT");
 
 		start(process);
-		awaitActivity("KompletteringMottagen");
+		sendRemiss("MILJOKONTOR", "Miljökontoret i söder", "2098-01-02");
+		correlate("handlaggningstid-satt", Map.of("forstaKontrollKlar", true, "fristDatum", "2098-06-01", "paminnelseDatum", "2098-05-18"));
+		awaitActivity("HandlaggarenHandlagger");
 		correlate("beslut-fattat", Map.of("beviljat", false));
 
 		awaitEnd("Avslutat");
-		verifyNotes(1);
 	}
 
-	private void sendRemiss(final String instans, final String recipient) {
-		correlate("remiss-skickad", Map.of("instans", instans, "recipient", recipient, "dueAt", "2027-01-20", "remissId", UUID.randomUUID().toString()));
+	private void startBrandfarligVara() throws IOException {
+		deployAllModels();
+		stubVerification("brandfarlig-vara-details", "NEEDS_MANUAL_REVIEW");
+		start(BRANDFARLIG_VARA);
+		awaitActivity("HandlaggarenHandlagger");
+	}
+
+	private String getInstance() {
+		return historyService.createHistoricProcessInstanceQuery().processInstanceBusinessKey(errandId).singleResult().getId();
+	}
+
+	private JobQuery timers(final String activityId) {
+		return managementService.createJobQuery().processInstanceId(getInstance()).activityId(activityId).timers();
+	}
+
+	private void awaitTimers(final String activityId, final int count) {
+		await().atMost(PROCESS_TIMEOUT).until(() -> timers(activityId).count() == count);
+	}
+
+	private void fireTimer(final String activityId) {
+		awaitTimers(activityId, 1);
+		managementService.executeJob(timers(activityId).singleResult().getId());
+	}
+
+	private void stubRemiss(final String remissId, final String status) {
+		wiremock.stubFor(get(urlEqualTo(errandPath + "/remisser/" + remissId)).willReturn(okJson("""
+			{"id": "%s", "status": "%s"}""".formatted(remissId, status))));
+	}
+
+	private void awaitReminder(final String text) {
+		await().atMost(PROCESS_TIMEOUT).untilAsserted(() -> verifyReminder(text));
+	}
+
+	private void verifyReminder(final String text) {
+		verifyNoteContains(text);
+		wiremock.verify(1, postRequestedFor(urlEqualTo(errandPath + "/notifications"))
+			.withRequestBody(matchingJsonPath("$.ownerId", equalTo("tilldelad")))
+			.withRequestBody(matchingJsonPath("$.description", containing(text))));
+	}
+
+	private void verifyReminders(final int reminders) {
+		wiremock.verify(reminders, postRequestedFor(urlEqualTo(errandPath + "/notifications")));
+	}
+
+	private void sendRemiss(final String instans, final String recipient, final String dueAt) {
+		correlate("remiss-skickad", Map.of("instans", instans, "recipient", recipient, "dueAt", dueAt, "remissId", "remiss-" + instans));
 	}
 
 	private void awaitActivity(final String activityId) {
@@ -317,14 +461,10 @@ class ProcessModelsIT extends AbstractAppTest {
 			.processInstanceBusinessKey(errandId).activityId(activityId).count() == 1);
 	}
 
-	private void verifyNote(final String body) {
+	private void verifyNoteContains(final String text) {
 		wiremock.verify(1, postRequestedFor(urlEqualTo(errandPath + "/notes"))
 			.withRequestBody(matchingJsonPath("$.author", equalTo("Processmotorn")))
-			.withRequestBody(matchingJsonPath("$.body", equalTo(body))));
-	}
-
-	private void verifyNoteStarts(final String text) {
-		wiremock.verify(1, postRequestedFor(urlEqualTo(errandPath + "/notes")).withRequestBody(matchingJsonPath("$.body", containing(text))));
+			.withRequestBody(matchingJsonPath("$.body", containing(text))));
 	}
 
 	private void verifyNotes(final int notes) {
@@ -333,7 +473,7 @@ class ProcessModelsIT extends AbstractAppTest {
 
 	/** The case workers' view records these. The process would do it a second time. */
 	private void verifyTheDecisionIsLeftToTheCaseWorker() {
-		for (final var path : List.of("/decisions", "/permits", "/remisser")) {
+		for (final var path : List.of("/decisions", "/permits")) {
 			wiremock.verify(0, postRequestedFor(urlEqualTo(errandPath + path)));
 		}
 		wiremock.verify(0, patchRequestedFor(urlEqualTo(errandPath)).withRequestBody(matchingJsonPath("$.status", matching("DECIDED|REJECTED"))));

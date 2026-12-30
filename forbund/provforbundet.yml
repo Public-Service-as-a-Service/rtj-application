@@ -14,6 +14,7 @@ kommuner:
     remiss:
       mottagare: Miljöenheten, Provstads kommun
       allaArenden: true
+      kopiaAvBeslut: true
       anvisning: alla ärenden på remiss till miljöenheten (miljo@provstad.example).
   - namn: Norra Provköping
     lansstyrelse: Länsstyrelsen i Norra Provlän
@@ -21,6 +22,7 @@ kommuner:
     remiss:
       mottagare: Samhällsbyggnad, Norra Provköpings kommun
       allaArenden: false
+      kopiaAvBeslut: false
       anvisning: samhällsbyggnad vill bara ha ärenden nära vattentäkter (miljo@norraprovkoping.example).
 giltighet:
   egenSotning: 4

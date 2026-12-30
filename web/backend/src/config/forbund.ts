@@ -105,6 +105,12 @@ export const remissreglerFor = (kommun: string | undefined, f: Forbund = forbund
   kommun: f.kommuner.find(k => k.namn === kommun)?.remiss,
 });
 
+/** Mottagaren av en kopia av beviljade tillstånd, om fastighetens eller anläggningens kommun vill ha en. */
+export const kopiaAvBeslutTill = (plats: string | null | undefined, f: Forbund = forbund()): string | undefined => {
+  const regel = remissreglerFor(kommunForFastighet(plats, kommunnamn(f)) ?? undefined, f).kommun;
+  return regel?.kopiaAvBeslut ? regel.mottagare : undefined;
+};
+
 /** Hänvisning till ett avsnitt i förbundets riktlinje, som lista: tom när förbundet inte har angett någon. */
 export const riktlinjeLbe = (avsnitt: string, f: Forbund = forbund()): string[] => (f.riktlinjeLbe ? [`${f.riktlinjeLbe}${avsnitt}`] : []);
 

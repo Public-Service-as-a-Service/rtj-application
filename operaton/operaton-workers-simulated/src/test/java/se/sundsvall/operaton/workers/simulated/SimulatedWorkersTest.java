@@ -52,7 +52,11 @@ class SimulatedWorkersTest {
 			worker("polisen-request-statement", "polisen", PolisenRequestStatementWorker::new),
 			worker("miljokontoret-request-consultation", "miljokontoret", MiljokontoretRequestConsultationWorker::new),
 			worker("remissinstans-send-remiss", "remissinstans", RemissinstansSendRemissWorker::new),
-			worker("natev-register-permit", "natev", NatevRegisterPermitWorker::new));
+			worker("miljokontoret-send-decision", "miljokontoret", MiljokontoretSendDecisionWorker::new),
+			worker("natev-register-permit", "natev", NatevRegisterPermitWorker::new),
+			worker("natev-remove-permit", "natev", NatevRemovePermitWorker::new),
+			worker("daedalos-register-permit", "daedalos", DaedalosRegisterPermitWorker::new),
+			worker("daedalos-remove-permit", "daedalos", DaedalosRemovePermitWorker::new));
 	}
 
 	private static VariableMap input() {
@@ -60,7 +64,8 @@ class SimulatedWorkersTest {
 			.putValue("errandId", "errand-1")
 			.putValue("remissId", "remiss-1")
 			.putValue("recipient", "Mottagaren")
-			.putValue("dueAt", "2027-01-20");
+			.putValue("dueAt", "2027-01-20")
+			.putValue("giltigtTill", "2029-12-31");
 	}
 
 	private void stubTask(final String topic, final VariableMap variables) {
@@ -122,5 +127,17 @@ class SimulatedWorkersTest {
 		new NatevRegisterPermitWorker(externalTaskServiceMock, new SimulationProperties(List.of("natev"))).execute();
 
 		verify(externalTaskServiceMock).handleFailure(eq("task-1"), any(), contains("'errandId' is missing"), eq(0), eq(0L));
+	}
+
+	@Test
+	void aCopyOfTheDecisionNeedsARecipientAndDaedalosNeedsTheValidity() {
+		stubTask("miljokontoret-send-decision", Variables.createVariables().putValue("errandId", "errand-1"));
+		stubTask("daedalos-register-permit", Variables.createVariables().putValue("errandId", "errand-1"));
+
+		new MiljokontoretSendDecisionWorker(externalTaskServiceMock, new SimulationProperties(List.of("miljokontoret"))).execute();
+		new DaedalosRegisterPermitWorker(externalTaskServiceMock, new SimulationProperties(List.of("daedalos"))).execute();
+
+		verify(externalTaskServiceMock).handleFailure(eq("task-1"), any(), contains("'recipient' is missing"), eq(0), eq(0L));
+		verify(externalTaskServiceMock).handleFailure(eq("task-1"), any(), contains("'giltigtTill' is missing"), eq(0), eq(0L));
 	}
 }

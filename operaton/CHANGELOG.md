@@ -4,6 +4,11 @@ Every change to the service, newest date first. One short line per change.
 
 ## 2026-12-30
 
+- Notify the police as soon as an application for explosiv vara comes in.
+- Ask the case worker to phone the applicant when something is missing, instead of sending an email.
+- Remind the case worker about late answers to remisser, the first check and the last day to decide.
+- Register granted permits in DAEDALOS, send a copy of the decision where the municipality wants one, and remove revoked permits from NATEV and DAEDALOS.
+- Add the `rtj-check-remiss` and `rtj-remind-case-worker` workers, and a last day to answer in `rtj-create-remiss`.
 - Let the case worker drive the brandfarlig vara and explosiv vara processes through `remiss-skickad`, `komplettering-received` and `beslut-fattat`.
 - Remove the steps from both models that record what `web/` already records: remisser, decisions, permits and the emails about them.
 - Add `operaton-workers-simulated` with stand-ins for the police, the environmental office, other authorities and NATEV.

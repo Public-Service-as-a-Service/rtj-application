@@ -419,7 +419,7 @@ export async function kvitteraNotiser(roll: 'admin' | 'citizen', errandId: strin
 export interface Remissregler {
   polisensEpost: string;
   /** Regeln i anläggningens kommun. Saknas när kommunen är okänd. */
-  kommun?: { mottagare: string; allaArenden: boolean; anvisning: string };
+  kommun?: { mottagare: string; allaArenden: boolean; kopiaAvBeslut: boolean; anvisning: string };
 }
 
 export interface ErrandDetail {

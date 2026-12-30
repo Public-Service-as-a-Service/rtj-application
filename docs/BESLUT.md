@@ -30,6 +30,8 @@ Tillägg 2026-12-23: egen sotning körs i den riktiga processmotorn (`operaton/`
 
 Tillägg 2026-12-30: även brandfarlig och explosiv vara körs i den riktiga processmotorn. Handläggaren styr i handläggarvyn och processen följer med. Kopplingarna till polisen, miljökontoren, övriga remissinstanser och NATEV är simulerade, se [MILJOER.md](MILJOER.md#simulerade-kopplingar-till-andra-system).
 
+Tillägg 2026-12-30: tillståndsprocesserna följer räddningstjänstens riktlinje för LBE-tillstånd. Polisen underrättas när ansökan om explosiv vara kommer in, handläggaren ringer sökanden i stället för att processen mejlar, tiderna bevakas och ett återkallat tillstånd tas bort ur registren. DAEDALOS är också simulerat.
+
 ## B7. Det tidigare underlaget är kravkälla (2026-11-17)
 
 Den tidigare AI-prototypen för Draken Räddningstjänsten och dess gapanalys (48 punkter) används som underlag för behoven. Ingen kod tas därifrån.

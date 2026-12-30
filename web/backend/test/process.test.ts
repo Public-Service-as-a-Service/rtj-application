@@ -7,6 +7,8 @@ import { lasIn } from './las-in.ts';
 Object.assign(process.env, { NODE_ENV: 'test', MILJO: 'test', FORBUND: 'medelpad', EPOST_OMDIRIGERAS_TILL: 'test@example.com', LOG_DIR: path.join(os.tmpdir(), 'rtj-process-logg') });
 const { ProcessService, natevHinder } = lasIn<typeof import('../src/services/process.service')>('services/process.service');
 
+const { kopiaAvBeslutTill } = lasIn<typeof import('../src/config/forbund')>('config/forbund');
+
 type Anrop = [string, unknown];
 /** En ärendetjänst som sparar anropen, och som kan svara med fel. */
 function tjanst(fel: { meddelande?: boolean; anteckning?: boolean } = {}) {
@@ -24,25 +26,54 @@ test('processen får veta vad handläggaren och sökanden har gjort', async () =
   const { anrop, process } = tjanst();
   await process.remissSkickad('a', REMISS);
   await process.kompletteringInkommen('a');
-  await process.beslutFattat('a', true, true);
+  await process.kompletteringBegard('a');
+  await process.handlaggningstidSatt('a', '2027-03-10');
+  await process.beviljat('a', { explosiv: true, giltigtTill: '2029-12-30', kopiaTill: 'Miljökontoret' });
+  await process.tillstandAterkallat('a', true);
+  await process.avslagit('a');
   assert.deepEqual(anrop, [
     ['meddelande', { messageName: 'remiss-skickad', variables: REMISS }],
     ['meddelande', { messageName: 'komplettering-received', variables: {} }],
-    ['meddelande', { messageName: 'beslut-fattat', variables: { beviljat: true } }],
+    ['meddelande', { messageName: 'komplettering-begard', variables: { forstaKontrollKlar: true, fristDatum: '' } }],
+    ['meddelande', { messageName: 'handlaggningstid-satt', variables: { forstaKontrollKlar: true, fristDatum: '2027-03-10', paminnelseDatum: '2027-02-24' } }],
+    ['meddelande', { messageName: 'beslut-fattat', variables: { beviljat: true, giltigtTill: '2029-12-30', kopiaTill: 'Miljökontoret' } }],
+    ['meddelande', { messageName: 'tillstand-aterkallat', variables: {} }],
+    ['meddelande', { messageName: 'beslut-fattat', variables: { beviljat: false } }],
   ]);
 });
 
 test('ett fel i motorn stoppar inte handläggaren, men syns i historiken när något måste göras för hand', async () => {
   const { anrop, process } = tjanst({ meddelande: true });
   await process.remissSkickad('a', REMISS);
-  await process.beslutFattat('a', true, true);
-  await process.beslutFattat('a', false, false);
+  await process.beviljat('a', { explosiv: true, kopiaTill: 'Miljökontoret' });
+  await process.beviljat('a', { explosiv: false });
+  await process.tillstandAterkallat('a', false);
+  await process.avslagit('a');
   await process.kompletteringInkommen('a');
+  await process.kompletteringBegard('a');
+  await process.handlaggningstidSatt('a', '2027-03-10');
   assert.deepEqual(anrop.filter(([namn]) => namn === 'anteckning').map(([, body]) => body), [
     { author: 'Processmotorn', body: 'Remissen till Polisen i norr kunde inte skickas automatiskt. Skicka den för hand.' },
-    { author: 'Processmotorn', body: 'Tillståndet kunde inte registreras i NATEV automatiskt. Registrera det under Uppföljning.' },
+    { author: 'Processmotorn', body: 'Processen kunde inte ta hand om det beviljade tillståndet. Gör det här för hand: registrera i NATEV och DAEDALOS, och skicka en kopia av beslutet till Miljökontoret.' },
+    { author: 'Processmotorn', body: 'Processen kunde inte ta hand om det beviljade tillståndet. Gör det här för hand: registrera i DAEDALOS.' },
+    { author: 'Processmotorn', body: 'Det återkallade tillståndet kunde inte tas bort automatiskt. Ta bort det ur DAEDALOS för hand.' },
   ]);
   await tjanst({ meddelande: true, anteckning: true }).process.remissSkickad('a', REMISS);
+});
+
+test('processen får alltid ett slutdatum, annars vet den inte hur länge tillståndet gäller', async () => {
+  const { anrop, process } = tjanst();
+  await process.beviljat('a', { explosiv: true });
+  const { variables } = anrop[0][1] as { variables: { giltigtTill: string; kopiaTill: string } };
+  assert.equal(variables.giltigtTill.slice(0, 4), String(new Date().getUTCFullYear() + 3));
+  assert.equal(variables.kopiaTill, '');
+});
+
+test('bara kommunen som vill ha en kopia av beslutet får den', () => {
+  assert.equal(kopiaAvBeslutTill('Timrå Vivsta 1:1'), 'Miljökontoret, Timrå kommun');
+  assert.equal(kopiaAvBeslutTill('Timrå'), 'Miljökontoret, Timrå kommun');
+  assert.equal(kopiaAvBeslutTill('Sundsvall Bredsand 1:1'), undefined);
+  assert.equal(kopiaAvBeslutTill(undefined), undefined);
 });
 
 test('NATEV registreras för hand först när processen har haft sin chans, och bara en gång', () => {

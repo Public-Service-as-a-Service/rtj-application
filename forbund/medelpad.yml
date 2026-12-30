@@ -14,6 +14,7 @@ kommuner:
     remiss:
       mottagare: Miljökontoret, Sundsvalls kommun
       allaArenden: false
+      kopiaAvBeslut: false
       anvisning: miljökontoret vill ha cisterner för diesel, eldnings- och spillolja, tankstationer, hantering i vattenskyddsområde och försäljningsställen (miljonamnden@sundsvall.se).
   - namn: Timrå
     lansstyrelse: Länsstyrelsen i Västernorrlands län
@@ -21,6 +22,7 @@ kommuner:
     remiss:
       mottagare: Miljökontoret, Timrå kommun
       allaArenden: true
+      kopiaAvBeslut: true
       anvisning: alla tillståndsärenden på remiss till miljökontoret (miljo@timra.se), och en kopia av beslutet.
   - namn: Ånge
     lansstyrelse: Länsstyrelsen i Västernorrlands län
@@ -28,6 +30,7 @@ kommuner:
     remiss:
       mottagare: Bygg- och miljökontoret, Ånge kommun
       allaArenden: true
+      kopiaAvBeslut: false
       anvisning: alla tillståndsärenden på remiss till bygg- och miljökontoret (bygg.miljonamnden@ange.se). De meddelar inom fem dagar om de vill yttra sig.
 
 # Antal år. egenSotning 0 = tills vidare. explosivVara högst 3 (19 b § LBE).

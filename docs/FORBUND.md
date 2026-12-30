@@ -24,6 +24,7 @@ Varje förbund har en egen installation av samma kod. Det som skiljer förbunden
 |---|---|
 | `kommuner[].remiss.mottagare` | Föreslagen mottagare när handläggaren skickar remiss om brandfarlig vara |
 | `kommuner[].remiss.allaArenden` | `true` om kommunen ska ha alla tillståndsärenden på remiss, `false` om den gör ett urval |
+| `kommuner[].remiss.kopiaAvBeslut` | `true` om kommunen ska ha en kopia av beviljade tillstånd för brandfarlig och explosiv vara. Processen skickar den till `mottagare` |
 | `kommuner[].remiss.anvisning` | Hjälptexten för handläggaren. Visas efter kommunens namn och kolon |
 | `giltighet.egenSotning` | Antal år som ett medgivande gäller. `0` betyder tills vidare |
 | `giltighet.brandfarligVara` | Antal år som ett tillstånd gäller |

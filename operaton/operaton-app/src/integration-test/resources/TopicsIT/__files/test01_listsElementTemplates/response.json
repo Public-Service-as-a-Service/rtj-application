@@ -70,5 +70,345 @@
 	{
 		"id": "se.sundsvall.operaton.NatevRegisterPermit",
 		"name": "Natev Register Permit"
+	},
+	{
+		"$schema": "https://unpkg.com/@camunda/element-templates-json-schema/resources/schema.json",
+		"appliesTo": [
+			"bpmn:ServiceTask"
+		],
+		"description": "SIMULATED. Removes a revoked explosives permit from NATEV. Answers with a made-up reference.",
+		"id": "se.sundsvall.operaton.NatevRemovePermit",
+		"name": "Natev Remove Permit",
+		"properties": [
+			{
+				"binding": {
+					"name": "camunda:type",
+					"type": "property"
+				},
+				"editable": false,
+				"label": "Implementation",
+				"type": "String",
+				"value": "external"
+			},
+			{
+				"binding": {
+					"name": "camunda:topic",
+					"type": "property"
+				},
+				"editable": false,
+				"label": "Topic",
+				"type": "String",
+				"value": "natev-remove-permit"
+			},
+			{
+				"binding": {
+					"name": "errandId",
+					"type": "camunda:inputParameter"
+				},
+				"constraints": {
+					"notEmpty": true
+				},
+				"label": "Errand Id",
+				"type": "String"
+			}
+		]
+	},
+	{
+		"$schema": "https://unpkg.com/@camunda/element-templates-json-schema/resources/schema.json",
+		"appliesTo": [
+			"bpmn:ServiceTask"
+		],
+		"description": "SIMULATED. Removes a revoked permit from DAEDALOS. Answers with a made-up reference.",
+		"id": "se.sundsvall.operaton.DaedalosRemovePermit",
+		"name": "Daedalos Remove Permit",
+		"properties": [
+			{
+				"binding": {
+					"name": "camunda:type",
+					"type": "property"
+				},
+				"editable": false,
+				"label": "Implementation",
+				"type": "String",
+				"value": "external"
+			},
+			{
+				"binding": {
+					"name": "camunda:topic",
+					"type": "property"
+				},
+				"editable": false,
+				"label": "Topic",
+				"type": "String",
+				"value": "daedalos-remove-permit"
+			},
+			{
+				"binding": {
+					"name": "errandId",
+					"type": "camunda:inputParameter"
+				},
+				"constraints": {
+					"notEmpty": true
+				},
+				"label": "Errand Id",
+				"type": "String"
+			}
+		]
+	},
+	{
+		"$schema": "https://unpkg.com/@camunda/element-templates-json-schema/resources/schema.json",
+		"appliesTo": [
+			"bpmn:ServiceTask"
+		],
+		"description": "SIMULATED. Registers a permit, its validity and scope on the business in DAEDALOS. Answers with a made-up reference.",
+		"id": "se.sundsvall.operaton.DaedalosRegisterPermit",
+		"name": "Daedalos Register Permit",
+		"properties": [
+			{
+				"binding": {
+					"name": "camunda:type",
+					"type": "property"
+				},
+				"editable": false,
+				"label": "Implementation",
+				"type": "String",
+				"value": "external"
+			},
+			{
+				"binding": {
+					"name": "camunda:topic",
+					"type": "property"
+				},
+				"editable": false,
+				"label": "Topic",
+				"type": "String",
+				"value": "daedalos-register-permit"
+			},
+			{
+				"binding": {
+					"name": "errandId",
+					"type": "camunda:inputParameter"
+				},
+				"constraints": {
+					"notEmpty": true
+				},
+				"label": "Errand Id",
+				"type": "String"
+			},
+			{
+				"binding": {
+					"name": "giltigtTill",
+					"type": "camunda:inputParameter"
+				},
+				"constraints": {
+					"notEmpty": true
+				},
+				"label": "Giltigt Till",
+				"type": "String"
+			}
+		]
+	},
+	{
+		"$schema": "https://unpkg.com/@camunda/element-templates-json-schema/resources/schema.json",
+		"appliesTo": [
+			"bpmn:ServiceTask"
+		],
+		"description": "SIMULATED. Sends a copy of a permit decision to the environmental office. Answers with a made-up reference.",
+		"id": "se.sundsvall.operaton.MiljokontoretSendDecision",
+		"name": "Miljokontoret Send Decision",
+		"properties": [
+			{
+				"binding": {
+					"name": "camunda:type",
+					"type": "property"
+				},
+				"editable": false,
+				"label": "Implementation",
+				"type": "String",
+				"value": "external"
+			},
+			{
+				"binding": {
+					"name": "camunda:topic",
+					"type": "property"
+				},
+				"editable": false,
+				"label": "Topic",
+				"type": "String",
+				"value": "miljokontoret-send-decision"
+			},
+			{
+				"binding": {
+					"name": "errandId",
+					"type": "camunda:inputParameter"
+				},
+				"constraints": {
+					"notEmpty": true
+				},
+				"label": "Errand Id",
+				"type": "String"
+			},
+			{
+				"binding": {
+					"name": "recipient",
+					"type": "camunda:inputParameter"
+				},
+				"constraints": {
+					"notEmpty": true
+				},
+				"label": "Recipient",
+				"type": "String"
+			}
+		]
+	},
+	{
+		"$schema": "https://unpkg.com/@camunda/element-templates-json-schema/resources/schema.json",
+		"appliesTo": [
+			"bpmn:ServiceTask"
+		],
+		"description": "Reminds the case worker of an errand in RtjManagement about something to do, with a note on the errand and a notification. An errand that nobody is assigned to notifies the users in integration.rtj-management.case-workers.",
+		"id": "se.sundsvall.operaton.RtjRemindCaseWorker",
+		"name": "Rtj Remind Case Worker",
+		"properties": [
+			{
+				"binding": {
+					"name": "camunda:type",
+					"type": "property"
+				},
+				"editable": false,
+				"label": "Implementation",
+				"type": "String",
+				"value": "external"
+			},
+			{
+				"binding": {
+					"name": "camunda:topic",
+					"type": "property"
+				},
+				"editable": false,
+				"label": "Topic",
+				"type": "String",
+				"value": "rtj-remind-case-worker"
+			},
+			{
+				"binding": {
+					"name": "municipalityId",
+					"type": "camunda:inputParameter"
+				},
+				"constraints": {
+					"notEmpty": true
+				},
+				"label": "Municipality Id",
+				"type": "String"
+			},
+			{
+				"binding": {
+					"name": "namespace",
+					"type": "camunda:inputParameter"
+				},
+				"constraints": {
+					"notEmpty": true
+				},
+				"label": "Namespace",
+				"type": "String"
+			},
+			{
+				"binding": {
+					"name": "errandId",
+					"type": "camunda:inputParameter"
+				},
+				"constraints": {
+					"notEmpty": true
+				},
+				"label": "Errand Id",
+				"type": "String"
+			},
+			{
+				"binding": {
+					"name": "description",
+					"type": "camunda:inputParameter"
+				},
+				"constraints": {
+					"notEmpty": true
+				},
+				"label": "Description",
+				"type": "String"
+			}
+		]
+	},
+	{
+		"$schema": "https://unpkg.com/@camunda/element-templates-json-schema/resources/schema.json",
+		"appliesTo": [
+			"bpmn:ServiceTask"
+		],
+		"description": "Checks whether a remiss on an errand in RtjManagement has been answered.",
+		"id": "se.sundsvall.operaton.RtjCheckRemiss",
+		"name": "Rtj Check Remiss",
+		"properties": [
+			{
+				"binding": {
+					"name": "camunda:type",
+					"type": "property"
+				},
+				"editable": false,
+				"label": "Implementation",
+				"type": "String",
+				"value": "external"
+			},
+			{
+				"binding": {
+					"name": "camunda:topic",
+					"type": "property"
+				},
+				"editable": false,
+				"label": "Topic",
+				"type": "String",
+				"value": "rtj-check-remiss"
+			},
+			{
+				"binding": {
+					"name": "municipalityId",
+					"type": "camunda:inputParameter"
+				},
+				"constraints": {
+					"notEmpty": true
+				},
+				"label": "Municipality Id",
+				"type": "String"
+			},
+			{
+				"binding": {
+					"name": "namespace",
+					"type": "camunda:inputParameter"
+				},
+				"constraints": {
+					"notEmpty": true
+				},
+				"label": "Namespace",
+				"type": "String"
+			},
+			{
+				"binding": {
+					"name": "errandId",
+					"type": "camunda:inputParameter"
+				},
+				"constraints": {
+					"notEmpty": true
+				},
+				"label": "Errand Id",
+				"type": "String"
+			},
+			{
+				"binding": {
+					"name": "remissId",
+					"type": "camunda:inputParameter"
+				},
+				"constraints": {
+					"notEmpty": true
+				},
+				"label": "Remiss Id",
+				"type": "String"
+			}
+		]
 	}
 ]

@@ -1,8 +1,13 @@
 import { ErrandService } from '@services/errand.service';
+import { plusManader } from '@services/tillstand.service';
 import { logger } from '@utils/logger';
 
 /** Avsändare i ärendets historik, samma som processmotorn använder. */
 export const PROCESSMOTORN = 'Processmotorn';
+
+const PAMINNELSE_DAGAR = 14;
+const plusDagar = (datum: string, n: number) => new Date(Date.parse(`${datum}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const register = (explosiv: boolean) => (explosiv ? 'NATEV och DAEDALOS' : 'DAEDALOS');
 
 type Arendetjanst = Pick<ErrandService, 'sendProcessMessage' | 'addNote'>;
 
@@ -21,10 +26,30 @@ export class ProcessService {
     await this.meddela(id, 'komplettering-received', {});
   }
 
-  /** `registreras`: tillståndet ska registreras i NATEV av processen. */
-  public async beslutFattat(id: string, beviljat: boolean, registreras: boolean): Promise<void> {
-    await this.meddela(id, 'beslut-fattat', { beviljat },
-      registreras ? 'Tillståndet kunde inte registreras i NATEV automatiskt. Registrera det under Uppföljning.' : undefined);
+  /** Handläggaren har begärt komplettering. Då är första kontrollen gjord, och en tidigare frist gäller inte. */
+  public async kompletteringBegard(id: string): Promise<void> {
+    await this.meddela(id, 'komplettering-begard', { forstaKontrollKlar: true, fristDatum: '' });
+  }
+
+  /** Beslut senast `fristDatum`, när ansökan är fullständig och när tiden förlängs. Processen påminner två veckor före. */
+  public async handlaggningstidSatt(id: string, fristDatum: string): Promise<void> {
+    await this.meddela(id, 'handlaggningstid-satt', { forstaKontrollKlar: true, fristDatum, paminnelseDatum: plusDagar(fristDatum, -PAMINNELSE_DAGAR) });
+  }
+
+  public async avslagit(id: string): Promise<void> {
+    await this.meddela(id, 'beslut-fattat', { beviljat: false });
+  }
+
+  /** Processen registrerar tillståndet, och skickar en kopia av beslutet till `kopiaTill` om den är angiven. */
+  public async beviljat(id: string, t: { explosiv: boolean; giltigtTill?: string; kopiaTill?: string }): Promise<void> {
+    const giltigtTill = t.giltigtTill ?? plusManader(new Date().toISOString().slice(0, 10), t.explosiv ? 36 : 60);
+    const kopiaTill = t.kopiaTill ?? '';
+    await this.meddela(id, 'beslut-fattat', { beviljat: true, giltigtTill, kopiaTill },
+      `Processen kunde inte ta hand om det beviljade tillståndet. Gör det här för hand: registrera i ${register(t.explosiv)}${kopiaTill ? `, och skicka en kopia av beslutet till ${kopiaTill}` : ''}.`);
+  }
+
+  public async tillstandAterkallat(id: string, explosiv: boolean): Promise<void> {
+    await this.meddela(id, 'tillstand-aterkallat', {}, `Det återkallade tillståndet kunde inte tas bort automatiskt. Ta bort det ur ${register(explosiv)} för hand.`);
   }
 
   private async meddela(id: string, messageName: string, variables: Record<string, unknown>, vidFel?: string): Promise<void> {
