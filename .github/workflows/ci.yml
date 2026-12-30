@@ -110,3 +110,18 @@ jobs:
           package-manager-cache: false
       - run: npm test
         working-directory: mockgw
+
+  losningsbild:
+    name: lösningsbilden
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Testerna och kontrollen körs i samma bygge som driftsätts, så att även Dockerfile.dockerignore prövas.
+      - run: docker build --target bild -t losningsbild -f proxy/Dockerfile .
+      - run: docker build -f proxy/Dockerfile .
+      - run: docker run --rm losningsbild python3 -m unittest discover -s losningsbild
+      # Fel här betyder att en del i bilden inte längre stämmer med koden. Uppdatera regeln i losningsbild/losningsbild.py.
+      - run: docker run --rm losningsbild python3 losningsbild/losningsbild.py --kontrollera

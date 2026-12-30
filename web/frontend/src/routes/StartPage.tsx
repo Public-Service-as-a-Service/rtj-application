@@ -151,6 +151,12 @@ export function StartPage() {
                 </Stack>
               ))}
             </Stack>
+            {/* Bilden ligger i proxyn, som bara finns i utvecklingsmiljön */}
+            {demo && (
+              <Button variant="outlined" href="/losningsbild" target="_blank" rel="noopener" sx={{ mt: 2 }}>
+                Se hela lösningsbilden (öppnas i ny flik)
+              </Button>
+            )}
           </Box>
 
           <NollstallDemodata />

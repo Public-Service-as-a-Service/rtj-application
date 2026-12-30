@@ -7,7 +7,10 @@
 
 services:
   rtjp-proxy:
-    build: ./proxy
+    build:
+      # Bygget behöver hela repot, eftersom lösningsbilden läses ur koden.
+      context: .
+      dockerfile: proxy/Dockerfile
     restart: unless-stopped
     networks: [webb]
     environment:

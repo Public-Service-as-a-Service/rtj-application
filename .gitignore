@@ -8,3 +8,7 @@
 node_modules/
 target/
 dist/
+__pycache__/
+
+# Ritas ur koden när rtjp-proxy byggs (losningsbild/losningsbild.py)
+losningsbild/losningsbild.html
