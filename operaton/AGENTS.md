@@ -1,5 +1,9 @@
 # AGENTS.md
 
+The rules in the repository's root [`AGENTS.md`](../AGENTS.md) (in Swedish) apply here too. Read them first. The one that
+matters most in this directory: check every change to a process, its models and its workers against the rescue service's
+own documents in [`docs/krav/`](../docs/krav/README.md), and record every deviation there in the same pull request.
+
 Documentation lives in `docs/`, in English. `docs/README.md` is the index.
 
 Keep `docs/` true to the code at every commit. Each change updates the documentation it affects in the same commit,

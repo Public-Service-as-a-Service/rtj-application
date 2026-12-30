@@ -47,3 +47,7 @@ Lösningen beskrivs som under utveckling, inte bara som en prototyp. Det ska fra
 ## B10. Inga riktiga personuppgifter i repot (2026-12-24)
 
 Repot ska kunna göras publikt. Namn på deltagare, privata e-postadresser och personnummer som kan tillhöra någon får därför inte finnas i filerna. Adressen som e-posten i utveckling går till anges i `EPOST_OMDIRIGERAS_TILL` och har inget standardvärde.
+
+## B11. Avsteg från verksamhetens dokument dokumenteras (2026-12-30)
+
+Ändringar i en process stäms alltid av mot verksamhetens dokument i [krav](krav/README.md). Alla avsteg dokumenteras i samma katalog. Regeln står i [AGENTS.md](../AGENTS.md), så att alla AI-verktyg följer den.
