@@ -4,6 +4,7 @@ Every change to the service, newest date first. One short line per change.
 
 ## 2026-12-30
 
+- Say in the errand when a remiss or a copy of a decision is simulated and nothing has been sent.
 - Notify the police as soon as an application for explosiv vara comes in.
 - Ask the case worker to phone the applicant when something is missing, instead of sending an email.
 - Remind the case worker about late answers to remisser, the first check and the last day to decide.

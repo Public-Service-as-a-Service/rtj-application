@@ -292,10 +292,13 @@ class ProcessModelsIT extends AbstractAppTest {
 		sendRemiss("MILJOKONTOR", "Miljökontoret i söder", "2098-01-02");
 		sendRemiss("LANSSTYRELSE", "Länsstyrelsen i öster", "2098-01-03");
 		await().atMost(PROCESS_TIMEOUT).untilAsserted(() -> {
-			verifyNoteContains("Remissen till Polisen i norr är skickad. Svar senast 2098-01-01. Referens: SIMULERAD-POLISEN-");
-			verifyNoteContains("Remissen till Miljökontoret i söder är skickad. Svar senast 2098-01-02. Referens: SIMULERAD-MILJOKONTORET-");
-			verifyNoteContains("Remissen till Länsstyrelsen i öster är skickad. Svar senast 2098-01-03. Referens: SIMULERAD-REMISSINSTANS-");
+			verifyNoteContains("Remissen till Polisen i norr är simulerad och inget har skickats. Svar senast 2098-01-01. Referens: SIMULERAD-POLISEN-");
+			verifyNoteContains("Remissen till Miljökontoret i söder är simulerad och inget har skickats. Svar senast 2098-01-02. Referens: SIMULERAD-MILJOKONTORET-");
+			verifyNoteContains("Remissen till Länsstyrelsen i öster är simulerad och inget har skickats. Svar senast 2098-01-03. Referens: SIMULERAD-REMISSINSTANS-");
 		});
+
+		// The case workers' view reads this line to tell which remiss has really been sent.
+		verifyNoteContains("#tillstand {\"typ\":\"REMISS_UTSKICK\",\"remissId\":\"remiss-POLIS\",\"referens\":\"SIMULERAD-POLISEN-");
 
 		stubRemiss("remiss-POLIS", "RESPONDED");
 		stubRemiss("remiss-MILJOKONTOR", "SENT");
@@ -303,7 +306,7 @@ class ProcessModelsIT extends AbstractAppTest {
 		await().atMost(PROCESS_TIMEOUT).until(() -> timers("SvarSenast").count() == 3);
 		timers("SvarSenast").list().forEach(job -> managementService.executeJob(job.getId()));
 
-		awaitReminder("Remissen till Miljökontoret i söder skulle ha besvarats senast 2098-01-02.");
+		awaitReminder("Remissen till Miljökontoret i söder skulle ha besvarats senast 2098-01-02. Remissen är simulerad och inget har skickats, så kontakta inte mottagaren.");
 		await().atMost(PROCESS_TIMEOUT).until(() -> runtimeService.createExecutionQuery().processInstanceBusinessKey(errandId).activityId("KontrolleraRemiss").count() == 0);
 		verifyReminders(1);
 		verifyTheDecisionIsLeftToTheCaseWorker();
@@ -366,7 +369,7 @@ class ProcessModelsIT extends AbstractAppTest {
 		wiremock.verify(1, postRequestedFor(urlEqualTo(errandPath + "/notes")).withRequestBody(matchingJsonPath("$.body",
 			matching("(?s)#tillstand \\{\"typ\":\"NATEV\",\"referens\":\"SIMULERAD-NATEV-[0-9a-f]{8}\",\"datum\":\"%s\"}\\nTillståndet och godkända personer .*".formatted(LocalDate.now())))));
 		verifyNoteContains("registrerade i DAEDALOS. Gäller till 2099-12-31. Referens: SIMULERAD-DAEDALOS-");
-		verifyNoteContains("Kopia av beslutet är skickad till Miljökontoret i söder. Referens: SIMULERAD-MILJOKONTORET-");
+		verifyNoteContains("Kopia av beslutet till Miljökontoret i söder är simulerad och inget har skickats. Referens: SIMULERAD-MILJOKONTORET-");
 
 		correlate("tillstand-aterkallat", Map.of());
 

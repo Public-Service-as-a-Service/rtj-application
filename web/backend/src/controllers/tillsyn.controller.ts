@@ -487,7 +487,7 @@ export class TillsynController {
     const u = this.user(req);
     const recipient = this.krav(body?.recipient, 'Mottagare', 200);
     await this.arenden.skickaRemiss(id, { instans: body?.instans || 'LANSSTYRELSE', recipient, dueAt: body?.dueAt || undefined });
-    await this.arenden.handelse(id, { typ: 'SAMRAD' as never, text: recipient, av: u.id, avNamn: u.namn } as never, `Samråd före föreläggande skickat till ${recipient}.`, u.namn);
+    await this.arenden.handelse(id, { typ: 'SAMRAD' as never, text: recipient, av: u.id, avNamn: u.namn } as never, `Samråd före föreläggande med ${recipient} registrerat. Det är simulerat och inget har skickats.`, u.namn);
     return { ok: true };
   }
 

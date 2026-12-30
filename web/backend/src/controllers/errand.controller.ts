@@ -333,7 +333,8 @@ export class ErrandController {
             : null,
         };
       }
-      return { ...common, errand: this.sanitizeErrand(errand), statusHistory, decisions, notes: synliga, tillsynLage: lage, tillsynSamrad: { foreslas: samradForeslas, remisser: samrad } };
+      // Samråd i tillsynen har ingen koppling till mottagaren än. Det registreras bara i ärendet.
+      return { ...common, errand: this.sanitizeErrand(errand), statusHistory, decisions, notes: synliga, tillsynLage: lage, tillsynSamrad: { foreslas: samradForeslas, remisser: samrad.map(r => ({ ...r, utskick: 'SIMULERAD' })) } };
     }
 
     // Tillstånd: remisser, utfärdade tillstånd och handläggningens läge
@@ -898,8 +899,8 @@ export class ErrandController {
           if (lage.dagarKvar != null && lage.dagarKvar <= 14) {
             ut.push({ id: `frist-${e.id}`, errandId: e.id, description: `Beslut senast ${lage.fristDatum} (${lage.dagarKvar} dagar kvar)`, created: new Date().toISOString(), acknowledged: false, bevakning: true });
           }
-          for (const r of remisser.filter(r => r.status !== 'RESPONDED' && r.dueAt && r.dueAt < idag)) {
-            ut.push({ id: `remiss-${r.id}`, errandId: e.id, description: `Remissvar från ${r.recipient} är sent (svar senast ${r.dueAt})`, created: new Date().toISOString(), acknowledged: false, bevakning: true });
+          for (const r of lage.remisser.filter(r => r.status !== 'RESPONDED' && r.dueAt && r.dueAt < idag)) {
+            ut.push({ id: `remiss-${r.id}`, errandId: e.id, description: `Remissvar från ${r.recipient} är sent (svar senast ${r.dueAt})${r.utskick === 'SIMULERAD' ? '. Remissen är simulerad och har inte skickats' : ''}`, created: new Date().toISOString(), acknowledged: false, bevakning: true });
           }
           return ut;
         }),

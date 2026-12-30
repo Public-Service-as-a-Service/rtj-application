@@ -21,6 +21,9 @@ The models `brandfarlig-vara.bpmn` and `explosiv-vara.bpmn`. See [architecture.m
 
 None. Each worker checks its input and answers with `referens`, such as `SIMULERAD-NATEV-1a2b3c4d`, and `datum`.
 
+The prefix `SIMULERAD-` decides what the models and `web/` say about a remiss: simulated, or sent. A real worker must
+never answer with it.
+
 ## Code and configuration
 
 - Workers: `operaton-workers-simulated/src/main/java/se/sundsvall/operaton/workers/simulated/`.

@@ -28,6 +28,7 @@ export type HandelseTyp =
   | 'BESLUT'
   | 'AVSYNING'
   | 'NATEV'
+  | 'REMISS_UTSKICK' // processen har lämnat remissen till mottagarens system
   // Enligt MRF:s riktlinje LBE (rev. 2026):
   | 'FORELAGGANDE_KOMPLETTERING' // 3.6.2: formellt föreläggande med sista datum
   | 'FORLANGNING' // 3.7.1: handläggningstiden förlängs en gång med tre månader
@@ -165,6 +166,21 @@ export interface Remiss {
   /** Handlingar som skickades med remissen och som kom med svaret. */
   bilagor?: Handling[];
   svarBilagor?: Handling[];
+  utskick?: Utskick;
+}
+
+/** REGISTRERAD: remissen finns i ärendet, men inget system har kvitterat den. SIMULERAD: kopplingen är simulerad och inget har skickats. */
+export type Utskick = 'REGISTRERAD' | 'SIMULERAD' | 'SKICKAD';
+/** De simulerade kopplingarna i processmotorn inleder alla sina referenser så här. */
+const SIMULERAD = 'SIMULERAD-';
+
+/** Referensen visar om just den här remissen har skickats, så märkningen försvinner när mottagaren får en riktig koppling. */
+export function utskickFor(r: Remiss, notes: Note[]): Utskick {
+  const referens = lasHandelser(notes).find(x => x.typ === 'REMISS_UTSKICK' && x.remissId === r.id)?.referens
+    // Ärenden från före märkningen har bara texten, utan remissens id.
+    ?? notes.map(n => n.body ?? '').find(b => b.startsWith(`Remissen till ${r.recipient} är skickad.`))?.split('Referens: ')[1];
+  if (!referens) return 'REGISTRERAD';
+  return referens.startsWith(SIMULERAD) ? 'SIMULERAD' : 'SKICKAD';
 }
 
 export interface Permit {
@@ -300,7 +316,7 @@ export function raknaLage(errand: Errand, notes: Note[], remisser: Remiss[], til
     fristDatum: frist ? iso(frist) : null,
     dagarKvar: frist ? Math.ceil((frist.getTime() - idag.getTime()) / DAG) : null,
     kompletteringBegard: !!komplettering && !fullstandigGaller && errand.status === 'AWAITING_SUPPLEMENTATION',
-    remisser: remisser.map(r => ({ ...r, bilagor: bilagorFor('REMISS', r.id), svarBilagor: bilagorFor('REMISSVAR', r.id) })),
+    remisser: remisser.map(r => ({ ...r, bilagor: bilagorFor('REMISS', r.id), svarBilagor: bilagorFor('REMISSVAR', r.id), utskick: utskickFor(r, notes) })),
     platsbesok: {
       bokat: bokat?.datum ?? null,
       genomfort: !!genomfort && (!bokat || genomfort.tid > bokat.tid),
