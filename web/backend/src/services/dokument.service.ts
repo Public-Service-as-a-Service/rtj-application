@@ -1,6 +1,6 @@
-import { MUNICIPALITY_ID, RTJ_MANAGEMENT_BASE_URL, RTJ_NAMESPACE } from '@config';
+import { MUNICIPALITY_ID, RTJ_NAMESPACE } from '@config';
 import { maskPersonNumber } from '@utils/util';
-import ExternalApiService from './external-api.service';
+import { arendetjanst } from '@services/arendetjanst';
 import { Decision, EgensotningDetails, Errand, Sotningsobjekt, Stakeholder } from '@/data-contracts/rtj-management/data-contracts';
 
 /** Everything needed to render an egensotning decision document. */
@@ -36,7 +36,7 @@ export type DokumentUppgifter = { rubrik: string; diarienummer: string } & Parti
  * görs på samma sätt oavsett om de skapas av handläggaren eller av processen.
  */
 export class DokumentService {
-  private readonly api = new ExternalApiService(RTJ_MANAGEMENT_BASE_URL || '');
+  private readonly api = arendetjanst();
 
   private applicantName(stakeholders: Stakeholder[]): string {
     const a = stakeholders.find(s => s.role === 'APPLICANT') ?? stakeholders[0];

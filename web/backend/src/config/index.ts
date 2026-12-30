@@ -7,6 +7,7 @@ config({ path: `.env.${process.env.NODE_ENV || "development"}.local` });
 
 export { APIS, getApiBase } from "./api-config";
 export { adressera, miljo, miljofel } from "./miljo";
+export { nyckelfel } from "./nyckel";
 
 export const CREDENTIALS = process.env.CREDENTIALS === "true";
 
@@ -65,8 +66,9 @@ export const {
   VIEWER_GROUP,
   // Test SSO: shared password for the mocked handläggare logins. Empty disables it.
   EMPLOYEE_LOGIN_PASSWORD,
-  // rtj-management (errand API, separate Dokploy service, no WSO2 token)
+  // rtj-management (errand API, not behind WSO2) and the web's own key to it
   RTJ_MANAGEMENT_BASE_URL,
+  NYCKEL_WEBB,
   RTJ_NAMESPACE,
   RTJ_DEFAULT_ASSIGNEE,
   RTJ_PROCESS_DEFINITION,

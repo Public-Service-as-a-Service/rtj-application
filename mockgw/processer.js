@@ -11,6 +11,8 @@
  *   3c. Manuell granskning: status UNDER_MANUAL_REVIEW, vänta på "manual-review-completed"
  *       (manuelltGodkand = true/false), sedan beslut och status DECIDED eller REJECTED
  *
+ * Anropar med processmotorns nyckel (NYCKEL_PROCESSMOTOR), eftersom det är den som simuleras.
+ *
  * Är OPERATON_URL satt körs nya ärenden om egen sotning i den riktiga motorn i stället (se operaton.js).
  *
  * Tillståndet ligger i minnet. Startas gatewayen om, räcker ärendets id för att ta emot
@@ -30,7 +32,7 @@ const logg = (id, text) => console.log(`[SIMULERAD] process ${String(id).slice(0
 async function rtj(metod, sokvag, kropp) {
   const r = await fetch(RTJ + sokvag, {
     method: metod,
-    headers: kropp === undefined ? {} : { 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${process.env.NYCKEL_PROCESSMOTOR}`, ...(kropp === undefined ? {} : { 'Content-Type': 'application/json' }) },
     body: kropp === undefined ? undefined : JSON.stringify(kropp),
   });
   const text = await r.text();

@@ -1,8 +1,8 @@
-import { MUNICIPALITY_ID, RTJ_MANAGEMENT_BASE_URL, RTJ_NAMESPACE, adressera, getApiBase, testHandlaggare } from '@config';
+import { MUNICIPALITY_ID, RTJ_NAMESPACE, adressera, getApiBase, testHandlaggare } from '@config';
 import { forbund } from '@/config/forbund';
 import { roleForGroups } from '@utils/saml';
 import { logger } from '@utils/logger';
-import ExternalApiService from './external-api.service';
+import { arendetjanst } from '@services/arendetjanst';
 import ApiService from './api.service';
 import { Notification } from '@/data-contracts/rtj-management/data-contracts';
 
@@ -18,7 +18,7 @@ export type NotisTyp = 'CREATE' | 'UPDATE';
 export type NotisDel = 'ERRAND' | 'DECISION' | 'ATTACHMENT';
 
 export class NotisService {
-  private readonly api = new ExternalApiService(RTJ_MANAGEMENT_BASE_URL || '');
+  private readonly api = arendetjanst();
   private readonly wso2 = new ApiService();
 
   private bas() {

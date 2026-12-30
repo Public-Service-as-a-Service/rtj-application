@@ -3,11 +3,13 @@
 # Alla värden skrivs i Dokploys flik Environment (se docs/MILJOER.md). Saknas ett värde startar inte tjänsten.
 #
 # Adresserna mellan tjänsterna innehåller miljöns namn, så att test och produktion kan ligga på samma server.
+# Bara frontend nås utifrån. Lägg aldrig en tjänst på nätet "default": dit kopplar Dokploy den tjänst som har domänen.
 
 services:
   frontend:
     build: ./web/frontend
     restart: unless-stopped
+    networks: [webb]
     environment:
       BACKEND_URL: http://rtj-${MILJO:?Ange MILJO, test eller produktion}-bff:3000
     depends_on: [bff]
@@ -19,8 +21,9 @@ services:
       dockerfile: web/backend/Dockerfile
     restart: unless-stopped
     networks:
-      default:
+      webb:
         aliases: ["rtj-${MILJO}-bff"]
+      tjanster:
     environment:
       NODE_ENV: production
       MILJO: ${MILJO}
@@ -32,6 +35,8 @@ services:
       ORIGIN: ${PUBLIC_URL:?Ange PUBLIC_URL}
       CREDENTIALS: "true"
       RTJ_MANAGEMENT_BASE_URL: http://rtj-${MILJO}-rtj:8080
+      # Nycklarna mellan tjänsterna, se docs/MILJOER.md
+      NYCKEL_WEBB: ${NYCKEL_WEBB:?Ange NYCKEL_WEBB, webbens nyckel till ärendetjänsten}
       RTJ_NAMESPACE: EGENSOTNING
       RTJ_DEFAULT_ASSIGNEE: ${RTJ_DEFAULT_ASSIGNEE:-bsk-handlaggare}
       RTJ_PROCESS_DEFINITION: Hantera ansökan om egensotning
@@ -82,12 +87,16 @@ services:
       dockerfile: rtj-management/docker/Dockerfile
     restart: unless-stopped
     networks:
-      default:
+      tjanster:
         aliases: ["rtj-${MILJO}-rtj"]
+      databaser:
     environment:
       SPRING_PROFILES_ACTIVE: ${MILJO}
       FORBUND: ${FORBUND:?Ange FORBUND, namnet på förbundets fil i mappen forbund, till exempel medelpad}
       EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:-}
+      NYCKEL_WEBB: ${NYCKEL_WEBB:?Ange NYCKEL_WEBB, webbens nyckel till ärendetjänsten}
+      NYCKEL_PROCESSMOTOR: ${NYCKEL_PROCESSMOTOR:?Ange NYCKEL_PROCESSMOTOR, processmotorns nyckel till ärendetjänsten}
+      NYCKEL_ARENDETJANST: ${NYCKEL_ARENDETJANST:?Ange NYCKEL_ARENDETJANST, ärendetjänstens nyckel till processmotorn}
       DB_HOST: rtj-${MILJO}-db
       DB_PASSWORD: ${DB_PASSWORD:?Ange DB_PASSWORD}
       TOKEN_URL: ${TOKEN_URL:?Ange TOKEN_URL}
@@ -117,7 +126,7 @@ services:
     image: mariadb:10.6
     restart: unless-stopped
     networks:
-      default:
+      databaser:
         aliases: ["rtj-${MILJO}-db"]
     environment:
       MARIADB_DATABASE: rtj
@@ -133,7 +142,7 @@ services:
       retries: 30
 
   # Processmotorn och dess databas. Startar bara med COMPOSE_PROFILES=motor, för den som inte har en egen motor.
-  # OPERATON_URL är då http://rtj-<MILJO>-operaton:8080. Motorns REST-gränssnitt saknar inloggning, så ge den aldrig en domän.
+  # OPERATON_URL är då http://rtj-<MILJO>-operaton:8080. Motorn svarar bara den som har en nyckel. Ge den ändå aldrig en domän.
   operaton:
     profiles: [motor]
     build:
@@ -142,13 +151,18 @@ services:
       dockerfile: operaton/docker/Dockerfile
     restart: unless-stopped
     networks:
-      default:
+      tjanster:
         aliases: ["rtj-${MILJO}-operaton"]
+      databaser:
     environment:
       SPRING_PROFILES_ACTIVE: ${MILJO}
       FORBUND: ${FORBUND}
       EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:-}
       RTJ_MANAGEMENT_URL: http://rtj-${MILJO}-rtj:8080
+      NYCKEL_ARENDETJANST: ${NYCKEL_ARENDETJANST}
+      NYCKEL_PROCESSMOTOR: ${NYCKEL_PROCESSMOTOR}
+      # Bara om processmodelleraren används
+      NYCKEL_MODELLERARE: ${NYCKEL_MODELLERARE:-}
       MESSAGING_URL: ${MESSAGING_URL}
       TOKEN_URL: ${TOKEN_URL}
       CLIENT_KEY: ${CLIENT_KEY}
@@ -171,7 +185,7 @@ services:
     # Motorn startar inte med databasens vanliga isoleringsnivå
     command: --transaction-isolation=READ-COMMITTED
     networks:
-      default:
+      databaser:
         aliases: ["rtj-${MILJO}-operaton-db"]
     environment:
       MARIADB_DATABASE: operaton
@@ -190,3 +204,12 @@ volumes:
   db-106:
   operaton-db:
   bff-data:
+
+networks:
+  # Frontend och webbens backend. Härifrån nås varken ärendetjänsten, processmotorn eller databaserna.
+  webb:
+  # Webbens backend, ärendetjänsten och processmotorn. De når internet, men nås inte därifrån.
+  tjanster:
+  # Databaserna, helt utan väg till internet.
+  databaser:
+    internal: true

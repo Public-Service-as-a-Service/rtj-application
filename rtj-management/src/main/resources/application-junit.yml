@@ -5,9 +5,13 @@ logging:
   level:
     root: INFO
 forbund: medelpad
+anropare:
+  webb: webbens-nyckel-i-testerna-1234567890
+  processmotor: processmotorns-nyckel-i-testerna-1234
 integration:
   operaton:
-    url: http://operaton.url
+    url: https://operaton.url
+    api-key: arendetjanstens-nyckel-i-testerna-1234
   citizen:
     url: http://citizen.url
   messaging:
@@ -70,16 +74,11 @@ spring:
     oauth2:
       client:
         provider:
-          operaton:
-            token-uri: http://token.url
           citizen:
             token-uri: http://token.url
           messaging:
             token-uri: http://token.url
         registration:
-          operaton:
-            client-id: the-client-id
-            client-secret: the-client-secret
           citizen:
             client-id: the-client-id
             client-secret: the-client-secret

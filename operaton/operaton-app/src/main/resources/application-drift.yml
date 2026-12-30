@@ -18,12 +18,7 @@ spring:
         provider:
           messaging:
             token-uri: ${TOKEN_URL}
-          rtj-management:
-            token-uri: ${TOKEN_URL}
         registration:
           messaging:
-            client-id: ${CLIENT_KEY}
-            client-secret: ${CLIENT_SECRET}
-          rtj-management:
             client-id: ${CLIENT_KEY}
             client-secret: ${CLIENT_SECRET}

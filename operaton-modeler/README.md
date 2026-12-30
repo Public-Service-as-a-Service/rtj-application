@@ -64,10 +64,9 @@ cp .env.example.local .env.test.local
 Redigera `.env.development.local` utefter behov, URLer, nycklar och cert
 behöver fyllas i korrekt.
 
-- `CLIENT_KEY` och `CLIENT_SECRET` måste fyllas i för att APIerna ska fungera,
-  du måste ha en applikation från WSO2-portalen som abonnerar på api-service-operaton
-- `TOKEN_URL` och `API_BASE_URL` pekar på WSO2-instansens token-endpoint
-  respektive bas-URL för operaton-tjänsten
+- `NYCKEL_MODELLERARE` är modellerarens egen nyckel till processmotorn. Samma värde måste finnas i motorns miljö, annars
+  nekas alla anrop. Skapa den med `openssl rand -hex 32`
+- `API_BASE_URL` är bas-URL för operaton-tjänsten. Använd https om den inte ligger på samma Docker-nät
 - `MUNICIPALITY_ID` är kommun-id som propageras till alla operaton-anrop (default `2281`)
 - `SAML_ENTRY_SSO` behöver pekas till en SAML IDP
 - `SAML_IDP_PUBLIC_CERT` ska stämma överens med IDPens cert

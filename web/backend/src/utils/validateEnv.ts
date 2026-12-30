@@ -1,11 +1,11 @@
 import { cleanEnv, num, port, str, url } from 'envalid';
-import { miljofel } from '@config';
+import { miljofel, nyckelfel } from '@config';
 import { forbundsfel } from '@/config/forbund';
 import { gruppfel } from '@utils/grupper';
 
 // Make sure the essentials are present in the environment before booting.
 const validateEnv = () => {
-  const fel = [...miljofel(), ...forbundsfel(), ...gruppfel()];
+  const fel = [...miljofel(), ...nyckelfel(), ...forbundsfel(), ...gruppfel()];
   if (fel.length > 0) {
     fel.forEach(f => console.error(`[MILJÖ] ${f}`));
     process.exit(1);
@@ -57,8 +57,9 @@ const validateEnv = () => {
     VIEWER_GROUP: str({ default: '' }),
     // Test SSO (mocked handläggare defined in code). Shared password; empty disables it.
     EMPLOYEE_LOGIN_PASSWORD: str({ default: '' }),
-    // rtj-management errand API (separate service, no WSO2 token)
+    // rtj-management errand API (separate service, not behind WSO2). The key is checked in config/nyckel.ts.
     RTJ_MANAGEMENT_BASE_URL: url(),
+    NYCKEL_WEBB: str(),
     // Days before an egensotning's validUntil to warn the citizen it expires.
     EGENSOTNING_VALIDITY_WARNING_DAYS: num({ default: 30 }),
     // Var inloggningarna sparas, se utils/session-store.ts. Tomt = file i drift, memory lokalt.

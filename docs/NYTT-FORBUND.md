@@ -43,8 +43,9 @@ En server med Dokploy eller Docker Compose. Fyra tjänster byggs på servern, tv
 
 1. Skapa en Compose-tjänst i Dokploy med repot, branch `main` och Compose Path `./docker-compose.drift.yml`.
 2. Klistra in [`.env.drift.example`](../.env.drift.example) i fliken **Environment** och fyll i värdena. `FORBUND` är filens namn utan `.yml`.
-3. Behåll `COMPOSE_PROFILES=motor`, så startas även processmotorn med processen för egen sotning. Den har ingen inloggning
-   och ska aldrig få en egen domän.
+   Skapa egna värden till `NYCKEL_WEBB`, `NYCKEL_ARENDETJANST` och `NYCKEL_PROCESSMOTOR`, ett för varje, med `openssl rand -hex 32`.
+3. Behåll `COMPOSE_PROFILES=motor`, så startas även processmotorn med processen för egen sotning. Den ska
+   aldrig få en egen domän.
 4. För att logga in som testpersoner utan SAML och BankID: fyll i `CITIZEN_PERSON_ID` och `CITIZEN_PERSON_NUMBER` (samma ordning i båda)
    och de två lösenorden. Personerna måste finnas i plattformens testmiljö.
 5. Peka domänen på tjänsten `frontend`, port 80, med HTTPS.
@@ -68,12 +69,13 @@ Lägg en proxy med HTTPS framför `frontend`, för inloggningen fungerar inte ut
 Startar en tjänst inte, står orsaken i dess logg:
 
 - `[MILJÖ] ...` i `bff`: en variabel eller förbundets fil har fel. Texten säger vilket.
+- `NYCKEL_... saknas eller är för kort` i `bff`, `rtj` eller `operaton`: skapa nyckeln och deploya igen. Se [Skyddet mellan tjänsterna](MILJOER.md#skyddet-mellan-tjänsterna).
 - `Invalid UUID string` i `rtj`: `ENEO_SPACE_ID` och de två `ENEO_ASSISTANT_*` ska vara id:n i UUID-format, inte namn.
 - `Förbundets fil ... är ofullständig` i `rtj` eller `operaton`: rätta fälten som räknas upp och deploya igen.
 
 ## 4. Sätt upp produktion
 
-Gör om steg 2 i en ny Compose-tjänst, med egna hemligheter och de här skillnaderna:
+Gör om steg 2 i en ny Compose-tjänst, med egna hemligheter och nycklar och de här skillnaderna:
 
 - `MILJO=produktion`
 - `EPOST_OMDIRIGERAS_TILL` tom. Nu går e-posten till riktiga mottagare

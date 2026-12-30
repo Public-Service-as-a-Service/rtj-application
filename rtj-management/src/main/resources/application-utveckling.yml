@@ -44,16 +44,11 @@ spring:
     oauth2:
       client:
         provider:
-          operaton:
-            token-uri: http://rtjp-mockgw:8080/token
           citizen:
             token-uri: http://rtjp-mockgw:8080/token
           messaging:
             token-uri: http://rtjp-mockgw:8080/token
         registration:
-          operaton:
-            client-id: prototyp
-            client-secret: prototyp
           citizen:
             client-id: prototyp
             client-secret: prototyp

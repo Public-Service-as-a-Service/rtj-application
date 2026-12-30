@@ -3,11 +3,16 @@ package se.sundsvall.rtjmanagement;
 import jakarta.persistence.EntityManagerFactory;
 import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
+import org.springframework.boot.webtestclient.autoconfigure.WebTestClientBuilderCustomizer;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.FilterType;
+import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.reactive.server.WebTestClient;
@@ -164,7 +169,17 @@ public abstract class AbstractResourceTest {
 	@ComponentScan(
 		basePackages = "se.sundsvall.rtjmanagement",
 		useDefaultFilters = false,
-		includeFilters = @ComponentScan.Filter(RestController.class))
+		includeFilters = {
+			@ComponentScan.Filter(RestController.class),
+			// Nyckelkravet gäller även i API-testerna.
+			@ComponentScan.Filter(type = FilterType.REGEX, pattern = ".*\\.anropare\\.AnroparConfiguration")
+		})
 	static class TestApplication {
+
+		/** Testerna anropar som webben. */
+		@Bean
+		WebTestClientBuilderCustomizer webbensNyckel(@Value("${anropare.webb}") final String key) {
+			return builder -> builder.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + key);
+		}
 	}
 }

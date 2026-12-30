@@ -109,6 +109,13 @@ Configuration is crucial for the application to run successfully. Ensure all nec
       username: your_db_username
       password: your_db_password
   ```
+- **Service Keys:**
+
+  Each caller has its own key and sends it in `Authorization: Bearer`. Required: `NYCKEL_ARENDETJANST` (rtj-management calls
+  this service) and `NYCKEL_PROCESSMOTOR` (this service calls rtj-management). `NYCKEL_MODELLERARE` lets the process modeler
+  in. At least 32 characters, for example from `openssl rand -hex 32`. Swagger UI and Cockpit need a key too, so a browser
+  cannot open them directly.
+
 - **Operaton Admin User:**
 
   No admin user is configured by default. To get a Cockpit admin, set `OPERATON_BPM_ADMIN_USER_ID` and
@@ -174,13 +181,8 @@ Configuration is crucial for the application to run successfully. Ensure all nec
           provider:
             messaging:
               token-uri: https://token_url
-            rtj-management:
-              token-uri: https://token_url
           registration:
             messaging:
-              client-id: the-client-id
-              client-secret: the-client-secret
-            rtj-management:
               client-id: the-client-id
               client-secret: the-client-secret
   ```

@@ -1,12 +1,17 @@
 package se.sundsvall.operaton.app.configuration;
 
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.annotation.ComponentScan;
 import se.sundsvall.operaton.workers.messaging.configuration.MessagingProperties;
+import se.sundsvall.operaton.workers.rtjmanagement.configuration.RtjManagementProperties;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -86,6 +91,36 @@ class EnvironmentSettingsTest {
 		environment("utveckling", "EPOST_OMDIRIGERAS_TILL=" + OWN).run(context -> assertThat(context.getEnvironment().getProperty("operaton.deploy-at-startup")).isEqualTo("bpmn/egensotning.bpmn"));
 		environment("test", "EPOST_OMDIRIGERAS_TILL=" + OWN).run(context -> assertThat(context.getEnvironment().getProperty("operaton.deploy-at-startup")).isEmpty());
 		environment("produktion").run(context -> assertThat(context.getEnvironment().getProperty("operaton.deploy-at-startup")).isEmpty());
+	}
+
+	@ParameterizedTest
+	@CsvSource({
+		"utveckling, NYCKEL_ARENDETJANST", "utveckling, NYCKEL_PROCESSMOTOR",
+		"test, NYCKEL_ARENDETJANST", "test, NYCKEL_PROCESSMOTOR",
+		"produktion, NYCKEL_ARENDETJANST", "produktion, NYCKEL_PROCESSMOTOR"
+	})
+	void nothingStartsWithoutTheServiceKeys(final String profile, final String missing) {
+		final var variables = new ArrayList<>(List.of("RTJ_MANAGEMENT_URL=http://rtj-test-rtj:8080", "NYCKEL_ARENDETJANST=" + "a".repeat(32), "NYCKEL_PROCESSMOTOR=" + "p".repeat(32)));
+		services(profile, variables).run(context -> {
+			assertThat(context).hasNotFailed();
+			assertThat(context.getBean(RtjManagementProperties.class).apiKey()).isEqualTo("p".repeat(32));
+		});
+
+		variables.removeIf(variable -> variable.startsWith(missing + "="));
+		services(profile, variables).run(context -> assertThat(context).getFailure().rootCause().hasMessageContaining(missing));
+	}
+
+	private static ApplicationContextRunner services(final String profile, final List<String> variables) {
+		return new ApplicationContextRunner()
+			.withInitializer(new ConfigDataApplicationContextInitializer())
+			.withUserConfiguration(ServiceSettings.class)
+			.withPropertyValues("spring.profiles.active=" + profile)
+			.withPropertyValues(variables.toArray(String[]::new));
+	}
+
+	@EnableConfigurationProperties(RtjManagementProperties.class)
+	@ComponentScan("se.sundsvall.operaton.core.callers")
+	static class ServiceSettings {
 	}
 
 	@ParameterizedTest

@@ -42,9 +42,6 @@ spring:
     oauth2:
       client:
         registration:
-          operaton:
-            authorization-grant-type: client_credentials
-            provider: operaton
           citizen:
             authorization-grant-type: client_credentials
             provider: citizen
@@ -52,10 +49,18 @@ spring:
             authorization-grant-type: client_credentials
             provider: messaging
 #========================================
+# Tjänsterna som får anropa ärendetjänsten, med var sin nyckel (se docs/MILJOER.md)
+#========================================
+anropare:
+  webb: ${NYCKEL_WEBB:}
+  processmotor: ${NYCKEL_PROCESSMOTOR:}
+#========================================
 # Integration settings
 #========================================
 integration:
   operaton:
+    # Ärendetjänstens egen nyckel till processmotorn
+    api-key: ${NYCKEL_ARENDETJANST:}
     connect-timeout: 5
     read-timeout: 30
   citizen:

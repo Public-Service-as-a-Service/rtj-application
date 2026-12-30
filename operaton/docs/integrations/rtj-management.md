@@ -25,7 +25,8 @@ All paths are under `/{municipalityId}/{namespace}/errands/{errandId}`.
 
 ## Authentication
 
-OAuth2 client credentials, registration `rtj-management`.
+The service key `NYCKEL_PROCESSMOTOR` in `Authorization: Bearer`. rtj-management answers 401 without it. See
+[MILJOER.md](../../../docs/MILJOER.md).
 
 ## Code and configuration
 

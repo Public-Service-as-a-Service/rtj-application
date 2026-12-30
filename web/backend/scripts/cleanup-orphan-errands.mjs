@@ -10,6 +10,7 @@
 //
 // Args / env:
 //   --base / RTJ_MANAGEMENT_BASE_URL   (required)  rtj-management base URL
+//   NYCKEL_WEBB                        (required)  the web's key to rtj-management, only as env
 //   --municipality / MUNICIPALITY_ID   (def 2281)
 //   --namespace / RTJ_NAMESPACE        (def EGENSOTNING)
 //   --status                           (def AWAITING_SUPPLEMENTATION)
@@ -33,6 +34,12 @@ if (!BASE) {
   process.exit(1);
 }
 
+if (!process.env.NYCKEL_WEBB) {
+  console.error("Missing NYCKEL_WEBB, the web's key to rtj-management.");
+  process.exit(1);
+}
+
+const headers = { Authorization: `Bearer ${process.env.NYCKEL_WEBB}` };
 const root = `${BASE.replace(/\/$/, '')}/${MUNI}/${NS}`;
 
 async function findByStatus() {
@@ -41,7 +48,7 @@ async function findByStatus() {
   let totalPages = 1;
   do {
     const url = `${root}/errands?filter=${encodeURIComponent(`status:'${STATUS}'`)}&page=${page}&size=100`;
-    const res = await fetch(url);
+    const res = await fetch(url, { headers });
     if (!res.ok) throw new Error(`List failed: ${res.status} ${await res.text()}`);
     const body = await res.json();
     errands.push(...(body.errands ?? []));
@@ -52,7 +59,7 @@ async function findByStatus() {
 }
 
 async function hasDetails(id) {
-  const res = await fetch(`${root}/errands/${id}/egensotning-details`);
+  const res = await fetch(`${root}/errands/${id}/egensotning-details`, { headers });
   return res.status === 200; // 404 => orphan (no details)
 }
 
@@ -85,7 +92,7 @@ async function main() {
   console.log(`\nDeleting ${orphans.length} errand(s)...`);
   let ok = 0;
   for (const e of orphans) {
-    const res = await fetch(`${root}/errands/${e.id}`, { method: 'DELETE' });
+    const res = await fetch(`${root}/errands/${e.id}`, { method: 'DELETE', headers });
     console.log(`  ${res.ok ? 'deleted' : 'FAILED ' + res.status}: ${e.id}`);
     if (res.ok) ok += 1;
   }

@@ -1,13 +1,15 @@
 # Utveckling: Räddningstjänsten. En Compose-tjänst i Dokploy.
 # Test och produktion har en egen fil, docker-compose.drift.yml. Skillnaderna står i docs/MILJOER.md.
 # Tjänstens domän pekas på tjänsten "rtjp-proxy", port 80, och startsidans domän på "rtjp-info", port 80. Alla namn börjar med rtjp- så att de inte krockar med
-# andra tjänster på Dokploys gemensamma nätverk. Övriga tjänster nås bara internt.
+# andra tjänster på Dokploys gemensamma nätverk. Övriga tjänster nås bara internt, på näten sist i filen.
+# Lägg aldrig en tjänst på nätet "default": dit kopplar Dokploy de tjänster som har en domän.
 # Värden med ${...} skrivs i Dokploys flik Environment (se .env.example).
 
 services:
   rtjp-proxy:
     build: ./proxy
     restart: unless-stopped
+    networks: [webb]
     environment:
       SITE_USER: ${SITE_USER:-prototyp}
       SITE_PASSWORD: ${SITE_PASSWORD:?Ange SITE_PASSWORD (minst 16 tecken)}
@@ -25,6 +27,7 @@ services:
   rtjp-frontend:
     build: ./web/frontend
     restart: unless-stopped
+    networks: [webb]
     environment:
       BACKEND_URL: http://rtjp-bff:3000
     depends_on: [rtjp-bff]
@@ -35,6 +38,7 @@ services:
       context: .
       dockerfile: web/backend/Dockerfile
     restart: unless-stopped
+    networks: [webb, tjanster]
     environment:
       NODE_ENV: production
       MILJO: utveckling
@@ -69,6 +73,8 @@ services:
       CHEF_GROUP: Raddningstjansten-AVD-CHEFER
       VIEWER_GROUP: Raddningstjansten-AVD-VIEWER
       RTJ_MANAGEMENT_BASE_URL: http://rtjp-rtj:8080
+      # Nycklarna mellan tjänsterna, se docs/MILJOER.md
+      NYCKEL_WEBB: ${NYCKEL_WEBB:?Ange NYCKEL_WEBB, webbens nyckel till ärendetjänsten}
       # Anläggningsregistret (prototyp) sparas på volymen. Tas filen bort skapas registret om med startdatan.
       ANLAGGNING_DATA: /data/anlaggningar.json
       # Inloggningarna sparas krypterade på volymen, så att de finns kvar efter en omstart. redis behövs först vid flera instanser.
@@ -90,6 +96,7 @@ services:
       context: .
       dockerfile: rtj-management/docker/Dockerfile
     restart: unless-stopped
+    networks: [tjanster, databaser]
     environment:
       SPRING_PROFILES_ACTIVE: utveckling
       FORBUND: medelpad
@@ -97,6 +104,9 @@ services:
       # Ändra RTJ_OMSTART i Dokploy (till exempel 1 -> 2) och deploya för att starta om ärendetjänsten.
       # Vid start skapar migreringen de tabeller som saknas i databasen.
       OMSTART: ${RTJ_OMSTART:-1}
+      NYCKEL_WEBB: ${NYCKEL_WEBB:?Ange NYCKEL_WEBB, webbens nyckel till ärendetjänsten}
+      NYCKEL_PROCESSMOTOR: ${NYCKEL_PROCESSMOTOR:?Ange NYCKEL_PROCESSMOTOR, processmotorns nyckel till ärendetjänsten}
+      NYCKEL_ARENDETJANST: ${NYCKEL_ARENDETJANST:?Ange NYCKEL_ARENDETJANST, ärendetjänstens nyckel till processmotorn}
       DB_HOST: rtjp-db
       DB_NAME: rtj
       DB_USER: rtj
@@ -122,6 +132,7 @@ services:
     # 10.6 som ärendetjänsten är testad mot. I 11.x skrivs id-nycklar i ett annat format och händelsetabellen fallerar.
     image: mariadb:10.6
     restart: unless-stopped
+    networks: [databaser]
     environment:
       MARIADB_DATABASE: rtj
       MARIADB_USER: rtj
@@ -138,6 +149,7 @@ services:
   rtjp-mockgw:
     build: ./mockgw
     restart: unless-stopped
+    networks: [tjanster]
     environment:
       CITIZEN_PERSON_NUMBER: ${CITIZEN_PERSON_NUMBER:-191212121212,190101012383}
       # Valfritt: fyll i MESSAGING_URL, TOKEN_URL, CLIENT_KEY och CLIENT_SECRET för att få e-posten på riktigt.
@@ -152,24 +164,32 @@ services:
       OPERATON_URL: ${OPERATON_URL:-http://rtjp-operaton:8080}
       # Den simulerade processmotorn anropar ärendetjänsten
       RTJ_URL: http://rtjp-rtj:8080
+      # mockgw står mellan ärendetjänsten och motorn, och simulerar motorn. Därför har den bådas nycklar.
+      NYCKEL_ARENDETJANST: ${NYCKEL_ARENDETJANST:?Ange NYCKEL_ARENDETJANST, ärendetjänstens nyckel till processmotorn}
+      NYCKEL_PROCESSMOTOR: ${NYCKEL_PROCESSMOTOR:?Ange NYCKEL_PROCESSMOTOR, processmotorns nyckel till ärendetjänsten}
       NOTIS_HANDLAGGARE: ${NOTIS_HANDLAGGARE:-rtj-admin,rtj-editor}
       MUNICIPALITY_ID: "2281"
       RTJ_NAMESPACE: EGENSOTNING
 
   # Processmotorn. Vid start läggs processmodellen för egen sotning in om den har ändrats.
-  # Motorns REST-gränssnitt saknar inloggning. Tjänsten ska därför aldrig få en egen domän.
+  # Motorn svarar bara den som har en nyckel. Ge ändå aldrig tjänsten en egen domän.
   rtjp-operaton:
     build:
       # Bygget behöver även mappen forbund i repots rot.
       context: .
       dockerfile: operaton/docker/Dockerfile
     restart: unless-stopped
+    networks: [tjanster, databaser]
     environment:
       SPRING_PROFILES_ACTIVE: utveckling
       FORBUND: medelpad
       JAVA_TOOL_OPTIONS: -Xmx768m -XX:+ExitOnOutOfMemoryError
       EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:?Ange EPOST_OMDIRIGERAS_TILL, adressen som all e-post i utveckling ska gå till}
       NOTIS_HANDLAGGARE: ${NOTIS_HANDLAGGARE:-rtj-admin,rtj-editor}
+      NYCKEL_ARENDETJANST: ${NYCKEL_ARENDETJANST:?Ange NYCKEL_ARENDETJANST, ärendetjänstens nyckel till processmotorn}
+      NYCKEL_PROCESSMOTOR: ${NYCKEL_PROCESSMOTOR:?Ange NYCKEL_PROCESSMOTOR, processmotorns nyckel till ärendetjänsten}
+      # Bara om processmodelleraren används
+      NYCKEL_MODELLERARE: ${NYCKEL_MODELLERARE:-}
       DB_HOST: rtjp-operaton-db
       DB_PASSWORD: ${DB_PASSWORD:?Ange DB_PASSWORD}
     depends_on:
@@ -180,6 +200,7 @@ services:
   rtjp-operaton-db:
     image: mariadb:10.6
     restart: unless-stopped
+    networks: [databaser]
     # Motorn startar inte med databasens vanliga isoleringsnivå
     command: --transaction-isolation=READ-COMMITTED
     environment:
@@ -199,3 +220,12 @@ volumes:
   rtj-db-106:
   rtjp-operaton-db:
   rtjp-bff-data:
+
+networks:
+  # Sidorna och webbens backend. Härifrån nås varken ärendetjänsten, processmotorn eller databaserna.
+  webb:
+  # Webbens backend, ärendetjänsten och processmotorn. De når internet, men nås inte därifrån.
+  tjanster:
+  # Databaserna, helt utan väg till internet.
+  databaser:
+    internal: true

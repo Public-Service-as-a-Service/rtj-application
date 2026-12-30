@@ -70,8 +70,11 @@ All paths are under `/{municipalityId}`.
 | `POST /decision-definitions/evaluate`                                                               | `DecisionService.evaluateDecisionByKey` on the latest version                               |
 | `GET /topics`, `GET /topics/{topic}`, `GET /topics/templates`                                       | `TopicRegistry`: the worker catalog, and the same as bpmn-js element templates              |
 
-The starter also serves Operaton's own REST API and, with `operaton-webapp`, Cockpit. TODO: confirm the paths
-(`/engine-rest`, `/operaton/app`) and what protects them in each environment.
+The starter also serves Operaton's own REST API (`/engine-rest`) and, with `operaton-webapp`, Cockpit (`/operaton/app`).
+
+Every path, those included, answers 401 without a service key in `Authorization: Bearer`. The accepted keys are
+`NYCKEL_ARENDETJANST` (rtj-management) and, when set, `NYCKEL_MODELLERARE` (the process modeler). A browser sends no key,
+so Cockpit cannot be opened directly in a browser.
 
 ## Worker topics
 
