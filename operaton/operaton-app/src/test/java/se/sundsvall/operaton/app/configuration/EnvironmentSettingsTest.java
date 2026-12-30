@@ -87,4 +87,13 @@ class EnvironmentSettingsTest {
 		environment("test", "EPOST_OMDIRIGERAS_TILL=" + OWN).run(context -> assertThat(context.getEnvironment().getProperty("operaton.deploy-at-startup")).isEmpty());
 		environment("produktion").run(context -> assertThat(context.getEnvironment().getProperty("operaton.deploy-at-startup")).isEmpty());
 	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+		"utveckling", "test"
+	})
+	void waitsUntilTheDocumentValidationHasGivenUpOnEneo(final String profile) {
+		// Upload, question and removal for each of two documents, 30 seconds each at most.
+		environment(profile, "EPOST_OMDIRIGERAS_TILL=" + OWN).run(context -> assertThat(context.getEnvironment().getProperty("integration.rtj-management.read-timeout", Integer.class)).isGreaterThan(2 * 3 * 30));
+	}
 }
