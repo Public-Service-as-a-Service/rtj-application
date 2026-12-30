@@ -32,7 +32,7 @@ vilket besked:
 | Dokument | Avsteg |
 |---|---|
 | [Riktlinje och processbeskrivning LBE](docs/krav/Riktlinje_och_processbeskrivning_LBE_rev_2026.pdf) | [AVSTEG-LBE.md](docs/krav/AVSTEG-LBE.md) |
-| [Processbeskrivning Tillsyn LSO](docs/krav/Processbeskrivning_LSO_uppdaterad_2026.pdf) | Inte jämförd med tjänsten än. Skapa `docs/krav/AVSTEG-LSO.md` vid det första avsteget |
+| [Processbeskrivning Tillsyn LSO](docs/krav/Processbeskrivning_LSO_uppdaterad_2026.pdf) | [AVSTEG-LSO.md](docs/krav/AVSTEG-LSO.md) |
 
 ## Repot är publikt
 
