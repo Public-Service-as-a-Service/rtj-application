@@ -93,13 +93,18 @@ so Cockpit cannot be opened directly in a browser.
 | `rtj-update-errand`                                       | [RtjManagement](integrations/rtj-management.md) | Updates the errand, usually its status                                 |
 | `rtj-add-errand-decision`                                 | [RtjManagement](integrations/rtj-management.md) | Records a decision on the errand                                       |
 | `rtj-notify-case-workers`                                 | [RtjManagement](integrations/rtj-management.md) | Notifies the configured case workers about the errand                  |
-| `rtj-create-remiss`                                       | [RtjManagement](integrations/rtj-management.md) | Sends a remiss on the errand                                           |
+| `rtj-create-remiss`                                       | [RtjManagement](integrations/rtj-management.md) | Records a remiss on the errand, with a last day to answer              |
+| `rtj-check-remiss`                                        | [RtjManagement](integrations/rtj-management.md) | Checks whether a remiss has been answered                              |
+| `rtj-remind-case-worker`                                  | [RtjManagement](integrations/rtj-management.md) | Reminds the errand's case worker with a note and a notification        |
 | `rtj-add-note`                                            | [RtjManagement](integrations/rtj-management.md) | Adds a note to the errand's history                                    |
 | `rtj-create-permit`, `rtj-revoke-permit`                  | [RtjManagement](integrations/rtj-management.md) | Issues a permit, or revokes the active permits on the errand           |
 | `polisen-request-statement`                               | [Simulated](integrations/simulated.md)          | Asks the police for a statement                                        |
 | `miljokontoret-request-consultation`                      | [Simulated](integrations/simulated.md)          | Consults the environmental office                                      |
 | `remissinstans-send-remiss`                               | [Simulated](integrations/simulated.md)          | Sends a remiss to any other authority                                  |
 | `natev-register-permit`                                   | [Simulated](integrations/simulated.md)          | Registers a permit in the national register of explosives permits      |
+| `natev-remove-permit`                                     | [Simulated](integrations/simulated.md)          | Removes a revoked permit from that register                            |
+| `daedalos-register-permit`, `daedalos-remove-permit`      | [Simulated](integrations/simulated.md)          | Registers a permit in the operations system, or removes a revoked one  |
+| `miljokontoret-send-decision`                             | [Simulated](integrations/simulated.md)          | Sends a copy of a granted permit to the environmental office           |
 
 ### Adding a worker
 
@@ -118,11 +123,21 @@ two instances of the service from polling the same topic at once.
 The case worker drives brandfarlig vara and explosiv vara in `web/`, in any order, and the process follows. `web/` records
 the decision, the permit, the documents and the emails about them, so the models must not do it a second time.
 
-|         Message          |               Sent when                |                                     The process                                     |
-|--------------------------|----------------------------------------|-------------------------------------------------------------------------------------|
-| `komplettering-received` | The applicant has sent in a supplement | Verifies the application again if it asked for the supplement itself                |
-| `remiss-skickad`         | The case worker has sent a remiss      | Sends it to the recipient's system and notes the reference. Several can run at once |
-| `beslut-fattat`          | The decision is recorded in `web/`     | Stops whatever it is doing, registers a granted explosives permit in NATEV and ends |
+|         Message          |                      Sent when                       |                                                     The process                                                     |
+|--------------------------|------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
+| `komplettering-received` | The applicant has sent in a supplement               | Verifies the application again                                                                                      |
+| `komplettering-begard`   | The case worker has asked for a supplement           | Notes that the first check is done, and that an earlier deadline no longer applies                                  |
+| `handlaggningstid-satt`  | The application is complete, or the time is extended | Watches the new deadline and reminds the case worker two weeks before                                               |
+| `remiss-skickad`         | The case worker has sent a remiss                    | Sends it to the recipient's system, notes the reference and watches the last day to answer. Several can run at once |
+| `beslut-fattat`          | The decision is recorded in `web/`                   | Stops whatever it is doing. A granted permit is registered, and the process then waits until the permit expires     |
+| `tillstand-aterkallat`   | The permit is revoked in `web/`                      | Removes the permit from the registers and ends                                                                      |
+
+The process does three things without a message: it notifies the police when an application for explosiv vara comes in,
+asks the case worker to phone the applicant when something is missing, and reminds the case worker when the first check
+is not done within three weeks.
+
+`mockgw` tries a message again for 15 seconds while the process is not waiting for it, and the case worker waits that
+long. A message must therefore be caught on the edge of the handling, whatever goes on inside it.
 
 A message sets its variables on the whole instance, so the remiss subprocess takes its own copies when it starts.
 

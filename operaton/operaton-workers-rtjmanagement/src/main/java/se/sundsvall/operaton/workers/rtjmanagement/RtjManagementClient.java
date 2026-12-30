@@ -5,6 +5,7 @@ import generated.se.sundsvall.rtjmanagement.CreateNote;
 import generated.se.sundsvall.rtjmanagement.Decision;
 import generated.se.sundsvall.rtjmanagement.DocumentValidationResult;
 import generated.se.sundsvall.rtjmanagement.EgensotningVerificationResult;
+import generated.se.sundsvall.rtjmanagement.Errand;
 import generated.se.sundsvall.rtjmanagement.ExplosivVaraVerificationResult;
 import generated.se.sundsvall.rtjmanagement.Notification;
 import generated.se.sundsvall.rtjmanagement.PatchErrand;
@@ -13,6 +14,7 @@ import generated.se.sundsvall.rtjmanagement.Remiss;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,6 +36,12 @@ import static se.sundsvall.operaton.workers.rtjmanagement.configuration.RtjManag
 	configuration = RtjManagementConfiguration.class)
 @CircuitBreaker(name = CLIENT_ID)
 public interface RtjManagementClient {
+
+	@GetMapping(path = "/{municipalityId}/{namespace}/errands/{errandId}", produces = APPLICATION_JSON_VALUE)
+	Errand readErrand(
+		@PathVariable final String municipalityId,
+		@PathVariable final String namespace,
+		@PathVariable final String errandId);
 
 	@PatchMapping(path = "/{municipalityId}/{namespace}/errands/{errandId}", consumes = APPLICATION_JSON_VALUE)
 	ResponseEntity<Void> updateErrand(
@@ -100,6 +108,13 @@ public interface RtjManagementClient {
 		@PathVariable final String namespace,
 		@PathVariable final String errandId,
 		@RequestBody final Remiss remiss);
+
+	@GetMapping(path = "/{municipalityId}/{namespace}/errands/{errandId}/remisser/{remissId}", produces = APPLICATION_JSON_VALUE)
+	Remiss readRemiss(
+		@PathVariable final String municipalityId,
+		@PathVariable final String namespace,
+		@PathVariable final String errandId,
+		@PathVariable final String remissId);
 
 	@PostMapping(path = "/{municipalityId}/{namespace}/errands/{errandId}/permits/revoke")
 	ResponseEntity<Void> revokePermits(

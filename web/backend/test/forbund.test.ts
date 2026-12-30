@@ -54,7 +54,8 @@ test('felet räknar upp allt som saknas', () => {
 
 test('fel i reglerna pekas ut', () => {
   const fall: [(f: Record<string, any>) => void, string][] = [
-    [f => delete f.kommuner[1].remiss, 'kommuner[1].remiss.mottagare, kommuner[1].remiss.anvisning, kommuner[1].remiss.allaArenden'],
+    [f => delete f.kommuner[1].remiss, 'kommuner[1].remiss.mottagare, kommuner[1].remiss.anvisning, kommuner[1].remiss.allaArenden, kommuner[1].remiss.kopiaAvBeslut'],
+    [f => delete f.kommuner[0].remiss.kopiaAvBeslut, 'kommuner[0].remiss.kopiaAvBeslut'],
     [f => (f.kommuner[0].remiss.allaArenden = 'ja'), 'kommuner[0].remiss.allaArenden'],
     [f => (f.giltighet.explosivVara = 4), 'giltighet.explosivVara'],
     [f => (f.giltighet.egenSotning = -1), 'giltighet.egenSotning'],

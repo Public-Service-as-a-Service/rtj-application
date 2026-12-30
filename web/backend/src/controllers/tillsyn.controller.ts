@@ -10,6 +10,7 @@ import { HttpException } from '@exceptions/HttpException';
 import { ErrandService, UploadFile } from '@services/errand.service';
 import { DokumentService } from '@services/dokument.service';
 import { overklagandehanvisning } from '@services/aterkallelse.service';
+import { ProcessService } from '@services/process.service';
 import { lansstyrelseForArende } from '@services/lansstyrelse.service';
 import { forbund } from '@/config/forbund';
 import { Handling, TillstandService } from '@services/tillstand.service';
@@ -46,6 +47,7 @@ export class TillsynController {
   private readonly tillsyn = new TillsynService();
   private readonly dokument = new DokumentService();
   private readonly notiser = new NotisService();
+  private readonly process = new ProcessService();
   private readonly register = new AnlaggningService();
 
   private user(req: Request) {
@@ -310,7 +312,11 @@ export class TillsynController {
     if (utfall === 'ATERKALLELSE' && a) {
       for (const tid of a.arendeIds) {
         for (const p of (await this.arenden.tillstand(tid).catch(() => [])).filter(x => x.status !== 'REVOKED' && x.id)) {
-          await this.tillsyn.aterkallaTillstand(tid, p.id!).catch(err => logger.warn(`Tillståndet kunde inte återkallas: ${(err as Error).message}`));
+          const aterkallat = await this.tillsyn.aterkallaTillstand(tid, p.id!).then(() => true, err => {
+            logger.warn(`Tillståndet kunde inte återkallas: ${(err as Error).message}`);
+            return false;
+          });
+          if (aterkallat && ['EXPLOSIV_VARA', 'BRANDFARLIG_VARA'].includes(p.permitType ?? '')) await this.process.tillstandAterkallat(tid, p.permitType === 'EXPLOSIV_VARA');
         }
       }
     }

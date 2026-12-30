@@ -83,9 +83,14 @@ databasen får samma lösenord som ärendetjänstens. Processmodellerna läggs i
 
 I tillstånden styr handläggaren i handläggarvyn, och processen följer med:
 
-1. När ansökan kommer in kontrollerar processen att den är fullständig. Saknas något begär den komplettering av sökanden.
-2. När handläggaren skickar en remiss skickar processen den till mottagarens system och skriver referensen i ärendets historik.
-3. När beslutet är fattat registrerar processen beviljade tillstånd för explosiv vara i NATEV, och avslutas.
+1. När en ansökan om explosiv vara kommer in underrättar processen polisen direkt och begär yttrande inom tre veckor.
+2. Processen kontrollerar att ansökan är fullständig. Saknas något ber den handläggaren ringa sökanden. Sökanden får inget mejl från processen.
+3. När handläggaren skickar en remiss skickar processen den till mottagarens system och skriver referensen i ärendets historik.
+4. Processen påminner handläggaren när ett remissvar är försenat, när första kontrollen inte är klar efter tre veckor och två veckor innan beslutet senast ska fattas.
+5. När tillståndet är beviljat registrerar processen det i DAEDALOS, och explosiv vara även i NATEV. Vill kommunen ha en kopia av beslutet skickas den (`kopiaAvBeslut` i [förbundets fil](FORBUND.md)).
+6. Processen är kvar så länge tillståndet gäller. Återkallas det efter en avsyning eller tillsyn tas det bort ur registren.
+
+Påminnelserna syns i ärendets historik och som notis till ärendets handläggare. Har ärendet ingen handläggare får alla i `NOTIS_HANDLAGGARE` notisen.
 
 Beslut, tillstånd, dokument och e-post om beslutet skapas i handläggarvyn, inte i processen.
 
@@ -97,8 +102,10 @@ Motorn har ingen riktig koppling till de här systemen än. De svarar med en på
 | --- | --- | --- | --- |
 | Polismyndigheten, yttrande | `polisen` | `polisen-request-statement` | båda |
 | Miljökontoret, samråd | `miljokontoret` | `miljokontoret-request-consultation` | båda |
+| Miljökontoret, kopia av beslutet | `miljokontoret` | `miljokontoret-send-decision` | båda |
 | Övriga remissinstanser | `remissinstans` | `remissinstans-send-remiss` | båda |
-| NATEV, tillståndsregistret | `natev` | `natev-register-permit` | explosiv vara |
+| NATEV, tillståndsregistret | `natev` | `natev-register-permit`, `natev-remove-permit` | explosiv vara |
+| DAEDALOS, tillståndets giltighet och omfattning | `daedalos` | `daedalos-register-permit`, `daedalos-remove-permit` | båda |
 
 Så byts en simulerad koppling mot en riktig:
 
@@ -111,6 +118,7 @@ i motorn, så att ingen tror att en remiss eller registrering är gjord.
 
 ### Bra att veta
 
+- Ett ärende följer den processmodell som gällde när det startade. Ändras modellen gäller den nya bara nya ärenden.
 - Sätt `OPERATON_URL=simulerad` i Dokploy och deploya för att gå tillbaka till simuleringen. Den tar då över
   även de ärenden som väntar i motorn.
 - Nollställs demodata ligger de borttagna ärendenas processer kvar i motorn. De stör inget.

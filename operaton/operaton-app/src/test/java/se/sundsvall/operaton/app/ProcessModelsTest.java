@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ProcessModelsTest {
 
 	/** Settings for other services, with ordinary words and numbers such as TILLSYN and 3 that a model may contain. */
-	private static final Pattern NOT_IN_PROCESSES = Pattern.compile("(giltighet|sotningsfrister|fakturering)\\..*|.*\\.allaArenden");
+	private static final Pattern NOT_IN_PROCESSES = Pattern.compile("(giltighet|sotningsfrister|fakturering)\\..*|.*\\.(allaArenden|kopiaAvBeslut)");
 
 	static Stream<Resource> models() throws IOException {
 		return Stream.of(new PathMatchingResourcePatternResolver().getResources("classpath:bpmn/*.bpmn"));

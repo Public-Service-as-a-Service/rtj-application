@@ -9,6 +9,7 @@ import { HttpException } from '@exceptions/HttpException';
 import { ErrandService, TILLSTAND_TYPER } from '@services/errand.service';
 import { DokumentService } from '@services/dokument.service';
 import { overklagandehanvisning } from '@services/aterkallelse.service';
+import { kopiaAvBeslutTill } from '@/config/forbund';
 import { lansstyrelseForArende } from '@services/lansstyrelse.service';
 import { riktlinjeLbe } from '@/config/forbund';
 import {
@@ -147,6 +148,7 @@ export class TillstandController {
     } catch (e) {
       logger.warn(`Mottagningsbevis kunde inte skapas för ${id}: ${(e as Error).message}`);
     }
+    await this.process.handlaggningstidSatt(id, plusManader(datum, 3));
     return { ok: true };
   }
 
@@ -166,6 +168,7 @@ export class TillstandController {
     await this.notiser.skapa(id, errand.reporterUserId, `Räddningstjänsten behöver en komplettering av din ansökan ${errand.errandNumber ?? ''}`, u.id);
     await this.notiser.epost(errand.applicantEmail, `Komplettering behövs: ${errand.errandNumber ?? ''}`,
       `Räddningstjänsten behöver en komplettering av din ansökan.\n\n${text}\n\nLogga in på Mina sidor för att skicka in kompletteringen.`);
+    await this.process.kompletteringBegard(id);
     return { ok: true };
   }
 
@@ -207,6 +210,7 @@ export class TillstandController {
     await this.notiser.skapa(id, errand.reporterUserId, `Föreläggande om komplettering av ${errand.errandNumber ?? 'din ansökan'}: senast ${sistaDatum}`, u.id);
     await this.notiser.epost(errand.applicantEmail, `Föreläggande om komplettering: ${errand.errandNumber ?? ''}`,
       `Räddningstjänsten förelägger er att senast ${sistaDatum} komma in med:\n\n${text}\n\nKommer kompletteringen inte in i tid kan beslut fattas på befintligt underlag. Föreläggandet finns på Mina sidor.`);
+    await this.process.kompletteringBegard(id);
     return { ok: true };
   }
 
@@ -227,6 +231,7 @@ export class TillstandController {
     await this.notiser.skapa(id, errand.reporterUserId, `Handläggningstiden för ${errand.errandNumber ?? 'din ansökan'} är förlängd till ${ny}: ${skal}`, u.id);
     await this.notiser.epost(errand.applicantEmail, `Förlängd handläggningstid: ${errand.errandNumber ?? ''}`,
       `Räddningstjänsten behöver mer tid för utredningen och förlänger handläggningstiden med tre månader, till ${ny}.\n\nSkäl: ${skal}`);
+    await this.process.handlaggningstidSatt(id, ny);
     return { ok: true };
   }
 
@@ -535,8 +540,13 @@ export class TillstandController {
     await this.notiser.skapaTill(id, [handlaggare.id, errand.assignedUserId], `Beslut fattat i ${errand.errandNumber ?? 'ärendet'}: ${u.text.toLowerCase()}${granskare ? ` (granskat av ${granskare.namn})` : ''}`, av, 'UPDATE', 'DECISION');
     await this.notiser.skapa(id, errand.reporterUserId, `Beslut i ditt ärende ${errand.errandNumber ?? ''}: ${u.text.toLowerCase()}`, av, 'UPDATE', 'DECISION');
     await this.notiser.epost(errand.applicantEmail, `Beslut i ditt ärende ${errand.errandNumber ?? ''}`, `Räddningstjänsten har fattat beslut i ditt ärende: ${u.text.toLowerCase()}.\n\nBeslutet finns på Mina sidor.`);
-    // Processen registrerar beviljade tillstånd för explosiv vara i NATEV och avslutas.
-    await this.process.beslutFattat(id, bifall, bifall && explosiv);
+    if (!bifall) {
+      await this.process.avslagit(id);
+      return;
+    }
+    const anlaggning = new AnlaggningService().forArende(id);
+    const fastighet = (tillstandUppg?.details as { fastighetsbeteckning?: string } | undefined)?.fastighetsbeteckning;
+    await this.process.beviljat(id, { explosiv, giltigtTill: utfardat.validUntil, kopiaTill: kopiaAvBeslutTill(anlaggning?.kommun ?? fastighet) });
   }
 
   /**
@@ -561,7 +571,11 @@ export class TillstandController {
       if (anl) await this.startaKoppladTillsyn(errand, anl.id, req, 'EFTER_AVSYNING', `Brister vid avsyning ${svDatum(datum)} i ${errand.errandNumber ?? ''}: ${text}`);
     }
     if (avsynUtfall === 'ALLVARLIGA') {
-      await this.tillstand.aterkallaTillstand(id).catch(e => logger.warn(`Tillståndet kunde inte återkallas för ${id}: ${(e as Error).message}`));
+      const aterkallat = await this.tillstand.aterkallaTillstand(id).then(() => true, e => {
+        logger.warn(`Tillståndet kunde inte återkallas för ${id}: ${(e as Error).message}`);
+        return false;
+      });
+      if (aterkallat) await this.process.tillstandAterkallat(id, errand.typeSlug === 'EXPLOSIV_VARA');
       await egetBeslut(errand, { decisionType: 'ATERKALLELSE', value: 'REVOKED', rubrik: 'Beslut om återkallelse av tillstånd',
         beslut: `Tillståndet ${errand.errandNumber ?? ''} återkallas. Hantering får inte påbörjas.`, motivering: `Vid avsyningen ${svDatum(datum)} konstaterades allvarliga brister: ${text}` }, u);
       await this.notiser.skapa(id, errand.reporterUserId, `Tillståndet ${errand.errandNumber ?? ''} är återkallat efter avsyningen. Beslutet finns på Mina beslut.`, u.id, 'UPDATE', 'DECISION');

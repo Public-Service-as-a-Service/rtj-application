@@ -156,7 +156,7 @@ Configuration is crucial for the application to run successfully. Ensure all nec
   ```yaml
   integration:
     simulated:
-      systems: polisen,miljokontoret,remissinstans,natev
+      systems: polisen,miljokontoret,remissinstans,natev,daedalos
   ```
 
   External systems without an integration yet, answered with made-up references. Empty by default, so their tasks become

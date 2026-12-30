@@ -235,7 +235,7 @@ export function NastaSteg({ data, onAndrad }: { data: ErrandDetail; onAndrad: ()
             {!lage.beslutad && lage.remisser.length === 0 && (
               <Typography variant="body2" color="text.secondary">
                 {explosiv
-                  ? "Underrätta Polismyndigheten direkt när ansökan kommit in och begär yttrande om personernas lämplighet. Svarstid tre veckor."
+                  ? "Processen underrättar Polismyndigheten när ansökan kommer in och begär yttrande om personernas lämplighet. Svarstid tre veckor. Ladda om sidan efter en stund. Har det inte skett kan du skicka remissen själv."
                   : `${regel ? `${kommun}: ${regel.anvisning}` : "Anläggningens kommun är okänd. Kontrollera var den ligger och ange kommunens miljökontor som mottagare."} Svarstid tre veckor.`}
               </Typography>
             )}

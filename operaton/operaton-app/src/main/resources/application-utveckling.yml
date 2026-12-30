@@ -12,7 +12,7 @@ integration:
     case-workers: ${NOTIS_HANDLAGGARE:rtj-admin,rtj-editor}
   # External systems without an integration yet. Remove a system here when its worker calls it for real.
   simulated:
-    systems: polisen,miljokontoret,remissinstans,natev
+    systems: polisen,miljokontoret,remissinstans,natev,daedalos
 operaton:
   deploy-at-startup: bpmn/egensotning.bpmn,bpmn/brandfarlig-vara.bpmn,bpmn/explosiv-vara.bpmn
 # Every second instead of every fifth, so that whoever tries the prototype does not wait for each step.
@@ -39,7 +39,21 @@ scheduler:
     cron: "* * * * * *"
   remissinstans-send-remiss:
     cron: "* * * * * *"
+  rtj-create-remiss:
+    cron: "* * * * * *"
+  rtj-check-remiss:
+    cron: "* * * * * *"
+  rtj-remind-case-worker:
+    cron: "* * * * * *"
+  miljokontoret-send-decision:
+    cron: "* * * * * *"
   natev-register-permit:
+    cron: "* * * * * *"
+  natev-remove-permit:
+    cron: "* * * * * *"
+  daedalos-register-permit:
+    cron: "* * * * * *"
+  daedalos-remove-permit:
     cron: "* * * * * *"
   send-email:
     cron: "* * * * * *"

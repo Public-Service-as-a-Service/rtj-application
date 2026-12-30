@@ -97,7 +97,7 @@ class EnvironmentSettingsTest {
 	/** An environment with real errands must never get a made-up answer from the police or NATEV. */
 	@Test
 	void onlyDevelopmentSimulatesOtherSystems() {
-		assertThat(getSimulatedSystems("utveckling", "EPOST_OMDIRIGERAS_TILL=" + OWN)).containsExactly("polisen", "miljokontoret", "remissinstans", "natev");
+		assertThat(getSimulatedSystems("utveckling", "EPOST_OMDIRIGERAS_TILL=" + OWN)).containsExactly("polisen", "miljokontoret", "remissinstans", "natev", "daedalos");
 		assertThat(getSimulatedSystems("test", "EPOST_OMDIRIGERAS_TILL=" + OWN)).isEmpty();
 		assertThat(getSimulatedSystems("produktion")).isEmpty();
 	}

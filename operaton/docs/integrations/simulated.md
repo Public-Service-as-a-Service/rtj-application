@@ -10,8 +10,12 @@ The models `brandfarlig-vara.bpmn` and `explosiv-vara.bpmn`. See [architecture.m
 |-----------------|--------------------------------------|-----------------------------------------|
 | `polisen`       | `polisen-request-statement`          | The police, statements on suitability   |
 | `miljokontoret` | `miljokontoret-request-consultation` | The municipality's environmental office |
+| `miljokontoret` | `miljokontoret-send-decision`        | The same office, copies of decisions    |
 | `remissinstans` | `remissinstans-send-remiss`          | Every other authority                   |
 | `natev`         | `natev-register-permit`              | The national explosives permit register |
+| `natev`         | `natev-remove-permit`                | The same register, revoked permits      |
+| `daedalos`      | `daedalos-register-permit`           | The rescue service's operations system  |
+| `daedalos`      | `daedalos-remove-permit`             | The same system, revoked permits        |
 
 ## Calls
 

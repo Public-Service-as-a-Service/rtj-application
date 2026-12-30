@@ -5,6 +5,8 @@ export interface Remissregel {
   mottagare: string;
   /** Ska alla tillståndsärenden i kommunen på remiss? */
   allaArenden: boolean;
+  /** Ska kommunen ha en kopia av beviljade tillstånd? */
+  kopiaAvBeslut: boolean;
   /** Vad kommunen vill ha, som fortsättning på "Kommunen: ". */
   anvisning: string;
 }
@@ -48,6 +50,7 @@ export function felIVerksamheten(f: Partial<Forbund>): string[] {
     const r = k.remiss as Remissregel | undefined;
     texter(r, ['mottagare', 'anvisning'], `kommuner[${i}].remiss`);
     krav(typeof r?.allaArenden === 'boolean', `kommuner[${i}].remiss.allaArenden`);
+    krav(typeof r?.kopiaAvBeslut === 'boolean', `kommuner[${i}].remiss.kopiaAvBeslut`);
   });
 
   const g = f.giltighet;
