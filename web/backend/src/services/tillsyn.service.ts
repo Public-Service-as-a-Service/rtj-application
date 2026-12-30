@@ -119,6 +119,11 @@ export interface TillsynHandelse {
   godkand?: boolean;
   granskare?: string;
   belopp?: string;
+  /** Skälet till att beslutet fattas utan att verksamheten har fått yttra sig (25 § förvaltningslagen). */
+  utanKommunicering?: string;
+  /** Föreskrifter och allmänna råd som beslutet bygger på, utöver lagen. */
+  stod?: string;
+  sammanhang?: string;
 }
 
 /** Uppföljningen av en brist efter föreläggande eller förbud. */
@@ -148,6 +153,12 @@ export interface TillsynLage {
   vitesforslag: TillsynHandelse | null;
   avslut: TillsynHandelse | null;
   kommuniceringPasserad: boolean;
+  /** Brister som har lagts till eller ändrats efter den senaste kommuniceringen. */
+  okommunicerade: string[];
+  /** Vad som hindrar föreläggande, förbud och återkallelse, i klartext. */
+  beslutshinder: string | null;
+  /** Hur det senaste beslutet nådde verksamheten. */
+  utskick: TillsynHandelse | null;
   checklista: typeof CHECKLISTA.LSO;
   utfall: typeof TILLSYNSUTFALL;
 }
@@ -164,6 +175,46 @@ export function lasTillsynshandelser(notes: Note[]): TillsynHandelse[] {
     }
   }
   return ut.sort((a, b) => a.tid.localeCompare(b.tid));
+}
+
+type Kommuniceringslage = Pick<TillsynLage, 'brister' | 'kommunicering' | 'kommuniceringPasserad' | 'okommunicerade'>;
+/**
+ * Föreläggande, förbud och återkallelse kräver minst en brist, och att verksamheten har fått yttra sig över alla
+ * brister under hela fristen (processbeskrivningen LSO 3.7 och riktlinjen LBE 3.8.1).
+ */
+function beslutshinderFor(l: Kommuniceringslage): string | null {
+  if (l.brister.length === 0) return 'Registrera minst en brist innan beslutet';
+  if (!l.kommunicering) return 'Kommunicera bristerna med verksamheten innan beslutet';
+  if (l.okommunicerade.length > 0) return 'Brister har lagts till eller ändrats efter kommuniceringen. Kommunicera dem innan beslutet';
+  if (!l.kommuniceringPasserad) return `Verksamheten kan yttra sig till och med ${l.kommunicering.frist}. Beslutet kan fattas dagen efter`;
+  return null;
+}
+/** Hindret för ett visst utfall. Med ett skäl går det att besluta utan kommunicering, men aldrig utan brister. */
+export function hinderForUtfall(lage: TillsynLage, utfall: TillsynUtfall, utanKommunicering?: string): string | null {
+  if (!TILLSYNSUTFALL[utfall].granskas) return null;
+  return lage.brister.length > 0 && utanKommunicering?.trim() ? null : lage.beslutshinder;
+}
+
+const LAGTEXT: Record<'LSO' | 'LBE', string> = {
+  LSO: 'Lag (2003:778) om skydd mot olyckor',
+  LBE: 'Lag (2010:1011) om brandfarliga och explosiva varor',
+};
+/** Lagen som en brist hör till, efter kontrollområdet. Okänd när området saknas. */
+const lagForBrist = (b: Brist) => (['LSO', 'LBE'] as const).find(l => CHECKLISTA[l].some(o => o.omrade === b.omrade));
+
+/**
+ * Lagarna som ett beslut bygger på: de som bristerna hör till, annars alla som tillsynen gäller. Under dem står de
+ * föreskrifter och allmänna råd som handläggaren har angett.
+ */
+export function lagrumFor(utfall: TillsynUtfall | 'VITE', lagar: string[], brister: Brist[], stod?: string): string {
+  const alla = (['LSO', 'LBE'] as const).filter(l => lagar.includes(l));
+  const krav = utfall === 'VITE' || TILLSYNSUTFALL[utfall].uppfoljning;
+  const traffade = brister.map(lagForBrist);
+  const valda = krav && brister.length > 0 && !traffade.includes(undefined) ? alla.filter(l => traffade.includes(l)) : alla;
+  const paragrafer = (l: 'LSO' | 'LBE') => (l === 'LSO' ? (krav ? '2 kap. 2 § och 5 kap. 2 §' : '2 kap. 2 §') : krav ? '6 och 25 §§' : '21 §');
+  const rader = utfall === 'ATERKALLELSE' ? [`${LAGTEXT.LBE}, 20 §`] : valda.map(l => `${LAGTEXT[l]}, ${paragrafer(l)}`);
+  if (utfall === 'VITE') rader.push('Lag (1985:206) om viten');
+  return [...rader, stod?.trim()].filter(Boolean).join('\n');
 }
 
 export function tillsynLage(notes: Note[]): TillsynLage {
@@ -188,6 +239,17 @@ export function tillsynLage(notes: Note[]): TillsynLage {
   const kommunicering = senaste('KOMMUNICERING');
   const beslut = senaste('BESLUT');
   const idag = new Date().toISOString().slice(0, 10);
+  // När bristen fick sin nuvarande lydelse. Ett nytt foto ändrar inte det.
+  const lydelse = new Map<string, { text: string; tid: string }>();
+  for (const x of h.filter(y => y.typ === 'BRIST' && y.brist)) {
+    if (lydelse.get(x.brist!.id)?.text !== x.brist!.beskrivning) lydelse.set(x.brist!.id, { text: x.brist!.beskrivning, tid: x.tid });
+  }
+  const kommuniceringslage: Kommuniceringslage = {
+    brister,
+    kommunicering,
+    kommuniceringPasserad: !!kommunicering?.frist && kommunicering.frist < idag,
+    okommunicerade: kommunicering ? brister.filter(b => (lydelse.get(b.id)?.tid ?? '') > kommunicering.tid).map(b => b.id) : [],
+  };
   const uppfoljning: BristUppfoljning[] = (beslut?.krav ?? []).map(k => {
     const atgard = [...h].reverse().find(x => x.typ === 'ATGARD' && x.bristId === k.bristId) ?? null;
     const bedomning = [...h].reverse().find(x => x.typ === 'BRIST_BEDOMD' && x.bristId === k.bristId) ?? null;
@@ -200,14 +262,14 @@ export function tillsynLage(notes: Note[]): TillsynLage {
     uppfoljning,
     vitesforslag: senaste('VITESFORSLAG'),
     avslut: senaste('AVSLUT'),
-    kommuniceringPasserad: !!kommunicering?.frist && kommunicering.frist < idag,
+    ...kommuniceringslage,
+    beslutshinder: beslutshinderFor(kommuniceringslage),
+    utskick: senaste('UTSKICK'),
     start,
     lagar,
     platsbesok: { bokat: senaste('PLATSBESOK_BOKAT')?.datum ?? null, utanBesok: senaste('UTAN_PLATSBESOK')?.text ?? null },
     protokoll: senaste('PROTOKOLL'),
-    brister,
-    kommunicering,
-    yttranden: h.filter(x => x.typ === 'YTTRANDE' && (!kommunicering || x.tid > kommunicering.tid)),
+    yttranden: h.filter(x => x.typ === 'YTTRANDE'),
     forslag: forslag && (!granskning || forslag.tid > granskning.tid) ? forslag : null,
     senasteGranskning: granskning,
     beslut,
@@ -247,6 +309,11 @@ export class TillsynService {
 
   public async laggTillPart(errandId: string, part: Record<string, unknown>) {
     await this.api.post(`${this.bas()}/${errandId}/stakeholders`, part);
+  }
+
+  /** E-postadressen till verksamheten. Kommuniceringen och besluten skickas dit. */
+  public async sattEpost(errandId: string, epost: string) {
+    await this.api.patch(`${this.bas()}/${errandId}`, { applicantEmail: epost });
   }
 
   public async aterkallaTillstand(errandId: string, permitId: string) {

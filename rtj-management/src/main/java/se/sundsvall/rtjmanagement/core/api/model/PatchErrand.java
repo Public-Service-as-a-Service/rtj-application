@@ -1,6 +1,7 @@
 package se.sundsvall.rtjmanagement.core.api.model;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Email;
 import java.util.Objects;
 
 /**
@@ -28,6 +29,10 @@ public class PatchErrand {
 
 	@Schema(description = "User id of the assignee", examples = "jane02doe")
 	private String assignedUserId;
+
+	@Schema(description = "Email address of the applicant, or of the business that is inspected", examples = "anna.andersson@example.com")
+	@Email
+	private String applicantEmail;
 
 	public static PatchErrand create() {
 		return new PatchErrand();
@@ -57,6 +62,10 @@ public class PatchErrand {
 		return assignedUserId;
 	}
 
+	public String getApplicantEmail() {
+		return applicantEmail;
+	}
+
 	public void setTitle(final String title) {
 		this.title = title;
 	}
@@ -79,6 +88,10 @@ public class PatchErrand {
 
 	public void setAssignedUserId(final String assignedUserId) {
 		this.assignedUserId = assignedUserId;
+	}
+
+	public void setApplicantEmail(final String applicantEmail) {
+		this.applicantEmail = applicantEmail;
 	}
 
 	public PatchErrand withTitle(final String title) {
@@ -111,6 +124,11 @@ public class PatchErrand {
 		return this;
 	}
 
+	public PatchErrand withApplicantEmail(final String applicantEmail) {
+		this.applicantEmail = applicantEmail;
+		return this;
+	}
+
 	@Override
 	public boolean equals(final Object o) {
 		if (o == null || getClass() != o.getClass()) {
@@ -119,12 +137,13 @@ public class PatchErrand {
 		final PatchErrand that = (PatchErrand) o;
 		return Objects.equals(title, that.title) && Objects.equals(status, that.status)
 			&& Objects.equals(description, that.description) && Objects.equals(priority, that.priority)
-			&& Objects.equals(reporterUserId, that.reporterUserId) && Objects.equals(assignedUserId, that.assignedUserId);
+			&& Objects.equals(reporterUserId, that.reporterUserId) && Objects.equals(assignedUserId, that.assignedUserId)
+			&& Objects.equals(applicantEmail, that.applicantEmail);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(title, status, description, priority, reporterUserId, assignedUserId);
+		return Objects.hash(title, status, description, priority, reporterUserId, assignedUserId, applicantEmail);
 	}
 
 	@Override
@@ -136,6 +155,7 @@ public class PatchErrand {
 			", priority='" + priority + '\'' +
 			", reporterUserId='" + reporterUserId + '\'' +
 			", assignedUserId='" + assignedUserId + '\'' +
+			", applicantEmail='" + applicantEmail + '\'' +
 			'}';
 	}
 }

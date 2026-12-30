@@ -252,7 +252,7 @@ export class TillstandController {
 
   private async startaKoppladTillsyn(errand: Errand, anlId: string, req: Request, subtyp: string, anledning: string, planerat?: string) {
     const u = this.user(req);
-    const { id: tillsynId } = await new TillsynController().starta(anlId, req, { lagar: ['LBE'], subtyp, anledning, planerat });
+    const { id: tillsynId } = await new TillsynController().starta(anlId, req, { lagar: ['LBE'], subtyp, anledning, planerat, epost: errand.applicantEmail });
     const nummer = await this.errands.getErrand(tillsynId).then(e => e.errandNumber).catch(() => undefined);
     await this.tillstand.handelse(errand.id!, { typ: 'TILLSYN_KOPPLAD', tillsynId, tillsynNummer: nummer, text: subtyp, av: u.id, avNamn: u.namn },
       `Tillsyn enligt 21 § LBE inledd (${nummer ?? ''}).`, u.namn);

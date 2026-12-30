@@ -1,5 +1,6 @@
 import { MUNICIPALITY_ID, RTJ_NAMESPACE, testHandlaggare } from '@config';
 import { roleForGroups } from '@utils/saml';
+import { HttpException } from '@exceptions/HttpException';
 import { logger } from '@utils/logger';
 import { arendetjanst } from '@services/arendetjanst';
 import { Notification } from '@/data-contracts/rtj-management/data-contracts';
@@ -61,11 +62,23 @@ export class NotisService {
     await Promise.all(mina.map(n => this.api.patch(`${this.bas()}/errands/${errandId}/notifications/${n.id}`, { acknowledged: true }).catch(() => undefined)));
   }
 
+  /** E-post som måste komma iväg, med bilagor. Kastar ett fel om den inte gick att skicka. */
+  public async skickaEpost(till: string, amne: string, text: string, bilagor: { namn: string; innehall: Buffer }[] = []): Promise<void> {
+    try {
+      await this.api.post(`${this.bas()}/emails`, {
+        emailAddress: till, subject: amne, message: text,
+        ...(bilagor.length && { attachments: bilagor.map(b => ({ name: b.namn, contentType: 'application/pdf', content: b.innehall.toString('base64') })) }),
+      });
+    } catch (e) {
+      throw new HttpException(502, `E-posten kunde inte skickas: ${(e as Error).message}`);
+    }
+  }
+
   /** E-post till den sökande. Ärendetjänsten sätter avsändaren, och byter mottagaren utanför produktion. */
   public async epost(till: string | undefined, amne: string, text: string): Promise<void> {
     if (!till) return;
     try {
-      await this.api.post(`${this.bas()}/emails`, { emailAddress: till, subject: amne, message: text });
+      await this.skickaEpost(till, amne, text);
     } catch (e) {
       logger.warn(`E-post till sökanden kunde inte skickas: ${(e as Error).message}`);
     }

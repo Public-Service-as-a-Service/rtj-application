@@ -7,7 +7,7 @@ Första genomgången gjordes 2026-12-30 mot koden för brandfarlig vara, explosi
 överklagande. Verksamheten har inte tagit ställning till avstegen. Där orsaken är "Inte byggt" finns inget beslut om att
 tjänsten ska vara så.
 
-Numren ändras inte när ett avsteg rättas. Nr 1, 3 och 4 är rättade 2026-12-30.
+Numren ändras inte när ett avsteg rättas. Nr 1, 3, 4 och 29 är rättade 2026-12-30, och nr 33 är ändrat.
 
 ## Ta ställning till först
 
@@ -59,7 +59,6 @@ produktion nekas därför ansökningar om tillstånden tills vidare. Se [MILJOER
 | Nr | Avsnitt | Riktlinjen | Tjänsten | Orsak |
 |---|---|---|---|---|
 | 28 | 3.11.1 | Godkännandet av en föreståndare eller deltagare kan återkallas | Det går bara genom en anmälan om ändrade personer, och beslutet blir då ett avslag och inte en återkallelse | Inte byggt |
-| 29 | 3.11.2 | Vite för LBE beslutas enligt 25 § LBE | Tjänsteskrivelsen till direktionen hänvisar till lagen om skydd mot olyckor, även när tillsynen gäller LBE | Skälet är okänt |
 | 30 | 3.11.2 | Vitet anges med ett belopp per åtgärd och person, och med delgivningssätt | Ett belopp för alla åtgärder. Delgivningssätt saknas | Inte byggt |
 
 ## Tillsyn
@@ -68,7 +67,7 @@ produktion nekas därför ansökningar om tillstånden tills vidare. Se [MILJOER
 |---|---|---|---|---|
 | 31 | Bilaga B | Tillsynen har en egen process | Tillsynen sköts i handläggarvyn. Processmotorn bevakar inga tider i den | Inte byggt |
 | 32 | Bilaga B | Verksamheten aviseras före platsbesöket | Besöket bokas i ärendet, men verksamheten får inget besked | Inte byggt |
-| 33 | 3.8.1, bilaga B | Tjänsteanteckningen kommuniceras innan ärendet avgörs | Beslut går att fatta utan kommunicering | Ingen spärr är byggd |
+| 33 | 3.8.1, bilaga B | Tjänsteanteckningen kommuniceras innan ärendet avgörs | Föreläggande, förbud och återkallelse efter tillsyn kräver kommunicering, om handläggaren inte anger varför beslutet inte kan vänta. Avskrivning av tillsynen och beslut om tillståndet går att fatta utan | Spärren är byggd för de beslut som går verksamheten emot. Undantaget bygger på 25 § förvaltningslagen |
 | 34 | 4.2.3 | Har en annan kommun utfärdat tillståndet underrättas den om tillsynen (22 a § FBE) | Tjänsten har inget steg för det | Inte byggt |
 | 35 | 4.2.4 | Tillstånd som har löpt ut följs upp varje år, och behovet av tillsyn bedöms | Listan över tillstånd visar vilka som löper ut, men bedömningen kan inte dokumenteras där | Inte byggt |
 

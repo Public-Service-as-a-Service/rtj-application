@@ -17,7 +17,7 @@ import { Handling, TillstandService } from '@services/tillstand.service';
 import { NotisService } from '@services/notis.service';
 import { AnlaggningService, BILAGAN, partLage, tillsynsklass } from '@services/anlaggning.service';
 import {
-  CHECKLISTA, kommuniceringsfrist, SUBTYPER, TILLSYN_TYP, TillsynHandelse, tillsynLage, TillsynService, TillsynUtfall, TILLSYNSUTFALL,
+  CHECKLISTA, hinderForUtfall, kommuniceringsfrist, lagrumFor, SUBTYPER, TILLSYN_TYP, TillsynHandelse, tillsynLage, TillsynService, TillsynUtfall, TILLSYNSUTFALL,
 } from '@services/tillsyn.service';
 import { logger } from '@utils/logger';
 import { maskeraIdnummer } from '@utils/personnummer';
@@ -69,7 +69,7 @@ export class TillsynController {
   /** Starta tillsyn från anläggningen: lag, subtyp och eventuellt planerat datum. */
   @Post('/admin/anlaggningar/:anlId/tillsyn')
   @UseBefore(authMiddleware, adminMiddleware, editorMiddleware)
-  async starta(@Param('anlId') anlId: string, @Req() req: Request, @Body() body: { lagar?: string[]; subtyp?: string; planerat?: string; anledning?: string }) {
+  async starta(@Param('anlId') anlId: string, @Req() req: Request, @Body() body: { lagar?: string[]; subtyp?: string; planerat?: string; anledning?: string; epost?: string }) {
     const a = this.register.hamta(anlId);
     if (!a) throw new HttpException(404, 'Anläggningen finns inte');
     if (a.status !== 'AKTIV') throw new HttpException(409, 'Tillsyn kan bara göras på en aktiv anläggning');
@@ -85,6 +85,7 @@ export class TillsynController {
       description: [SUBTYPER[subtyp], body?.anledning?.trim()].filter(Boolean).join(': '),
       assignedUserId: u.id,
       reporterUserId: mottagare,
+      applicantEmail: body?.epost || undefined,
     });
     if (nr) {
       await this.tillsyn.laggTillPart(id, nr.typ === 'ORG'
@@ -100,6 +101,34 @@ export class TillsynController {
     const nummer = await this.errands.getErrand(id).then(e => e.errandNumber).catch(() => undefined);
     this.register.koppla(a.id, id, u.namn, `Tillsyn ${lagar.join(' och ')} startad (${nummer ?? ''})`);
     return { id };
+  }
+
+  /** Verksamhetens e-postadress, som kommuniceringen och besluten skickas till. */
+  @Post('/admin/tillsyn/:id/epost')
+  @UseBefore(authMiddleware, adminMiddleware, editorMiddleware)
+  async epost(@Param('id') id: string, @Req() req: Request, @Body() body: { epost?: string }) {
+    await this.arende(id, true);
+    const epost = this.krav(body?.epost, 'E-postadress', 254);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(epost)) throw new HttpException(400, 'Ange en giltig e-postadress');
+    await this.tillsyn.sattEpost(id, epost);
+    await this.arenden.handelse(id, { typ: 'EPOSTADRESS' as never, av: this.user(req).id } as never, 'Verksamhetens e-postadress sparad.', this.user(req).namn);
+    return { ok: true };
+  }
+
+  /**
+   * Skicka ett beslut med e-post, med beslutet bifogat. Beslutet är redan fattat, så ett fel stoppar inget. Det
+   * syns i ärendet, så att handläggaren kan skicka beslutet på ett annat sätt.
+   */
+  private async skickaBeslut(e: Errand, amne: string, text: string, pdf: { namn: string; innehall: Buffer } | null, av: string) {
+    let hinder = !e.applicantEmail ? 'e-postadress saknas' : !pdf ? 'beslutsdokumentet kunde inte skapas' : '';
+    if (!hinder) {
+      await this.notiser.skickaEpost(e.applicantEmail!, amne, text, [pdf!]).catch((err: Error) => {
+        logger.warn(`Beslutet i ${e.id} kunde inte skickas: ${err.message}`);
+        hinder = 'e-posten gick inte att skicka';
+      });
+    }
+    await this.arenden.handelse(e.id!, { typ: 'UTSKICK' as never, godkand: !hinder, text: hinder } as never,
+      hinder ? `Beslutet är inte skickat till verksamheten: ${hinder}. Skicka det på ett annat sätt.` : 'Beslutet är skickat till verksamheten med e-post.', av);
   }
 
   @Post('/admin/tillsyn/:id/platsbesok')
@@ -195,39 +224,49 @@ export class TillsynController {
     return { ok: true };
   }
 
-  /** Kommunicering: protokoll och brister till verksamheten, med frist att yttra sig (specifikationen). */
+  /**
+   * Kommunicering: bristerna till verksamheten, med frist att yttra sig (specifikationen). Den skickas med e-post.
+   * Saknas adress anger handläggaren hur den har skickats i stället. Går e-posten inte iväg registreras inget.
+   */
   @Post('/admin/tillsyn/:id/kommunicering')
   @UseBefore(authMiddleware, adminMiddleware, editorMiddleware)
-  async kommunicering(@Param('id') id: string, @Req() req: Request, @Body() body: { text?: string }) {
+  async kommunicering(@Param('id') id: string, @Req() req: Request, @Body() body: { text?: string; annatSatt?: string }) {
     const e = await this.arende(id);
     const u = this.user(req);
     const lage = tillsynLage(await this.errands.getNotes(id));
-    if (!lage.protokoll) throw new HttpException(409, 'Spara protokollet innan kommuniceringen');
-    const obedomda = obedomdaPunkter(lage);
+    if (!lage.protokoll && !lage.platsbesok.utanBesok) throw new HttpException(409, 'Spara protokollet innan kommuniceringen');
+    if (lage.brister.length === 0) throw new HttpException(409, 'Registrera minst en brist innan kommuniceringen');
+    const annatSatt = e.applicantEmail ? '' : this.krav(body?.annatSatt, 'Verksamhetens e-postadress, eller hur kommuniceringen skickas i stället,', 200);
+    const obedomda = lage.protokoll ? obedomdaPunkter(lage) : 0;
     if (obedomda > 0) throw new HttpException(409, `Bedöm alla kontrollpunkter i protokollet först (${obedomda} återstår)`);
     const frist = kommuniceringsfrist(lage.lagar);
     const a = lage.start?.anlaggningId ? this.register.hamta(lage.start.anlaggningId) : undefined;
-    let bilaga: Handling | undefined;
-    try {
-      const pdf = await this.dokument.renderTillstandPdf({
-        rubrik: `Kommunicering efter tillsyn ${lage.lagar.join(' och ')}`,
-        diarienummer: e.errandNumber ?? id,
-        anlaggning: a ? `${a.namn}, ${a.adress}` : '',
-        tillsynsdatum: lage.protokoll.datum ?? '',
-        brister: lage.brister.map((b, i) => `${i + 1}. ${b.beskrivning}${b.lagrum ? ` (${b.lagrum})` : ''}`).join('\n') || 'Inga brister',
-        meddelande: (body?.text ?? '').trim(),
-        frist: `Ni har möjlighet att yttra er senast ${frist}. Svara på Mina sidor.`,
-        handlaggare: u.namn,
-      });
-      bilaga = await this.arenden.laddaUppPdf(id, `Kommunicering ${e.errandNumber ?? ''}.pdf`, pdf);
-    } catch (err) {
-      logger.warn(`Kommuniceringen kunde inte skapas som PDF: ${(err as Error).message}`);
+    const svara = e.reporterUserId ? 'Svara på Mina sidor.' : `Kontakta handläggaren ${u.namn}.`;
+    const namn = `Kommunicering ${e.errandNumber ?? ''}.pdf`;
+    const pdf = await this.dokument.renderTillstandPdf({
+      rubrik: `Kommunicering efter tillsyn ${lage.lagar.join(' och ')}`,
+      diarienummer: e.errandNumber ?? id,
+      anlaggning: a ? `${a.namn}, ${a.adress}` : '',
+      tillsynsdatum: lage.protokoll?.datum ?? '',
+      brister: lage.brister.map((b, i) => `${i + 1}. ${b.beskrivning}${b.lagrum ? ` (${b.lagrum})` : ''}`).join('\n') || 'Inga brister',
+      meddelande: (body?.text ?? '').trim(),
+      frist: `Ni har möjlighet att yttra er senast ${frist}. ${svara}`,
+      handlaggare: u.namn,
+    }).catch((err: Error) => {
+      logger.warn(`Kommuniceringen kunde inte skapas som PDF: ${err.message}`);
+      throw new HttpException(502, 'Dokumentet kunde inte skapas. Kommuniceringen är inte skickad, försök igen.');
+    });
+    const bilaga = await this.arenden.laddaUppPdf(id, namn, pdf);
+    if (e.applicantEmail) {
+      await this.notiser.skickaEpost(e.applicantEmail, `Kommunicering efter tillsyn ${e.errandNumber ?? ''}`,
+        [`Räddningstjänsten har noterat ${brister(lage.brister.length)} vid tillsynen. De står i det bifogade dokumentet.`, (body?.text ?? '').trim(), `Ni kan yttra er senast ${frist}. ${svara}`].filter(Boolean).join('\n\n'),
+        [{ namn, innehall: pdf }]);
     }
-    await this.arenden.handelse(id, { typ: 'KOMMUNICERING' as never, frist, text: (body?.text ?? '').slice(0, 4000), bilagor: bilaga ? [bilaga] : [], av: u.id, avNamn: u.namn } as never,
-      `Kommunicering skickad till verksamheten med ${brister(lage.brister.length)}. Yttrande senast ${sv(frist)}.`, u.namn);
+    const satt = annatSatt || 'e-post';
+    await this.arenden.handelse(id, { typ: 'KOMMUNICERING' as never, frist, text: (body?.text ?? '').slice(0, 4000), sammanhang: satt, bilagor: [bilaga], av: u.id, avNamn: u.namn } as never,
+      `Kommunicering skickad till verksamheten (${satt}) med ${brister(lage.brister.length)}. Yttrande senast ${sv(frist)}.`, u.namn);
     await this.arenden.status(id, 'AWAITING_STATEMENT').catch(() => undefined);
     await this.notiser.skapa(id, e.reporterUserId, `Tillsyn: räddningstjänsten har noterat ${brister(lage.brister.length)}. Yttra er senast ${frist}.`, u.id);
-    await this.notiser.epost(e.applicantEmail, `Kommunicering efter tillsyn ${e.errandNumber ?? ''}`, `Räddningstjänsten har noterat brister vid tillsynen. Ni kan yttra er senast ${frist} på Mina sidor.`);
     return { ok: true, frist };
   }
 
@@ -253,7 +292,7 @@ export class TillsynController {
    */
   @Post('/admin/tillsyn/:id/beslutsforslag')
   @UseBefore(authMiddleware, adminMiddleware, editorMiddleware)
-  async beslutsforslag(@Param('id') id: string, @Req() req: Request, @Body() body: { utfall?: TillsynUtfall; motivering?: string; krav?: TillsynHandelse['krav'] }) {
+  async beslutsforslag(@Param('id') id: string, @Req() req: Request, @Body() body: { utfall?: TillsynUtfall; motivering?: string; krav?: TillsynHandelse['krav']; utanKommunicering?: string; stod?: string }) {
     const e = await this.arende(id);
     const u = this.user(req);
     const utfall = body?.utfall;
@@ -264,10 +303,13 @@ export class TillsynController {
     if (lage.protokoll && obedomdaPunkter(lage) > 0) throw new HttpException(409, `Bedöm alla kontrollpunkter i protokollet först (${obedomdaPunkter(lage)} återstår)`);
     if (TILLSYNSUTFALL[utfall].baraLbe && !lage.lagar.includes('LBE')) throw new HttpException(400, 'Återkallelse av tillstånd gäller bara LBE');
     if (utfall === 'AVSKRIVNING_INGA_BRISTER' && lage.brister.length > 0) throw new HttpException(409, 'Tillsynen har brister. Välj ett annat utfall.');
+    const utanKommunicering = TILLSYNSUTFALL[utfall].granskas && lage.beslutshinder ? (body.utanKommunicering ?? '').trim().slice(0, 2000) : '';
+    const hinder = hinderForUtfall(lage, utfall, utanKommunicering);
+    if (hinder) throw new HttpException(409, hinder);
     const motivering = this.krav(body.motivering, 'Motivering');
     const krav = (body.krav ?? []).filter(k => lage.brister.some(b => b.id === k.bristId) && k.krav?.trim() && /^\d{4}-\d{2}-\d{2}$/.test(k.atgardstid ?? ''));
     if (TILLSYNSUTFALL[utfall].uppfoljning && krav.length < lage.brister.length) throw new HttpException(400, 'Ange krav och åtgärdstid för varje brist');
-    const forslag: TillsynHandelse = { typ: 'BESLUTSFORSLAG', tid: new Date().toISOString(), utfallKod: utfall, motivering, krav, av: u.id, avNamn: u.namn };
+    const forslag: TillsynHandelse = { typ: 'BESLUTSFORSLAG', tid: new Date().toISOString(), utfallKod: utfall, motivering, krav, utanKommunicering: utanKommunicering || undefined, stod: (body.stod ?? '').trim().slice(0, 1000) || undefined, av: u.id, avNamn: u.namn };
     if (!TILLSYNSUTFALL[utfall].granskas) {
       await this.verkstall(e, forslag, u, null);
       return { ok: true };
@@ -282,11 +324,14 @@ export class TillsynController {
   async kvalitetsgranskning(@Param('id') id: string, @Req() req: Request, @Body() body: { godkann?: boolean; kommentar?: string }) {
     const e = await this.arende(id);
     const u = this.user(req);
-    const forslag = tillsynLage(await this.errands.getNotes(id)).forslag;
+    const lage = tillsynLage(await this.errands.getNotes(id));
+    const forslag = lage.forslag;
     if (!forslag) throw new HttpException(409, 'Det finns inget beslutsförslag att granska');
     if (forslag.av === u.id) throw new HttpException(403, 'Kvalitetsgranskningen görs av en annan handläggare än den som föreslog beslutet');
     const kommentar = (body?.kommentar ?? '').trim().slice(0, 2000);
     if (!body?.godkann && !kommentar) throw new HttpException(400, 'Skriv vad som behöver ändras innan förslaget skickas tillbaka');
+    const hinder = body?.godkann ? hinderForUtfall(lage, forslag.utfallKod!, forslag.utanKommunicering) : null;
+    if (hinder) throw new HttpException(409, hinder);
     await this.arenden.handelse(id, { typ: 'KVALITETSGRANSKNING', godkand: !!body?.godkann, text: kommentar, av: u.id, avNamn: u.namn },
       body?.godkann ? `Beslutsförslaget kvalitetsgranskat och godkänt av ${u.namn}.` : `Beslutsförslaget skickades tillbaka av ${u.namn}${kommentar ? `: ${kommentar}` : '.'}`, u.namn);
     if (!body?.godkann) {
@@ -305,9 +350,10 @@ export class TillsynController {
     const a = lage.start?.anlaggningId ? this.register.hamta(lage.start.anlaggningId) : undefined;
     const kravText = (f.krav ?? []).map((k, i) => {
       const b = lage.brister.find(x => x.id === k.bristId);
-      return `${i + 1}. ${b?.beskrivning ?? ''}\n   Krav: ${k.krav}. Åtgärdat senast ${k.atgardstid}.`;
+      return `${i + 1}. ${b?.beskrivning ?? ''}${b?.lagrum ? ` (${b.lagrum})` : ''}\n   Krav: ${k.krav}. Åtgärdat senast ${k.atgardstid}.`;
     }).join('\n');
-    await this.arenden.besluta(id, { decisionType: utfall, value: u.uppfoljning || utfall === 'ATERKALLELSE' ? 'ORDER' : 'DISMISSED', description: [f.motivering, kravText].filter(Boolean).join('\n\n'), createdBy: handlaggare.namn });
+    const motivering = [f.motivering, f.utanKommunicering && `Beslutet fattas utan att verksamheten har fått yttra sig under hela svarstiden. Skäl: ${f.utanKommunicering}`].filter(Boolean).join('\n\n');
+    await this.arenden.besluta(id, { decisionType: utfall, value: u.uppfoljning || utfall === 'ATERKALLELSE' ? 'ORDER' : 'DISMISSED', description: [motivering, kravText].filter(Boolean).join('\n\n'), createdBy: handlaggare.namn });
     // Återkallelse: anläggningens gällande tillstånd återkallas.
     if (utfall === 'ATERKALLELSE' && a) {
       for (const tid of a.arendeIds) {
@@ -320,6 +366,7 @@ export class TillsynController {
         }
       }
     }
+    let beslutspdf: Buffer | null = null;
     try {
       const pdf = await this.dokument.renderTillstandPdf({
         rubrik: `Beslut efter tillsyn: ${u.text.toLowerCase()}`,
@@ -329,13 +376,14 @@ export class TillsynController {
         tillsynsdatum: lage.protokoll?.datum ?? '',
         beslut: u.text,
         krav: kravText,
-        motivering: f.motivering ?? '',
-        lagrum: lage.lagar.includes('LBE') ? 'Lag (2010:1011) om brandfarliga och explosiva varor, 25 och 27 §§' : 'Lag (2003:778) om skydd mot olyckor, 5 kap. 2 §',
+        motivering,
+        lagrum: lagrumFor(utfall, lage.lagar, lage.brister, f.stod),
         overklagan: overklagandehanvisning({ decisionType: utfall }, await lansstyrelseForArende(e)),
         handlaggare: handlaggare.namn,
         kvalitetsgranskare: granskare?.namn ?? '',
         datum: idag(),
       });
+      beslutspdf = pdf;
       await this.errands.addDecisionPdf(id, e.errandNumber ?? id, pdf);
     } catch (err) {
       logger.warn(`Beslutsdokument för tillsyn kunde inte skapas: ${(err as Error).message}`);
@@ -348,7 +396,8 @@ export class TillsynController {
     const av = granskare?.id ?? handlaggare.id;
     await this.notiser.skapaTill(id, [handlaggare.id, e.assignedUserId], `Beslut i tillsynen ${e.errandNumber ?? ''}: ${u.text.toLowerCase()}`, av, 'UPDATE', 'DECISION');
     await this.notiser.skapa(id, e.reporterUserId, `Beslut efter tillsyn ${e.errandNumber ?? ''}: ${u.text.toLowerCase()}`, av, 'UPDATE', 'DECISION');
-    await this.notiser.epost(e.applicantEmail, `Beslut efter tillsyn ${e.errandNumber ?? ''}`, `Räddningstjänsten har fattat beslut efter tillsynen: ${u.text.toLowerCase()}. Beslutet finns på Mina sidor.`);
+    await this.skickaBeslut(e, `Beslut efter tillsyn ${e.errandNumber ?? ''}`, `Räddningstjänsten har fattat beslut efter tillsynen: ${u.text.toLowerCase()}. Beslutet är bifogat.`,
+      beslutspdf && { namn: `Beslut ${e.errandNumber ?? ''}.pdf`, innehall: beslutspdf }, handlaggare.namn);
   }
 
   // ---- Uppföljning efter föreläggande eller förbud (specifikationen 5.2) ----
@@ -427,7 +476,7 @@ export class TillsynController {
         ejUppfyllda: passerade.map((x, i) => `${i + 1}. ${x.krav} (åtgärdat senast ${x.atgardstid})`).join('\n'),
         forslag: `Direktionen förelägger ${nr?.namn ?? 'verksamheten'} att åtgärda bristerna vid ett vite om ${belopp}.`,
         motivering: (body?.text ?? '').trim(),
-        lagrum: 'Lag (2003:778) om skydd mot olyckor, 5 kap. 2 §, och lag (1985:206) om viten',
+        lagrum: lagrumFor('VITE', lage.lagar, lage.brister.filter(b => passerade.some(x => x.bristId === b.id))),
         handlaggare: u.namn,
         datum: idag(),
       });
@@ -452,6 +501,7 @@ export class TillsynController {
     const motivering = this.krav(body?.motivering, 'Motivering');
     const a = lage.start?.anlaggningId ? this.register.hamta(lage.start.anlaggningId) : undefined;
     await this.arenden.besluta(id, { decisionType: 'AVSKRIVNING_EFTER_UPPFOLJNING', value: 'DISMISSED', description: motivering, createdBy: u.namn });
+    let beslutspdf: Buffer | null = null;
     try {
       const pdf = await this.dokument.renderTillstandPdf({
         rubrik: 'Beslut: avskrivning efter uppföljning',
@@ -463,6 +513,7 @@ export class TillsynController {
         handlaggare: u.namn,
         datum: idag(),
       });
+      beslutspdf = pdf;
       await this.arenden.laddaUppPdf(id, `Avskrivningsbeslut ${e.errandNumber ?? ''}.pdf`, pdf).then(b =>
         this.arenden.handelse(id, { typ: 'HANDLINGAR', sammanhang: 'BESLUTSBILAGA', bilagor: [b] }, 'Avskrivningsbeslut skapat.', u.namn));
     } catch (err) {
@@ -472,7 +523,8 @@ export class TillsynController {
     await this.arenden.status(id, 'CLOSED').catch(() => undefined);
     if (a) this.register.logga(a.id, u.namn, `Tillsyn ${e.errandNumber ?? ''} avslutad efter uppföljning: samtliga brister åtgärdade`, id);
     await this.notiser.skapa(id, e.reporterUserId, `Tillsynen ${e.errandNumber ?? ''} är avslutad. Samtliga brister är åtgärdade.`, u.id, 'UPDATE', 'DECISION');
-    await this.notiser.epost(e.applicantEmail, `Tillsynen ${e.errandNumber ?? ''} är avslutad`, 'Räddningstjänsten har avslutat tillsynen. Samtliga brister är åtgärdade. Beslutet finns på Mina sidor.');
+    await this.skickaBeslut(e, `Tillsynen ${e.errandNumber ?? ''} är avslutad`, 'Räddningstjänsten har avslutat tillsynen. Samtliga brister är åtgärdade. Beslutet är bifogat.',
+      beslutspdf && { namn: `Avskrivningsbeslut ${e.errandNumber ?? ''}.pdf`, innehall: beslutspdf }, u.namn);
     return { ok: true };
   }
 

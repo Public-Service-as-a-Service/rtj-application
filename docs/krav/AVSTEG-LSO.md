@@ -8,7 +8,8 @@ Flödet är inte provat i tjänsten. Verksamheten har inte tagit ställning till
 inget beslut om att tjänsten ska vara så.
 
 Dokumentets framsida saknar revisionsdatum, så det är oklart om versionen är fastställd. Avsnittsnumren är de som står i
-texten, inte i innehållsförteckningen. Numren på avstegen ändras inte när ett avsteg rättas.
+texten, inte i innehållsförteckningen. Numren på avstegen ändras inte när ett avsteg rättas. Nr 2, 4 och 6 är rättade
+2026-12-30, och nr 1 är ändrat.
 
 Tillsyn enligt LSO och LBE har samma flöde i tjänsten. Flera av avstegen påverkar därför även LBE-tillsyn. De är inte
 jämförda med LBE-riktlinjen här, utan avstegen från den står i [AVSTEG-LBE.md](AVSTEG-LBE.md).
@@ -19,12 +20,9 @@ De här kan ge ett felaktigt beslut, eller göra att verksamheten går miste om 
 
 | Nr | Avsnitt | Dokumentet | Tjänsten | Orsak |
 |---|---|---|---|---|
-| 1 | 3.5, 3.7 | Tjänsteanteckning och underlag kommuniceras, och den berörda har två veckor på sig att svara innan föreläggande beslutas | Föreläggande och förbud går att besluta utan kommunicering, och innan tiden har gått ut. Den föreslagna motiveringen säger ändå att bristerna inte har åtgärdats inom fristen | Ingen spärr är byggd |
-| 2 | 3.7, 3.9.2 | Kommuniceringen och beslutet når den berörda, oftast med e-post | Ingen e-post skickas från en tillsyn, eftersom e-postadressen aldrig läggs in i ärendet. Beskedet finns bara på Mina sidor. Saknar verksamheten en mottagare där når det ingen, men ärendet säger ändå att kommuniceringen är skickad | Inte byggt |
+| 1 | 3.5, 3.7 | Den berörda har två veckor på sig att svara innan föreläggande beslutas. Inget undantag nämns, men figur 1 säger "i regel 14 dagar" | Handläggaren kan besluta tidigare om beslutet inte kan vänta, till exempel vid fara för liv. Skälet krävs, granskas av en kollega och står i beslutet | Förvaltningslagen (25 §) tillåter det när ett väsentligt intresse kräver ett omedelbart beslut |
 | 3 | 3.9 | Beslutet riktas till den som har rättslig och faktisk möjlighet att åtgärda, med namn, person- eller organisationsnummer och fastighet | Beslutsdokumentet saknar adressat, nummer och fastighet. Ärendet får alltid nyttjanderättshavaren som part, och ägaren kan inte väljas | Inte byggt |
-| 4 | 3.9 | Det ska tydligt framgå vad som ska åtgärdas och när | Föreläggande och förbud går att besluta även när ingen brist är registrerad. Beslutet får då inga krav | Kontrollen jämför bara antalet krav med antalet brister |
 | 5 | 3.9 | Ett förbud ska gälla omedelbart, även om det överklagas, och det ska framgå när det börjar gälla | Beslutet säger inget om att det gäller omedelbart, och startdatum går inte att ange | Inte byggt |
-| 6 | 3.9 | Beslutet hänvisar till de lagar, föreskrifter och allmänna råd som ligger till grund för det | Bara 5 kap. 2 § LSO anges. Gäller tillsynen både LSO och LBE anges bara LBE | Fast text i koden |
 | 7 | 3.9.2, 3.9.3 | Beslutet delges med mottagningskvitto, och tiden för att överklaga räknas från den dagen | Mottagandet registreras inte. När verksamheten överklagar på Mina sidor räknas tiden från beslutsdatumet, så ett överklagande i rätt tid kan se ut att vara för sent | Inte byggt |
 | 8 | 3.9.3, 3.10 | Ett ändrat beslut ersätts av ett nytt. Beslut som är överklagade följs upp när de har vunnit laga kraft | Kraven och åtgärdstiderna i tillsynen ligger kvar oförändrade under och efter ett överklagande, även när beslutet har ändrats eller upphävts. Tjänsten kan då föreslå vite för dem | Inte byggt |
 
@@ -52,8 +50,9 @@ De här kan ge ett felaktigt beslut, eller göra att verksamheten går miste om 
 
 | Nr | Avsnitt | Dokumentet | Tjänsten | Orsak |
 |---|---|---|---|---|
-| 19 | 3.5, 3.7 | Kommuniceringen innehåller tjänsteanteckningen från platsbesöket | Verksamheten får bara listan över brister och ett meddelande. Sammanfattningen och protokollet följer inte med, fast handläggarvyn säger det | Inte byggt |
+| 19 | 3.5, 3.7 | Kommuniceringen innehåller tjänsteanteckningen från platsbesöket | Verksamheten får bara listan över brister och ett meddelande. Sammanfattningen och protokollet följer inte med | Inte byggt |
 | 20 | 3.6, 3.7 | Byggregler, rättspraxis och annat underlag sparas i ärendet och skickas med kommuniceringen | Kommuniceringen kan inte ha bilagor. Handläggaren får skicka dem i ett separat meddelande | Inte byggt |
+| 39 | 3.7 | Den berörda kan svara på kommuniceringen, som skickas med e-post | Svar tas bara emot på Mina sidor. Verksamheter som inte når tillsynen där får kontakta handläggaren, och tjänsten har inget steg för att registrera deras yttrande | Inte byggt |
 | 21 | 3.6 | Skäligheten bedöms för varje åtgärd, med kostnad mot nytta | Tjänsten frågar inte efter bedömningen | Inte byggt |
 | 22 | 3.8 | Riktvärden för åtgärdstid: omgående vid allvarliga brister, 3 månader normalt, handlingsplan på 4–6 månader vid omfattande | 60 dagar är förvalt för alla brister. Riktvärdena visas inte, och handlingsplan finns inte | Skälet är okänt |
 | 23 | 3.8 | Bara enstaka och tillfälliga avvikelser kan vänta till nästa tillsyn. Är de kvar då beslutas föreläggande direkt | Utfallet går att välja för alla brister, och de visas inte när nästa tillsyn startas | Inte byggt |
