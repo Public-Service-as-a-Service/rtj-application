@@ -23,7 +23,7 @@ Processmotorn och processmodelleraren är kopior av Sundsvalls `api-service-oper
 | `mockgw/` | Gateway med påhittade svar i stället för WSO2, Citizen, Employee, Messaging och Lantmäteriet. Kan även simulera Eneo ([så här](docs/MILJOER.md)). Simulerar processerna för brandfarlig och explosiv vara, och skickar egen sotning vidare till `operaton/` |
 | `operaton/` | Processmotorn Operaton med räddningstjänstens processmodeller och workers (Java). I utvecklingsmiljön körs egen sotning här, övriga processer simuleras i `mockgw` |
 | `operaton-modeler/` | Webbapp för att rita och publicera processmodeller till Operaton. Ingår inte i utvecklingsmiljöns Compose-tjänst |
-| `docs/` | Beslut, byggplan och [miljöerna](docs/MILJOER.md) utveckling, test och produktion |
+| `docs/` | Beslut, byggplan och [miljöerna](docs/MILJOER.md) utveckling, test och produktion. Verksamhetens kravdokument finns i [`docs/krav/`](docs/krav/README.md) |
 
 ## Sätta upp i Dokploy (görs en gång)
 
