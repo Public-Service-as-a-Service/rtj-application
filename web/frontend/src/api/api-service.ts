@@ -338,6 +338,8 @@ export interface TillstandRemiss {
   dueAt?: string;
   responseText?: string;
   status?: string;
+  /** Om remissen har lämnat tjänsten. SIMULERAD: kopplingen till mottagaren är simulerad och inget har skickats. */
+  utskick?: "REGISTRERAD" | "SIMULERAD" | "SKICKAD";
 }
 export interface TillstandPermit {
   id?: string;

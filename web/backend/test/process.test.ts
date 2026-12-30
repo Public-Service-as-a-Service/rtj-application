@@ -7,6 +7,7 @@ import { lasIn } from './las-in.ts';
 Object.assign(process.env, { NODE_ENV: 'test', MILJO: 'test', FORBUND: 'medelpad', EPOST_OMDIRIGERAS_TILL: 'test@example.com', LOG_DIR: path.join(os.tmpdir(), 'rtj-process-logg') });
 const { ProcessService, natevHinder } = lasIn<typeof import('../src/services/process.service')>('services/process.service');
 
+const { raknaLage } = lasIn<typeof import('../src/services/tillstand.service')>('services/tillstand.service');
 const { kopiaAvBeslutTill } = lasIn<typeof import('../src/config/forbund')>('config/forbund');
 
 type Anrop = [string, unknown];
@@ -82,4 +83,16 @@ test('NATEV registreras för hand först när processen har haft sin chans, och 
   assert.equal(natevHinder(null, '2026-12-30T11:58:00Z', nu), null);
   assert.equal(natevHinder(null, undefined, nu), null);
   assert.match(natevHinder({ referens: 'N-1' }, '2026-12-01T12:00:00Z', nu) ?? '', /redan registrerat i NATEV \(N-1\)/);
+});
+
+test('en remiss är märkt som simulerad så länge kopplingen till just den mottagaren är det', () => {
+  const remisser = ['a', 'b', 'c', 'd'].map(id => ({ id, recipient: `Mottagare ${id}`, status: 'SENT' }));
+  const utskick = (id: string, referens: string) => ({ created: '2026-12-30T12:00:00Z', body: `#tillstand {"typ":"REMISS_UTSKICK","remissId":"${id}","referens":"${referens}"}\nText` });
+  const notes = [
+    utskick('a', 'SIMULERAD-POLISEN-1a2b3c4d'),
+    utskick('b', 'POL-2027-17'),
+    { created: '2026-12-30T12:00:00Z', body: 'Remissen till Mottagare c är skickad. Svar senast 2027-01-20. Referens: SIMULERAD-POLISEN-1a2b3c4d.' },
+  ];
+  const lage = raknaLage({} as never, notes as never, remisser, []);
+  assert.deepEqual(lage.remisser.map(r => r.utskick), ['SIMULERAD', 'SKICKAD', 'SIMULERAD', 'REGISTRERAD']);
 });

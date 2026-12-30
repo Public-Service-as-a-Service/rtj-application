@@ -6,6 +6,7 @@ import { CheckCircle, RadioButtonUnchecked } from "@mui/icons-material";
 import type { ErrandDetail, TillstandHandling } from "@/api/api-service";
 import { adminAttachmentDownloadUrl, tillstandSteg, tillstandStegMedFiler } from "@/api/api-service";
 import { FilVal } from "./FilVal";
+import { Utskick } from "./Utskick";
 import { Saknas } from "@/components/Saknas";
 import { useAuth } from "@/auth/AuthContext";
 import { apiErrorMessage } from "@/utils/apiError";
@@ -241,8 +242,8 @@ export function NastaSteg({ data, onAndrad }: { data: ErrandDetail; onAndrad: ()
             )}
             {lage.remisser.map((r) => (
               <Box key={r.id} sx={{ p: 1, bgcolor: "action.hover", borderRadius: 1 }}>
-                <Typography variant="body2"><strong>{REMISSINSTANS[r.instans ?? ""] ?? r.instans}</strong> · {r.recipient} · skickad {sv(r.sentAt)}{r.dueAt ? ` · svar senast ${sv(r.dueAt)}` : ""}</Typography>
-                {(r.bilagor ?? []).length > 0 && <Box sx={{ mt: 0.5 }}><Typography variant="caption" color="text.secondary">Skickade handlingar</Typography>{lankar(r.bilagor)}</Box>}
+                <Typography variant="body2"><strong>{REMISSINSTANS[r.instans ?? ""] ?? r.instans}</strong> · {r.recipient} · {r.dueAt ? `svar senast ${sv(r.dueAt)} · ` : ""}<Utskick remiss={r} /></Typography>
+                {(r.bilagor ?? []).length > 0 && <Box sx={{ mt: 0.5 }}><Typography variant="caption" color="text.secondary">Handlingar i remissen</Typography>{lankar(r.bilagor)}</Box>}
                 {r.status === "RESPONDED" ? (
                   <Box sx={{ mt: 0.5 }}>
                     <Typography variant="body2">Svar: {r.responseText}</Typography>

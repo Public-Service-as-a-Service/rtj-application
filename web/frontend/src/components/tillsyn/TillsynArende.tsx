@@ -1,4 +1,5 @@
 import { Fakturering } from "@/components/fakturering/Fakturering";
+import { Utskick } from "@/components/tillstand/Utskick";
 import { Tidslinje } from "@/components/Tidslinje";
 import { useState } from "react";
 import {
@@ -301,7 +302,7 @@ function Panel({ data, onAndrad }: { data: ErrandDetail; onAndrad: () => void })
                   <Typography variant="body2" sx={{ mb: 1 }}>Anläggningen är ett byggnadsminne enligt bilagans punkt 10–11. Samråd föreslås innan föreläggande eller förbud (MSBFS 12 §).</Typography>
                   {samr.remisser.map((r) => (
                     <Box key={r.id} sx={{ mb: 1 }}>
-                      <Typography variant="body2">{r.recipient} · skickat {sv(r.sentAt)}{r.dueAt ? ` · svar senast ${sv(r.dueAt)}` : ""}</Typography>
+                      <Typography variant="body2">{r.recipient} · {r.dueAt ? `svar senast ${sv(r.dueAt)} · ` : ""}<Utskick remiss={r} /></Typography>
                       {r.status === "RESPONDED" ? <Typography variant="body2">Svar: {r.responseText}</Typography> : (
                         <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mt: 0.5 }}>
                           <TextField size="small" fullWidth label="Svar" value={samradSvar[r.id!] ?? ""} onChange={(e) => setSamradSvar({ ...samradSvar, [r.id!]: e.target.value })} />

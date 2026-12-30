@@ -225,7 +225,7 @@
 				<bpmn:serviceTask id="AntecknaRemiss" name="Anteckna i ärendet" camunda:type="external" camunda:topic="rtj-add-note">
 					<bpmn:extensionElements>
 						<camunda:inputOutput>
-							<camunda:inputParameter name="body">Remissen till ${recipient} är skickad. Svar senast ${dueAt}. Referens: ${referens}.</camunda:inputParameter>
+							<camunda:inputParameter name="body">#tillstand {"typ":"REMISS_UTSKICK","remissId":"${remissId}","referens":"${referens}"}&#10;Remissen till ${recipient} är ${referens.startsWith('SIMULERAD-') ? 'simulerad och inget har skickats' : 'skickad'}. Svar senast ${dueAt}. Referens: ${referens}.</camunda:inputParameter>
 						</camunda:inputOutput>
 					</bpmn:extensionElements>
 					<bpmn:incoming>Flow_Polisen_Anteckna</bpmn:incoming>
@@ -257,7 +257,7 @@
 				<bpmn:serviceTask id="PaminnRemiss" name="Påminn om remissvaret" camunda:type="external" camunda:topic="rtj-remind-case-worker">
 					<bpmn:extensionElements>
 						<camunda:inputOutput>
-							<camunda:inputParameter name="description">Remissen till ${recipient} skulle ha besvarats senast ${dueAt}. Kontakta mottagaren, eller gå vidare utan svaret.</camunda:inputParameter>
+							<camunda:inputParameter name="description">Remissen till ${recipient} skulle ha besvarats senast ${dueAt}. ${referens.startsWith('SIMULERAD-') ? 'Remissen är simulerad och inget har skickats, så kontakta inte mottagaren.' : 'Kontakta mottagaren, eller gå vidare utan svaret.'}</camunda:inputParameter>
 						</camunda:inputOutput>
 					</bpmn:extensionElements>
 					<bpmn:incoming>Flow_Besvarad_Paminn</bpmn:incoming>
@@ -333,7 +333,7 @@
 		<bpmn:serviceTask id="AntecknaKopia" name="Anteckna i ärendet" camunda:type="external" camunda:topic="rtj-add-note">
 			<bpmn:extensionElements>
 				<camunda:inputOutput>
-					<camunda:inputParameter name="body">Kopia av beslutet är skickad till ${kopiaTill}. Referens: ${referens}.</camunda:inputParameter>
+					<camunda:inputParameter name="body">Kopia av beslutet till ${kopiaTill} är ${referens.startsWith('SIMULERAD-') ? 'simulerad och inget har skickats' : 'skickad'}. Referens: ${referens}.</camunda:inputParameter>
 				</camunda:inputOutput>
 			</bpmn:extensionElements>
 			<bpmn:incoming>Flow_Skicka_AntecknaKopia</bpmn:incoming>

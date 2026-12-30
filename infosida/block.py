@@ -64,7 +64,7 @@ BLOCK = [
 ### Hampus handlägger
 
 - [ ] Logga in som Hampus. Öppna TV-Karin från notisen eller arbetskön. Följ Nästa steg och tryck Tilldela mig. Överst ska stå Befintlig anläggning och första kontroll senast om tre veckor.
-- [ ] Remissen till Polismyndigheten ska redan vara skickad, eftersom processen underrättar polisen när ansökan kommer in. Svar senast är tre veckor fram. Polisens referens (simulerad) står i ärendets historik.
+- [ ] Remissen till Polismyndigheten ska redan vara skickad, eftersom processen underrättar polisen när ansökan kommer in. Svar senast är tre veckor fram, och remissen ska vara märkt Simulerad, inget har skickats. Polisens referens (simulerad) står i ärendets historik.
 - [ ] Tryck Begär komplettering, välj Telefon, skriv vad som saknas och en tjänsteanteckning över samtalet. Utan anteckning ska det inte gå.
 - [ ] Logga in som Karin. Ärendet visar vad som ska kompletteras. Ladda upp en fil.
 - [ ] Logga in som Hampus. Notisen visar att Karin har kompletterat. Markera ansökan som fullständig. Beslut senast ska vara tre månader fram.

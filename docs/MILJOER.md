@@ -98,6 +98,8 @@ Beslut, tillstånd, dokument och e-post om beslutet skapas i handläggarvyn, int
 
 Motorn har ingen riktig koppling till de här systemen än. De svarar med en påhittad referens som börjar med `SIMULERAD-`, och inget skickas.
 
+Referensen styr märkningen "Simulerad, inget har skickats" på remisserna i handläggarvyn. Får en mottagare en riktig koppling försvinner märkningen på nya remisser dit, utan att webben ändras. En riktig koppling får därför aldrig svara med en referens som börjar så. Samråd i tillsynen har ingen koppling alls och är alltid märkta.
+
 | System | Namn i inställningen | Ämne i processmodellen | Används i |
 | --- | --- | --- | --- |
 | Polismyndigheten, yttrande | `polisen` | `polisen-request-statement` | båda |
