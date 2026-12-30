@@ -1,6 +1,5 @@
 package se.sundsvall.rtjmanagement.types.egensotning.configuration;
 
-import generated.se.sundsvall.messaging.EmailSender;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -10,8 +9,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import se.sundsvall.rtjmanagement.stakeholders.api.model.RoleDefinition;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static se.sundsvall.rtjmanagement.forbund.TestForbund.MEDELPAD;
-import static se.sundsvall.rtjmanagement.forbund.TestForbund.PROVFORBUND;
 
 class EgensotningModuleConfigTest {
 
@@ -66,19 +63,5 @@ class EgensotningModuleConfigTest {
 		assertThat(roles.roles()).containsExactlyInAnyOrder(
 			new RoleDefinition("APPLICANT", "Sökande", 1, true),
 			new RoleDefinition("BSK", "Brandskyddskontrollant", 1, false));
-	}
-
-	@Test
-	void citizenEmailSenderIsANewInstanceEachTime() {
-		final var sender = EgensotningModuleConfig.citizenEmailSender(MEDELPAD);
-		sender.setName("Ändrad");
-
-		assertThat(EgensotningModuleConfig.citizenEmailSender(MEDELPAD).getName()).isEqualTo("Räddningstjänsten Medelpad");
-		assertThat(EgensotningModuleConfig.citizenEmailSender(MEDELPAD).getAddress()).isEqualTo("noreply@sundsvall.se");
-	}
-
-	@Test
-	void citizenEmailSenderIsTheForbund() {
-		assertThat(EgensotningModuleConfig.citizenEmailSender(PROVFORBUND)).isEqualTo(new EmailSender().name("Räddningstjänsten Provbygden").address("noreply@provbygden.example"));
 	}
 }

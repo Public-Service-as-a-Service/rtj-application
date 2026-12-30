@@ -67,6 +67,7 @@ class ForbundConfiguration {
 		if (!EPOST.matcher(Optional.ofNullable(forbund.avsandare()).orElse("")).matches()) {
 			missing.add("avsandare");
 		}
+		require(missing, "meddelanden", forbund.meddelanden());
 		final var kommuner = Optional.ofNullable(forbund.kommuner()).orElse(List.of());
 		if (kommuner.isEmpty()) {
 			missing.add("kommuner");

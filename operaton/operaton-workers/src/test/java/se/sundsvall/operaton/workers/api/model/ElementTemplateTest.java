@@ -43,7 +43,7 @@ class ElementTemplateTest {
 		final var schema = "https://unpkg.com/@camunda/element-templates-json-schema/resources/schema.json";
 		final var id = "se.sundsvall.operaton.SendEmail";
 		final var name = "Send Email";
-		final var description = "Sends an email via the Messaging API";
+		final var description = "Sends an email via RtjManagement";
 		final var appliesTo = List.of("bpmn:ServiceTask");
 		final var properties = List.of(ElementTemplateProperty.create().withLabel("Email").withType("String"));
 

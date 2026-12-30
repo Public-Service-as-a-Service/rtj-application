@@ -10,7 +10,7 @@ public class TopicDescription {
 	@Schema(description = "Topic name", examples = "send-email")
 	private String topic;
 
-	@Schema(description = "Human-readable description of what this topic does", examples = "Sends an email via Messaging API")
+	@Schema(description = "Human-readable description of what this topic does", examples = "Sends an email via RtjManagement")
 	private String description;
 
 	@Schema(description = "List of input variable names expected by the worker")

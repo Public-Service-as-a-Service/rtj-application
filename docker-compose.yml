@@ -46,8 +46,6 @@ services:
       NODE_ENV: production
       MILJO: utveckling
       FORBUND: medelpad
-      # All e-post går hit i stället för till den riktiga mottagaren
-      EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:?Ange EPOST_OMDIRIGERAS_TILL, adressen som all e-post i utveckling ska gå till}
       PORT: 3000
       BASE_URL_PREFIX: /api
       SECRET_KEY: ${SECRET_KEY:?Ange SECRET_KEY}
@@ -103,7 +101,15 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: utveckling
       FORBUND: medelpad
+      # All e-post går hit i stället för till den riktiga mottagaren
       EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:?Ange EPOST_OMDIRIGERAS_TILL, adressen som all e-post i utveckling ska gå till}
+      # Valfritt: prova ett annat sätt att skicka än det i förbundets fil, till exempel smtp. Se docs/MILJOER.md.
+      MEDDELANDEADAPTER: ${MEDDELANDEADAPTER:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_KRYPTERING: ${SMTP_KRYPTERING:-starttls}
       # Ändra RTJ_OMSTART i Dokploy (till exempel 1 -> 2) och deploya för att starta om ärendetjänsten.
       # Vid start skapar migreringen de tabeller som saknas i databasen.
       OMSTART: ${RTJ_OMSTART:-1}
@@ -186,7 +192,6 @@ services:
       SPRING_PROFILES_ACTIVE: utveckling
       FORBUND: medelpad
       JAVA_TOOL_OPTIONS: -Xmx768m -XX:+ExitOnOutOfMemoryError
-      EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:?Ange EPOST_OMDIRIGERAS_TILL, adressen som all e-post i utveckling ska gå till}
       NOTIS_HANDLAGGARE: ${NOTIS_HANDLAGGARE:-rtj-admin,rtj-editor}
       NYCKEL_ARENDETJANST: ${NYCKEL_ARENDETJANST:?Ange NYCKEL_ARENDETJANST, ärendetjänstens nyckel till processmotorn}
       NYCKEL_PROCESSMOTOR: ${NYCKEL_PROCESSMOTOR:?Ange NYCKEL_PROCESSMOTOR, processmotorns nyckel till ärendetjänsten}

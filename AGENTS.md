@@ -46,8 +46,8 @@ vilket besked:
 
 ## Miljöer och säkerhet
 
-- Utanför produktion får e-post och SMS aldrig nå riktiga mottagare. Kringgå inte `EPOST_OMDIRIGERAS_TILL` eller
-  `SMS_OMDIRIGERAS_TILL`.
+- Utanför produktion får e-post aldrig nå riktiga mottagare. Kringgå inte `EPOST_OMDIRIGERAS_TILL`. Skicka alltid genom
+  modulen `meddelanden` i ärendetjänsten, där spärren finns.
 - Simulerade kopplingar får bara vara på i utveckling. I test och produktion ska steget stanna med ett fel, så att ingen
   tror att något är skickat.
 - Anrop mellan tjänsterna kräver en egen nyckel per anropare. Öppna inga portar och lägg inga tjänster på nätet `default`.

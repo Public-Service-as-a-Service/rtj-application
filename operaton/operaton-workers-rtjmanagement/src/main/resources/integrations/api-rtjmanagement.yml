@@ -996,6 +996,37 @@ paths:
             application/problem+json:
               schema:
                 "$ref": "#/components/schemas/Problem"
+  "/{municipalityId}/{namespace}/emails":
+    post:
+      tags:
+      - Emails
+      summary: Send email
+      operationId: sendEmail
+      parameters:
+      - name: municipalityId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: namespace
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: "[\\w|\\-]+"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/EmailRequest"
+        required: true
+      responses:
+        '200':
+          description: Successful Operation
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/EmailResult"
   "/{municipalityId}/{namespace}/errands/{errandId}/notes":
     get:
       tags:
@@ -2829,6 +2860,28 @@ components:
           format: date-time
           description: Last-modified timestamp (server-assigned)
           readOnly: true
+    EmailRequest:
+      type: object
+      properties:
+        emailAddress:
+          type: string
+          format: email
+          minLength: 1
+        subject:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+      required:
+      - emailAddress
+      - message
+      - subject
+    EmailResult:
+      type: object
+      properties:
+        messageId:
+          type: string
     CreateNote:
       type: object
       properties:

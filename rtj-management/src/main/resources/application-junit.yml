@@ -8,6 +8,8 @@ forbund: medelpad
 anropare:
   webb: webbens-nyckel-i-testerna-1234567890
   processmotor: processmotorns-nyckel-i-testerna-1234
+meddelanden:
+  omdirigera-till: mottagare@example.com
 integration:
   operaton:
     url: https://operaton.url
@@ -16,7 +18,6 @@ integration:
     url: http://citizen.url
   messaging:
     url: http://messaging.url
-    redirect-email-to: mottagare@example.com
   eneo:
     url: http://eneo.url
     api-key: the-api-key

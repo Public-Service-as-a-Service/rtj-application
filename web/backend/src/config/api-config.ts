@@ -12,10 +12,6 @@ export const APIS = [
     name: 'legalentity',
     version: '2.0',
   },
-  {
-    name: 'messaging',
-    version: '7.0',
-  },
 ] as const;
 
 type ApiName = (typeof APIS)[number]['name'];

@@ -4,10 +4,6 @@
 		"name": "Send Email"
 	},
 	{
-		"id": "se.sundsvall.operaton.SendSms",
-		"name": "Send Sms"
-	},
-	{
 		"id": "se.sundsvall.operaton.LogMessage",
 		"name": "Log Message"
 	},

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { lasIn } from './las-in.ts';
 
-Object.assign(process.env, { NODE_ENV: 'test', MILJO: 'test', FORBUND: 'medelpad', EPOST_OMDIRIGERAS_TILL: 'test@example.com', LOG_DIR: path.join(os.tmpdir(), 'rtj-process-logg') });
+Object.assign(process.env, { NODE_ENV: 'test', MILJO: 'test', FORBUND: 'medelpad', LOG_DIR: path.join(os.tmpdir(), 'rtj-process-logg') });
 const { ProcessService, natevHinder } = lasIn<typeof import('../src/services/process.service')>('services/process.service');
 
 const { raknaLage } = lasIn<typeof import('../src/services/tillstand.service')>('services/tillstand.service');

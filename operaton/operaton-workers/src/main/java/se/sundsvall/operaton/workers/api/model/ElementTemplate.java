@@ -20,7 +20,7 @@ public class ElementTemplate {
 	@Schema(description = "Human-readable template name shown in the template chooser", examples = "Send Email")
 	private String name;
 
-	@Schema(description = "Human-readable description shown in the template chooser", examples = "Sends an email via the Messaging API")
+	@Schema(description = "Human-readable description shown in the template chooser", examples = "Sends an email via RtjManagement")
 	private String description;
 
 	@Schema(description = "BPMN element types this template can be applied to", examples = "[\"bpmn:ServiceTask\"]")

@@ -1,7 +1,5 @@
 package se.sundsvall.rtjmanagement.types.egensotning.details.service;
 
-import generated.se.sundsvall.messaging.EmailRequest;
-import generated.se.sundsvall.messaging.EmailSender;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -17,9 +15,10 @@ import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
+import se.sundsvall.rtjmanagement.meddelanden.service.Epost;
+import se.sundsvall.rtjmanagement.meddelanden.service.MeddelandeService;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.EgensotningDetailsRepository;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.model.EgensotningDetailsEntity;
-import se.sundsvall.rtjmanagement.types.egensotning.details.integration.messaging.MessagingClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -51,16 +50,16 @@ class EgensotningExpiryReminderSchedulerTest {
 	private ErrandRepository errandRepository;
 
 	@Mock
-	private MessagingClient messagingClient;
+	private MeddelandeService meddelandeService;
 
 	@Captor
-	private ArgumentCaptor<EmailRequest> emailCaptor;
+	private ArgumentCaptor<Epost> emailCaptor;
 
 	private EgensotningExpiryReminderScheduler scheduler;
 
 	@BeforeEach
 	void setUp() {
-		scheduler = new EgensotningExpiryReminderScheduler(detailsRepository, errandRepository, messagingClient, MEDELPAD, 90);
+		scheduler = new EgensotningExpiryReminderScheduler(detailsRepository, errandRepository, meddelandeService, MEDELPAD, 90);
 	}
 
 	@Test
@@ -71,12 +70,11 @@ class EgensotningExpiryReminderSchedulerTest {
 
 		run();
 
-		verify(messagingClient).sendEmail(eq(MUNICIPALITY_ID), emailCaptor.capture());
-		assertThat(emailCaptor.getValue().getEmailAddress()).isEqualTo(EMAIL);
-		assertThat(emailCaptor.getValue().getSubject()).isEqualTo("Påminnelse: ditt beslut om egensotning behöver förnyas");
-		assertThat(emailCaptor.getValue().getMessage()).isEqualTo("Hej! Ditt beslut om egensotning för " + FASTIGHET + " upphör att gälla 2027-03-01. För att fortsätta sköta sotningen "
+		verify(meddelandeService).skickaEpost(eq(MUNICIPALITY_ID), emailCaptor.capture());
+		assertThat(emailCaptor.getValue().mottagare()).isEqualTo(EMAIL);
+		assertThat(emailCaptor.getValue().amne()).isEqualTo("Påminnelse: ditt beslut om egensotning behöver förnyas");
+		assertThat(emailCaptor.getValue().text()).isEqualTo("Hej! Ditt beslut om egensotning för " + FASTIGHET + " upphör att gälla 2027-03-01. För att fortsätta sköta sotningen "
 			+ "själv behöver du ansöka om förnyelse i god tid innan dess. Logga in på Mina sidor för att skicka in en ny ansökan. Hälsningar, Räddningstjänsten Medelpad.");
-		assertThat(emailCaptor.getValue().getSender()).isEqualTo(new EmailSender().name("Räddningstjänsten Medelpad").address("noreply@sundsvall.se"));
 		assertThat(details.getReminderSentAt()).isNotNull();
 		verify(detailsRepository).save(details);
 	}
@@ -90,8 +88,8 @@ class EgensotningExpiryReminderSchedulerTest {
 
 		run();
 
-		verify(messagingClient).sendEmail(eq(MUNICIPALITY_ID), emailCaptor.capture());
-		assertThat(emailCaptor.getValue().getMessage()).contains("egensotning för din fastighet upphör");
+		verify(meddelandeService).skickaEpost(eq(MUNICIPALITY_ID), emailCaptor.capture());
+		assertThat(emailCaptor.getValue().text()).contains("egensotning för din fastighet upphör");
 	}
 
 	@ParameterizedTest
@@ -105,7 +103,7 @@ class EgensotningExpiryReminderSchedulerTest {
 		run();
 
 		assertNotSent(details);
-		verifyNoInteractions(messagingClient);
+		verifyNoInteractions(meddelandeService);
 	}
 
 	@Test
@@ -117,7 +115,7 @@ class EgensotningExpiryReminderSchedulerTest {
 		run();
 
 		assertNotSent(details);
-		verifyNoInteractions(messagingClient);
+		verifyNoInteractions(meddelandeService);
 	}
 
 	@Test
@@ -127,7 +125,7 @@ class EgensotningExpiryReminderSchedulerTest {
 		due(failing, working);
 		when(errandRepository.findById(ERRAND_ID)).thenReturn(Optional.of(errand("DECIDED").withMunicipalityId("2262")));
 		when(errandRepository.findById("errand-2")).thenReturn(Optional.of(errand("DECIDED")));
-		when(messagingClient.sendEmail(eq("2262"), any())).thenThrow(new IllegalStateException("nere"));
+		when(meddelandeService.skickaEpost(eq("2262"), any())).thenThrow(new IllegalStateException("nere"));
 
 		run();
 
@@ -160,13 +158,13 @@ class EgensotningExpiryReminderSchedulerTest {
 
 	@Test
 	void emailNamesTheForbund() {
-		scheduler = new EgensotningExpiryReminderScheduler(detailsRepository, errandRepository, messagingClient, PROVFORBUND, 90);
+		scheduler = new EgensotningExpiryReminderScheduler(detailsRepository, errandRepository, meddelandeService, PROVFORBUND, 90);
 		due(details(ERRAND_ID));
 		when(errandRepository.findById(ERRAND_ID)).thenReturn(Optional.of(errand("DECIDED")));
 
 		run();
 
-		verify(messagingClient).sendEmail(eq(MUNICIPALITY_ID), emailCaptor.capture());
-		assertThat(emailCaptor.getValue().getMessage()).contains("Räddningstjänsten Provbygden").doesNotContain("Medelpad");
+		verify(meddelandeService).skickaEpost(eq(MUNICIPALITY_ID), emailCaptor.capture());
+		assertThat(emailCaptor.getValue().text()).contains("Räddningstjänsten Provbygden").doesNotContain("Medelpad");
 	}
 }

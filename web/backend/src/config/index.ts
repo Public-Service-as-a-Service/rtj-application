@@ -6,7 +6,7 @@ import { AppMode, lageForMiljo } from "./miljo";
 config({ path: `.env.${process.env.NODE_ENV || "development"}.local` });
 
 export { APIS, getApiBase } from "./api-config";
-export { adressera, miljo, miljofel } from "./miljo";
+export { miljo, miljofel } from "./miljo";
 export { nyckelfel } from "./nyckel";
 
 export const CREDENTIALS = process.env.CREDENTIALS === "true";

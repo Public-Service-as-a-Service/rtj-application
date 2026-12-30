@@ -1,6 +1,5 @@
 package se.sundsvall.rtjmanagement.types.egensotning.details.service;
 
-import generated.se.sundsvall.messaging.EmailRequest;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -13,16 +12,15 @@ import org.springframework.util.StringUtils;
 import se.sundsvall.dept44.scheduling.Dept44Scheduled;
 import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
 import se.sundsvall.rtjmanagement.forbund.Forbund;
+import se.sundsvall.rtjmanagement.meddelanden.service.Epost;
+import se.sundsvall.rtjmanagement.meddelanden.service.MeddelandeService;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.EgensotningDetailsRepository;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.model.EgensotningDetailsEntity;
-import se.sundsvall.rtjmanagement.types.egensotning.details.integration.messaging.MessagingClient;
-
-import static se.sundsvall.rtjmanagement.types.egensotning.configuration.EgensotningModuleConfig.citizenEmailSender;
 
 /**
  * Daily job that emails property owners ahead of their egensotning decision's six-year expiry so they
  * can re-apply (förnya). Scans egensotning details whose {@code validUntil} falls within the configured
- * lead window and that have not yet been reminded, sends a short avisering via the messaging platform,
+ * lead window and that have not yet been reminded, sends a short avisering by e-mail,
  * and stamps {@code reminderSentAt} so each decision is reminded at most once. Failures are handled
  * per-row so one bad recipient does not abort the batch.
  */
@@ -39,15 +37,15 @@ class EgensotningExpiryReminderScheduler {
 
 	private final EgensotningDetailsRepository egensotningDetailsRepository;
 	private final ErrandRepository errandRepository;
-	private final MessagingClient messagingClient;
+	private final MeddelandeService meddelandeService;
 	private final Forbund forbund;
 	private final long leadTimeDays;
 
 	EgensotningExpiryReminderScheduler(final EgensotningDetailsRepository egensotningDetailsRepository, final ErrandRepository errandRepository,
-		final MessagingClient messagingClient, final Forbund forbund, @Value("${scheduler.egensotning-expiry-reminder.lead-time-days}") final long leadTimeDays) {
+		final MeddelandeService meddelandeService, final Forbund forbund, @Value("${scheduler.egensotning-expiry-reminder.lead-time-days}") final long leadTimeDays) {
 		this.egensotningDetailsRepository = egensotningDetailsRepository;
 		this.errandRepository = errandRepository;
-		this.messagingClient = messagingClient;
+		this.meddelandeService = meddelandeService;
 		this.forbund = forbund;
 		this.leadTimeDays = leadTimeDays;
 	}
@@ -83,7 +81,7 @@ class EgensotningExpiryReminderScheduler {
 				LOG.warn("Errand {} has no applicant email — skipping egensotning expiry reminder", details.getErrandId());
 				return false;
 			}
-			messagingClient.sendEmail(errand.getMunicipalityId(), buildEmail(email, details));
+			meddelandeService.skickaEpost(errand.getMunicipalityId(), buildEmail(email, details));
 			details.setReminderSentAt(OffsetDateTime.now(ZoneId.systemDefault()));
 			egensotningDetailsRepository.save(details);
 			LOG.info("Sent egensotning expiry reminder for errand {} (expires {})", details.getErrandId(), details.getValidUntil());
@@ -94,12 +92,8 @@ class EgensotningExpiryReminderScheduler {
 		}
 	}
 
-	private EmailRequest buildEmail(final String email, final EgensotningDetailsEntity details) {
+	private Epost buildEmail(final String email, final EgensotningDetailsEntity details) {
 		final var fastighet = Optional.ofNullable(details.getFastighetsbeteckning()).filter(StringUtils::hasText).orElse("din fastighet");
-		return new EmailRequest()
-			.emailAddress(email)
-			.subject(EMAIL_SUBJECT)
-			.message(EMAIL_MESSAGE_TEMPLATE.formatted(fastighet, details.getValidUntil(), forbund.namn()))
-			.sender(citizenEmailSender(forbund));
+		return new Epost(email, EMAIL_SUBJECT, EMAIL_MESSAGE_TEMPLATE.formatted(fastighet, details.getValidUntil(), forbund.namn()));
 	}
 }

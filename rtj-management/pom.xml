@@ -90,6 +90,11 @@
 			<groupId>se.sundsvall.dept44</groupId>
 			<artifactId>dept44-models</artifactId>
 		</dependency>
+		<!-- E-post genom förbundets egen e-postserver (adaptern smtp). -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
 		<!-- Beslut och brev: Pebble fyller i mallarna och openhtmltopdf gör PDF:en. -->
 		<dependency>
 			<groupId>io.pebbletemplates</groupId>

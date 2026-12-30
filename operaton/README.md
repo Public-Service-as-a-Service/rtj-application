@@ -48,12 +48,8 @@ the branch's nightly job that deleted every process instance.
 
 This microservice depends on the following services:
 
-- **Messaging**
-  - **Purpose:** Sends email and SMS on behalf of BPMN processes via the `send-email` and `send-sms` external task workers.
-  - **Repository:** [api-service-messaging](https://github.com/Sundsvallskommun/api-service-messaging)
-  - **Setup Instructions:** Refer to its documentation for installation and configuration steps.
 - **RtjManagement**
-  - **Purpose:** Verifies applications and records decisions, statuses, permits and remisser on the rescue service's errands.
+  - **Purpose:** Verifies applications and records decisions, statuses, permits and remisser on the rescue service's errands, and sends email.
   - **Repository:** [`rtj-management`](../rtj-management/) in this repository.
 
 Ensure that these services are running and properly configured before starting this microservice.
@@ -176,26 +172,10 @@ Configuration is crucial for the application to run successfully. Ensure all nec
 
   ```yaml
   integration:
-    messaging:
-      url: https://your_service_url/messaging
-      connect-timeout: 5
-      read-timeout: 30
     rtj-management:
       url: https://your_service_url/rtj-management
       connect-timeout: 5
       read-timeout: 30
-
-  spring:
-    security:
-      oauth2:
-        client:
-          provider:
-            messaging:
-              token-uri: https://token_url
-          registration:
-            messaging:
-              client-id: the-client-id
-              client-secret: the-client-secret
   ```
 - **Scheduler:**
 
@@ -228,8 +208,8 @@ operaton.bpm:
 
 - **Application Profiles:**
 
-  The profiles are `utveckling`, `test` and `produktion`, see [docs/MILJOER.md](../docs/MILJOER.md). Only `produktion`
-  sends email and SMS to the real recipients.
+  The profiles are `utveckling`, `test` and `produktion`, see [docs/MILJOER.md](../docs/MILJOER.md). Email is
+  sent by rtj-management, which only lets `produktion` reach the real recipients.
 
 - **Logging Configuration:**
 

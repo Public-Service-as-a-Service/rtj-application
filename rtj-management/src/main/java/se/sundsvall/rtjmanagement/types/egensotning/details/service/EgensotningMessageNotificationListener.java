@@ -1,18 +1,17 @@
 package se.sundsvall.rtjmanagement.types.egensotning.details.service;
 
-import generated.se.sundsvall.messaging.EmailRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
 import se.sundsvall.rtjmanagement.forbund.Forbund;
+import se.sundsvall.rtjmanagement.meddelanden.service.Epost;
+import se.sundsvall.rtjmanagement.meddelanden.service.MeddelandeService;
 import se.sundsvall.rtjmanagement.shared.MessagePosted;
-import se.sundsvall.rtjmanagement.types.egensotning.details.integration.messaging.MessagingClient;
 
 import static org.springframework.util.StringUtils.hasText;
 import static se.sundsvall.rtjmanagement.types.egensotning.configuration.EgensotningModuleConfig.TYPE_SLUG;
-import static se.sundsvall.rtjmanagement.types.egensotning.configuration.EgensotningModuleConfig.citizenEmailSender;
 
 /**
  * Skickar en <b>innehållslös</b> e-postnotis till den sökande när en handläggare postar ett OUTBOUND-
@@ -23,7 +22,7 @@ import static se.sundsvall.rtjmanagement.types.egensotning.configuration.Egensot
  *
  * INBOUND (sökande → handläggare) ignoreras — handläggaren ser nya svar i admin-vyns notiser, inte
  * via mejl. {@code @ApplicationModuleListener} körs asynkront i egen transaktion efter commit, med
- * eventet durabelt mellanlagrat i Spring Moduliths outbox — ett messaging-avbrott kan aldrig fälla
+ * eventet durabelt mellanlagrat i Spring Moduliths outbox — ett avbrott i utskicken kan aldrig fälla
  * själva meddelandeposten. Fel får gå vidare, så att händelsen markeras som misslyckad och körs om av
  * {@code FailedEventRetryScheduler}.
  */
@@ -39,12 +38,12 @@ class EgensotningMessageNotificationListener {
 		Logga in på Mina sidor för att läsa och svara. Hälsningar, %s.""";
 
 	private final ErrandRepository errandRepository;
-	private final MessagingClient messagingClient;
+	private final MeddelandeService meddelandeService;
 	private final Forbund forbund;
 
-	EgensotningMessageNotificationListener(final ErrandRepository errandRepository, final MessagingClient messagingClient, final Forbund forbund) {
+	EgensotningMessageNotificationListener(final ErrandRepository errandRepository, final MeddelandeService meddelandeService, final Forbund forbund) {
 		this.errandRepository = errandRepository;
-		this.messagingClient = messagingClient;
+		this.meddelandeService = meddelandeService;
 		this.forbund = forbund;
 	}
 
@@ -65,11 +64,7 @@ class EgensotningMessageNotificationListener {
 			return;
 		}
 
-		messagingClient.sendEmail(errand.getMunicipalityId(), new EmailRequest()
-			.emailAddress(email)
-			.subject(EMAIL_SUBJECT)
-			.message(EMAIL_MESSAGE_TEMPLATE.formatted(forbund.namn(), forbund.namn()))
-			.sender(citizenEmailSender(forbund)));
+		meddelandeService.skickaEpost(errand.getMunicipalityId(), new Epost(email, EMAIL_SUBJECT, EMAIL_MESSAGE_TEMPLATE.formatted(forbund.namn(), forbund.namn())));
 
 		LOG.info("Skickade innehållslös meddelandenotis för egensotningsärende {} (meddelande {})", event.errandId(), event.messageId());
 	}

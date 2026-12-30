@@ -8,7 +8,8 @@ integration:
   citizen:
     url: ${CITIZEN_URL}
   messaging:
-    url: ${MESSAGING_URL}
+    # Krävs bara när förbundets fil har "meddelanden: messaging". Kontrolleras vid start.
+    url: ${MESSAGING_URL:}
   eneo:
     url: ${ENEO_URL}
     api-key: ${ENEO_API_KEY}

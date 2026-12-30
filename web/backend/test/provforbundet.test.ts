@@ -12,7 +12,6 @@ Object.assign(process.env, {
   NODE_ENV: 'test',
   MILJO: 'test',
   FORBUND: 'provforbundet',
-  EPOST_OMDIRIGERAS_TILL: 'test@provbygden.example',
   ANLAGGNING_DATA: path.join(katalog, 'anlaggningar.json'),
   LOG_DIR: path.join(katalog, 'logg'),
   API_BASE_URL: 'http://gateway.test',
@@ -20,6 +19,7 @@ Object.assign(process.env, {
 
 const { AnlaggningService } = lasIn<typeof import('../src/services/anlaggning.service')>('services/anlaggning.service');
 const { ErrandService } = lasIn<typeof import('../src/services/errand.service')>('services/errand.service');
+const { default: ExternalApiService } = lasIn<typeof import('../src/services/external-api.service')>('services/external-api.service');
 const { NotisService } = lasIn<typeof import('../src/services/notis.service')>('services/notis.service');
 const { DokumentService } = lasIn<typeof import('../src/services/dokument.service')>('services/dokument.service');
 const { TillstandService } = lasIn<typeof import('../src/services/tillstand.service')>('services/tillstand.service');
@@ -44,11 +44,16 @@ test('registret känner igen förbundets kommuner och inte Medelpads', () => {
   assert.equal(organisation().namn, 'Provbygdens Räddningstjänstförbund');
 });
 
-test('e-posten har förbundet som avsändare', async t => {
-  const post = t.mock.method((new NotisService() as unknown as { wso2: { constructor: { prototype: { post: unknown } } } }).wso2.constructor.prototype as never, 'post' as never, (async () => ({})) as never);
+test('e-posten skickas av ärendetjänsten, som väljer sätt och avsändare', async t => {
+  const post = t.mock.method(ExternalApiService.prototype, 'post', (async () => ({})) as never);
   await new NotisService().epost('anna@example.se', 'Ämne', 'Text');
-  const [{ data }] = post.mock.calls[0].arguments as unknown as [{ data: { sender: unknown } }];
-  assert.deepEqual(data.sender, { name: 'Räddningstjänsten Provbygden', address: 'noreply@provbygden.example' });
+  await new NotisService().epost(undefined, 'Ämne', 'Text');
+  assert.deepEqual(post.mock.calls.map(c => c.arguments), [['/2380/EGENSOTNING/emails', { emailAddress: 'anna@example.se', subject: 'Ämne', message: 'Text' }]]);
+});
+
+test('e-post som inte går att skicka stoppar inte handläggningen', async t => {
+  t.mock.method(ExternalApiService.prototype, 'post', async () => { throw new Error('nere'); });
+  await assert.doesNotReject(new NotisService().epost('anna@example.se', 'Ämne', 'Text'));
 });
 
 test('besluten hänvisar till länsstyrelsen i fastighetens län', async t => {

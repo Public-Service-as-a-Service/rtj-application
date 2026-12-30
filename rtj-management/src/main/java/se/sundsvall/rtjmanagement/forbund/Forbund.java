@@ -11,10 +11,11 @@ import java.util.Optional;
  * @param namn         namnet i brevhuvud och e-post
  * @param formelltNamn förbundets juridiska namn, dit ett överklagande skickas
  * @param avsandare    adressen som e-post skickas från
+ * @param meddelanden  adaptern som skickar meddelanden, till exempel {@code smtp}
  * @param kommuner     förbundets medlemskommuner
  * @param giltighet    hur länge medgivanden och tillstånd gäller
  */
-public record Forbund(String namn, String formelltNamn, String avsandare, List<Kommun> kommuner, Giltighet giltighet) {
+public record Forbund(String namn, String formelltNamn, String avsandare, String meddelanden, List<Kommun> kommuner, Giltighet giltighet) {
 
 	private static final String OKAND_LANSSTYRELSE = "länsstyrelsen i det län där fastigheten ligger";
 

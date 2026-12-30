@@ -74,7 +74,7 @@ class EgensotningDecisionValidityListenerTest {
 		final var details = EgensotningDetailsEntity.create();
 		when(repository.findByErrandId(ERRAND_ID)).thenReturn(Optional.of(details));
 
-		listener(new Forbund(null, null, null, List.of(), new Giltighet(0, 5, 3, List.of()))).on(event("EGENSOTNING", "APPROVED", DECIDED_AT));
+		listener(new Forbund(null, null, null, null, List.of(), new Giltighet(0, 5, 3, List.of()))).on(event("EGENSOTNING", "APPROVED", DECIDED_AT));
 
 		assertThat(details.getValidFrom()).isEqualTo("2020-12-31");
 		assertThat(details.getValidUntil()).isNull();

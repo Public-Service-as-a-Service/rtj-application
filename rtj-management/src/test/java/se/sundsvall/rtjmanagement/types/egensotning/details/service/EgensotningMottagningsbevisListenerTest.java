@@ -1,8 +1,5 @@
 package se.sundsvall.rtjmanagement.types.egensotning.details.service;
 
-import generated.se.sundsvall.messaging.EmailAttachment;
-import generated.se.sundsvall.messaging.EmailRequest;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -20,11 +17,12 @@ import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
 import se.sundsvall.rtjmanagement.core.service.event.ErrandAssigned;
 import se.sundsvall.rtjmanagement.documents.service.DocumentService;
 import se.sundsvall.rtjmanagement.documents.service.DocumentTemplate;
+import se.sundsvall.rtjmanagement.meddelanden.service.Epost;
+import se.sundsvall.rtjmanagement.meddelanden.service.MeddelandeService;
 import se.sundsvall.rtjmanagement.stakeholders.api.model.Stakeholder;
 import se.sundsvall.rtjmanagement.stakeholders.service.StakeholderService;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.EgensotningDetailsRepository;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.model.EgensotningDetailsEntity;
-import se.sundsvall.rtjmanagement.types.egensotning.details.integration.messaging.MessagingClient;
 import se.sundsvall.rtjmanagement.types.egensotning.details.service.mapper.MottagningsbevisMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -64,13 +62,13 @@ class EgensotningMottagningsbevisListenerTest {
 	private DocumentService documentService;
 
 	@Mock
-	private MessagingClient messagingClient;
+	private MeddelandeService meddelandeService;
 
 	private EgensotningMottagningsbevisListener listener;
 
 	@BeforeEach
 	void setUp() {
-		listener = new EgensotningMottagningsbevisListener(errandRepository, detailsRepository, stakeholderService, mapper, documentService, messagingClient, MEDELPAD);
+		listener = new EgensotningMottagningsbevisListener(errandRepository, detailsRepository, stakeholderService, mapper, documentService, meddelandeService, MEDELPAD);
 	}
 
 	@ParameterizedTest
@@ -90,29 +88,27 @@ class EgensotningMottagningsbevisListenerTest {
 
 		listener.on(event("EGENSOTNING", previousAssignee));
 
-		final var email = ArgumentCaptor.forClass(EmailRequest.class);
-		verify(messagingClient).sendEmail(eq(MUNICIPALITY_ID), email.capture());
-		assertThat(email.getValue().getEmailAddress()).isEqualTo(EMAIL);
-		assertThat(email.getValue().getSubject()).isEqualTo("Mottagningsbevis – ansökan om egensotning");
-		assertThat(email.getValue().getMessage()).isEqualTo("Hej! Din ansökan om egensotning har tagits emot och handläggningen har påbörjats. Bifogat finns "
+		final var email = ArgumentCaptor.forClass(Epost.class);
+		verify(meddelandeService).skickaEpost(eq(MUNICIPALITY_ID), email.capture());
+		assertThat(email.getValue().mottagare()).isEqualTo(EMAIL);
+		assertThat(email.getValue().amne()).isEqualTo("Mottagningsbevis – ansökan om egensotning");
+		assertThat(email.getValue().text()).isEqualTo("Hej! Din ansökan om egensotning har tagits emot och handläggningen har påbörjats. Bifogat finns "
 			+ "ditt mottagningsbevis. Du kan följa ditt ärende på Mina sidor. Hälsningar, Räddningstjänsten Medelpad.");
-		assertThat(email.getValue().getSender().getName()).isEqualTo("Räddningstjänsten Medelpad");
-		assertThat(email.getValue().getAttachments()).containsExactly(new EmailAttachment()
-			.name("Mottagningsbevis egensotning.pdf").contentType("application/pdf").content(Base64.getEncoder().encodeToString(PDF)));
+		assertThat(email.getValue().bilagor()).containsExactly(new Epost.Bilaga("Mottagningsbevis egensotning.pdf", "application/pdf", PDF));
 	}
 
 	@Test
 	void reassignmentDoesNotSendAnotherReceipt() {
 		listener.on(event("EGENSOTNING", "bsk-0"));
 
-		verifyNoInteractions(errandRepository, documentService, messagingClient);
+		verifyNoInteractions(errandRepository, documentService, meddelandeService);
 	}
 
 	@Test
 	void otherErrandTypesAreIgnored() {
 		listener.on(event("ANNAN_TYP", null));
 
-		verifyNoInteractions(errandRepository, documentService, messagingClient);
+		verifyNoInteractions(errandRepository, documentService, meddelandeService);
 	}
 
 	@ParameterizedTest
@@ -124,7 +120,7 @@ class EgensotningMottagningsbevisListenerTest {
 
 		listener.on(event("EGENSOTNING", null));
 
-		verifyNoInteractions(documentService, messagingClient);
+		verifyNoInteractions(documentService, meddelandeService);
 	}
 
 	@Test
@@ -133,7 +129,7 @@ class EgensotningMottagningsbevisListenerTest {
 
 		listener.on(event("EGENSOTNING", null));
 
-		verifyNoInteractions(documentService, messagingClient);
+		verifyNoInteractions(documentService, meddelandeService);
 	}
 
 	@ParameterizedTest
@@ -144,7 +140,7 @@ class EgensotningMottagningsbevisListenerTest {
 
 		listener.on(event("EGENSOTNING", null));
 
-		verifyNoInteractions(documentService, messagingClient);
+		verifyNoInteractions(documentService, meddelandeService);
 	}
 
 	@Test
@@ -156,7 +152,7 @@ class EgensotningMottagningsbevisListenerTest {
 
 		assertThatThrownBy(() -> listener.on(event("EGENSOTNING", null))).hasMessage("nere");
 
-		verifyNoInteractions(messagingClient);
+		verifyNoInteractions(meddelandeService);
 	}
 
 	private static ErrandAssigned event(final String typeSlug, final String previousAssignee) {
@@ -170,10 +166,10 @@ class EgensotningMottagningsbevisListenerTest {
 		when(mapper.toParameters(errand, null, null)).thenReturn(Map.of());
 		when(documentService.renderPdf(DocumentTemplate.EGENSOTNING_MOTTAGNINGSBEVIS, Map.of())).thenReturn(PDF);
 
-		new EgensotningMottagningsbevisListener(errandRepository, detailsRepository, stakeholderService, mapper, documentService, messagingClient, PROVFORBUND).on(event("EGENSOTNING", null));
+		new EgensotningMottagningsbevisListener(errandRepository, detailsRepository, stakeholderService, mapper, documentService, meddelandeService, PROVFORBUND).on(event("EGENSOTNING", null));
 
-		final var email = ArgumentCaptor.forClass(EmailRequest.class);
-		verify(messagingClient).sendEmail(eq(MUNICIPALITY_ID), email.capture());
-		assertThat(email.getValue().getMessage()).contains("Räddningstjänsten Provbygden").doesNotContain("Medelpad");
+		final var email = ArgumentCaptor.forClass(Epost.class);
+		verify(meddelandeService).skickaEpost(eq(MUNICIPALITY_ID), email.capture());
+		assertThat(email.getValue().text()).contains("Räddningstjänsten Provbygden").doesNotContain("Medelpad");
 	}
 }

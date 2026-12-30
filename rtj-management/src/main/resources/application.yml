@@ -55,6 +55,12 @@ anropare:
   webb: ${NYCKEL_WEBB:}
   processmotor: ${NYCKEL_PROCESSMOTOR:}
 #========================================
+# Utskick. Bara produktion skickar till riktiga mottagare. Övriga miljöer måste ange omdirigera-till, annars startar inte tjänsten.
+#========================================
+meddelanden:
+  riktiga-mottagare: false
+  utveckling: false
+#========================================
 # Integration settings
 #========================================
 integration:
@@ -69,8 +75,15 @@ integration:
   messaging:
     connect-timeout: 5
     read-timeout: 30
-    # Bara produktion skickar till riktiga mottagare. Övriga miljöer måste ange redirect-email-to, annars startar inte tjänsten.
-    real-recipients: false
+  # Förbundets egen e-postserver. Används bara när förbundets fil har "meddelanden: smtp".
+  smtp:
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:587}
+    user: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
+    kryptering: ${SMTP_KRYPTERING:starttls}
+    connect-timeout: 5
+    read-timeout: 30
   # Eneo (LLM) document validation. url, api-key, oauth2.*, assistants.{brandskyddskontroll,egensotning}
   # and space-id are environment-provided (Dokploy env vars / config/.env) — never committed here.
   eneo:

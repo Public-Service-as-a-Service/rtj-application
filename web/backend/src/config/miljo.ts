@@ -1,5 +1,5 @@
 /**
- * Miljöerna: utveckling, test och produktion. MILJO styr vad som får vara påhittat och vem som får e-post.
+ * Miljöerna: utveckling, test och produktion. MILJO styr vad som får vara påhittat.
  * Filen har inga beroenden, så att reglerna kan testas för sig (test/miljo.test.ts).
  */
 export type Miljo = 'utveckling' | 'test' | 'produktion';
@@ -35,35 +35,16 @@ export const miljofel = (env: Env = process.env): string[] => {
     return [(e as Error).message];
   }
   const fel: string[] = [];
-  const omdirigering = varde(env, 'EPOST_OMDIRIGERAS_TILL');
   const lage = varde(env, 'APP_MODE').toLowerCase();
 
-  if (m !== 'produktion' && !omdirigering) {
-    fel.push('EPOST_OMDIRIGERAS_TILL saknas. Bara produktion får skicka till riktiga mottagare.');
-  }
   if (lage && lage !== lageForMiljo(env)) {
     fel.push(`APP_MODE=${lage} går inte i miljön ${m}. Ta bort APP_MODE.`);
   }
   if (m === 'produktion') {
-    if (omdirigering) fel.push('EPOST_OMDIRIGERAS_TILL får inte vara satt i produktion, då når e-posten inte medborgarna.');
     // Utan OneGate faller medborgarnas inloggning tillbaka på den påhittade.
     for (const namn of ['SAML_CITIZEN_ENTRY_SSO', 'SAML_CITIZEN_IDP_PUBLIC_CERT', 'SAML_CITIZEN_CALLBACK_URL']) {
       if (!varde(env, namn)) fel.push(`${namn} saknas. Produktion kräver riktig inloggning med BankID.`);
     }
   }
   return fel;
-};
-
-export interface Epost {
-  till: string;
-  amne: string;
-}
-
-/** Vem e-posten går till i den här miljön. Den tänkta mottagaren står kvar i ämnesraden. */
-export const adressera = (epost: Epost, env: Env = process.env): Epost => {
-  if (miljo(env) === 'produktion') return epost;
-  const egen = varde(env, 'EPOST_OMDIRIGERAS_TILL');
-  if (!egen) throw new Error('EPOST_OMDIRIGERAS_TILL saknas, e-posten skickas inte');
-  if (egen.toLowerCase() === epost.till.toLowerCase()) return epost;
-  return { till: egen, amne: `[Till ${epost.till}] ${epost.amne}` };
 };

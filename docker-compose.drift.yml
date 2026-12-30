@@ -28,8 +28,6 @@ services:
       NODE_ENV: production
       MILJO: ${MILJO}
       FORBUND: ${FORBUND:?Ange FORBUND, namnet på förbundets fil i mappen forbund, till exempel medelpad}
-      # Krävs i test, ska vara tom i produktion
-      EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:-}
       PORT: 3000
       BASE_URL_PREFIX: /api
       ORIGIN: ${PUBLIC_URL:?Ange PUBLIC_URL}
@@ -93,6 +91,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: ${MILJO}
       FORBUND: ${FORBUND:?Ange FORBUND, namnet på förbundets fil i mappen forbund, till exempel medelpad}
+      # Krävs i test, ska vara tom i produktion
       EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:-}
       NYCKEL_WEBB: ${NYCKEL_WEBB:?Ange NYCKEL_WEBB, webbens nyckel till ärendetjänsten}
       NYCKEL_PROCESSMOTOR: ${NYCKEL_PROCESSMOTOR:?Ange NYCKEL_PROCESSMOTOR, processmotorns nyckel till ärendetjänsten}
@@ -104,7 +103,13 @@ services:
       CLIENT_SECRET: ${CLIENT_SECRET:?Ange CLIENT_SECRET}
       OPERATON_URL: ${OPERATON_URL:?Ange OPERATON_URL}
       CITIZEN_URL: ${CITIZEN_URL:?Ange CITIZEN_URL}
-      MESSAGING_URL: ${MESSAGING_URL:?Ange MESSAGING_URL}
+      # Förbundets fil avgör hur e-posten skickas: messaging behöver MESSAGING_URL, smtp behöver SMTP_*. Kontrolleras vid start.
+      MESSAGING_URL: ${MESSAGING_URL:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_KRYPTERING: ${SMTP_KRYPTERING:-starttls}
       ENEO_URL: ${ENEO_URL:?Ange ENEO_URL}
       ENEO_API_KEY: ${ENEO_API_KEY:?Ange ENEO_API_KEY}
       # Id:n i UUID-format
@@ -157,14 +162,9 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: ${MILJO}
       FORBUND: ${FORBUND}
-      EPOST_OMDIRIGERAS_TILL: ${EPOST_OMDIRIGERAS_TILL:-}
       RTJ_MANAGEMENT_URL: http://rtj-${MILJO}-rtj:8080
       NYCKEL_ARENDETJANST: ${NYCKEL_ARENDETJANST}
       NYCKEL_PROCESSMOTOR: ${NYCKEL_PROCESSMOTOR}
-      MESSAGING_URL: ${MESSAGING_URL}
-      TOKEN_URL: ${TOKEN_URL}
-      CLIENT_KEY: ${CLIENT_KEY}
-      CLIENT_SECRET: ${CLIENT_SECRET}
       # Processmodellerna som läggs in vid start, med komma emellan. Oförändrade modeller hoppas över.
       OPERATON_DEPLOYATSTARTUP: ${PROCESSMODELLER:-bpmn/egensotning.bpmn}
       # Användarnamnen som får notis när ett ärende behöver granskas, med komma emellan

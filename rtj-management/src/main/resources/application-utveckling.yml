@@ -3,6 +3,11 @@
 # Allt som tjänsten annars når via WSO2 och externa leverantörer går till gatewayen mockgw,
 # som svarar med påhittade data. Undantaget är Eneo, som granskar bilagorna i egen sotning på riktigt. E-post går till utvecklarens adress, aldrig till riktiga mottagare.
 #========================================
+meddelanden:
+  omdirigera-till: ${EPOST_OMDIRIGERAS_TILL:}
+  utveckling: true
+  # Tomt = adaptern i förbundets fil. Med simulerad skrivs e-posten bara i loggen.
+  adapter: ${MEDDELANDEADAPTER:}
 integration:
   operaton:
     url: http://rtjp-mockgw:8080/operaton
@@ -10,7 +15,6 @@ integration:
     url: http://rtjp-mockgw:8080/citizen/3.0/2281
   messaging:
     url: http://rtjp-mockgw:8080/messaging
-    redirect-email-to: ${EPOST_OMDIRIGERAS_TILL:}
   eneo:
     # Tomt i stället för påhittade standardvärden: saknas något ska tjänsten inte starta, i stället för att godkänna utan granskning.
     url: ${ENEO_URL:}
