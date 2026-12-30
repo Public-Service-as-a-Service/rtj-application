@@ -149,6 +149,7 @@ Kommunkoden i anropen mellan tjänsterna är `vardkommun` i förbundets fil. `CI
 Med `COMPOSE_PROFILES=motor` startar filen även processmotorn, med processen för egen sotning. `OPERATON_URL` är då
 `http://rtj-<MILJO>-operaton:8080`. Fler modeller anges med `PROCESSMODELLER`, till exempel `bpmn/egensotning.bpmn,bpmn/brandfarlig-vara.bpmn`.
 Ta inte med modellerna för brandfarlig och explosiv vara förrän [kopplingarna till andra system](#simulerade-kopplingar-till-andra-system) finns på riktigt.
+Tills dess nekas ansökningar om de tillstånden i test och produktion, eftersom deras process inte går att starta.
 
 Utan `COMPOSE_PROFILES` pekar `OPERATON_URL` på en motor som körs för sig, med samma miljö som profil. Den behöver `FORBUND` (samma värde som ovan), `RTJ_MANAGEMENT_URL`, `MESSAGING_URL`, `TOKEN_URL`, `CLIENT_KEY`, `CLIENT_SECRET`, `DB_HOST`, `DB_PASSWORD`, `NYCKEL_ARENDETJANST` och `NYCKEL_PROCESSMOTOR` (samma värden som ovan).
 Motorn måste också nå ärendetjänsten, och båda adresserna måste ha HTTPS. Compose-filen öppnar ingen väg in till ärendetjänsten,
