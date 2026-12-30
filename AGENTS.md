@@ -60,6 +60,8 @@ vilket besked:
 - Arbeta i en gren och öppna en pull request mot `main`. Merga inte utan ett uttryckligt ja från den som ansvarar för repot.
 - Uppdatera dokumentationen som ändringen berör i samma pull request. Beslut som styr lösningen läggs sist i
   [BESLUT.md](docs/BESLUT.md), med datum.
+- Lösningsbilden på startsidan läses ur koden vid varje bygge. Blir kontrollen `infosida` röd har du ändrat något som bilden visar:
+  uppdatera delen i `infosida/losningsbild.py`, både läget och texten. Ändrar du något som är `Manuell` där, uppdatera även datumet.
 - Beskriv i pull requesten vad som är ändrat, vilka tester som är körda med resultat, och vad som måste kontrolleras före
   driftsättning, särskilt i processmotorn och `operaton/operaton-workers-rtjmanagement`. Skriv också vad som inte är provat.
 
@@ -72,6 +74,7 @@ Kör testerna för det du har ändrat innan du öppnar en pull request. Alla kö
 | `rtj-management/`, `operaton/` | `mvn verify` (Java 25 och Docker) |
 | `web/backend/`, `web/frontend/` | `yarn type-check` och `yarn test` |
 | `mockgw/` | `npm test` |
+| `infosida/`, lösningsbilden | `python3 -m unittest discover -s infosida` och `python3 infosida/losningsbild.py --kontrollera` |
 | Uppgifter om förbund | `node .github/scripts/kontrollera-forbund.mjs` |
 
 - Kör `mvn verify` i `rtj-management/` före varje pull request, utom när bara dokumentation är ändrad.

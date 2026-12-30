@@ -18,7 +18,10 @@ services:
 
   # Startsidan för verksamheten (rtjmedelpad.sundsvall.dev): information, testguide och Öppna tjänsten.
   rtjp-info:
-    build: ./infosida
+    build:
+      # Bygget behöver hela repot, eftersom lösningsbilden läses ur koden.
+      context: .
+      dockerfile: infosida/Dockerfile
     restart: unless-stopped
     environment:
       # Knapparna till tjänsten går hit
