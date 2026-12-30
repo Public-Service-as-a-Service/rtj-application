@@ -14,14 +14,14 @@ export interface ExternalResponse<T> {
 
 /**
  * Axios wrapper for talking DIRECTLY to a service that is NOT behind WSO2
- * (e.g. rtj-management in Dokploy). Never attaches a Bearer token. Supports
+ * (e.g. rtj-management in Dokploy). Attaches the service key when one is given. Supports
  * JSON, multipart uploads (pass a form-data instance + its headers) and binary
  * downloads (pass responseType: 'arraybuffer').
  */
 class ExternalApiService {
   private instance: AxiosInstance;
 
-  constructor(baseURL: string) {
+  constructor(baseURL: string, nyckel?: string) {
     this.instance = axios.create({
       baseURL,
       maxContentLength: Infinity,
@@ -32,6 +32,7 @@ class ExternalApiService {
       // and multipart (with boundary) when a form-data instance is passed.
       if (!request.headers.get('Accept')) request.headers.set('Accept', 'application/json');
       request.headers.set('X-Request-Id', randomUUID());
+      if (nyckel) request.headers.set('Authorization', `Bearer ${nyckel}`);
       return request;
     });
   }
@@ -63,7 +64,9 @@ class ExternalApiService {
           const rawBody = typeof data === 'string' ? data : JSON.stringify(data ?? {});
           logger.error(`${line} | body=${rawBody}`);
         }
-        throw new HttpException(status === 404 ? 404 : status, message || 'External API error');
+        // 401 means that our own key was refused. To the browser it would say that the user is logged out.
+        if (status === 401) throw new HttpException(502, 'Bad Gateway');
+        throw new HttpException(status, message || 'External API error');
       }
       logger.error(`External API unknown error: ${(error as Error).stack ?? (error as Error).message}`);
       throw new HttpException(500, 'External API error');

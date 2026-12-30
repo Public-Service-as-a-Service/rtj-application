@@ -13,6 +13,7 @@ const EGENSOTNING = 'Hantera ansökan om egensotning';
   // Motorn: 'pagar' väntar på ett meddelande, 'upptagen' börjar vänta först vid tredje försöket, 'fast' gör det aldrig.
   const motor = []; const forsok = {};
   const operaton = http.createServer(async (req, res) => {
+    assert.strictEqual(req.headers.authorization, 'Bearer arendetjanst', 'motorn får ärendetjänstens nyckel');
     const kropp = await lasKropp(req); const id = kropp?.businessKey;
     motor.push(`${req.method} ${decodeURIComponent(req.url)}${id ? ` ${id}` : ''}`);
     if (req.url.includes('/process-definitions')) return svara(res, 200, { processDefinitions: [{ id: 'egensotning-process:1:x', key: 'egensotning-process', name: EGENSOTNING }] });
@@ -24,17 +25,18 @@ const EGENSOTNING = 'Hantera ansökan om egensotning';
   });
   const arendetjanst = [];
   const rtj = http.createServer(async (req, res) => {
+    assert.strictEqual(req.headers.authorization, 'Bearer processmotor', 'ärendetjänsten får processmotorns nyckel');
     const kropp = await lasKropp(req); const id = req.url.split('/')[4];
     if (req.method === 'GET') return id === 'borta' ? svara(res, 404, {}) : svara(res, 200, { id, status: id === 'avgjort' ? 'DECIDED' : 'UNDER_MANUAL_REVIEW' });
     arendetjanst.push(`${req.method} ${req.url.split('/').slice(4).join('/')} ${kropp?.value || kropp?.status || ''}`.trim());
     if (req.url.endsWith('/verify')) return svara(res, 200, { outcome: 'COMPLETE' });
     svara(res, 204);
   });
-  Object.assign(process.env, { RTJ_URL: await lyssna(rtj), PROCESS_DELAY_MS: '10', OPERATON_VANTA_MS: '10', OPERATON_FORSOK: '4' });
+  Object.assign(process.env, { RTJ_URL: await lyssna(rtj), PROCESS_DELAY_MS: '10', OPERATON_VANTA_MS: '10', OPERATON_FORSOK: '4', NYCKEL_ARENDETJANST: 'arendetjanst', NYCKEL_PROCESSMOTOR: 'processmotor' });
   const { server } = require('./server');
   const gw = await lyssna(server);
   const anropa = async (metod, vag, kropp) => {
-    const r = await fetch(`${gw}/operaton/2281${vag}`, { method: metod, headers: { 'Content-Type': 'application/json' }, body: kropp && JSON.stringify(kropp) });
+    const r = await fetch(`${gw}/operaton/2281${vag}`, { method: metod, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer arendetjanst' }, body: kropp && JSON.stringify(kropp) });
     const text = await r.text();
     return { status: r.status, kropp: text ? JSON.parse(text) : undefined };
   };
@@ -48,6 +50,15 @@ const EGENSOTNING = 'Hantera ansökan om egensotning';
 
   assert.strictEqual((await starta(EGENSOTNING, 'ny')).kropp.id, 'instans-i-motorn');
   assert.deepStrictEqual(motor.splice(0), [`GET /2281/process-definitions?name=${EGENSOTNING}`, 'POST /2281/process-instances ny'], 'egen sotning startas i motorn');
+
+  for (const Authorization of [undefined, 'Bearer fel', 'Bearer processmotor', 'Bearer undefined']) {
+    const r = await fetch(`${gw}/operaton/2281/message`, { method: 'POST', headers: Authorization ? { Authorization } : {}, body: JSON.stringify({ messageName: 'manual-review-completed', businessKey: 'gammalt' }) });
+    assert.strictEqual(r.status, 401, `nekas med ${Authorization}`);
+  }
+  delete process.env.NYCKEL_ARENDETJANST;
+  assert.strictEqual((await fetch(`${gw}/operaton/2281/process-instances`, { headers: { Authorization: 'Bearer undefined' } })).status, 401, 'utan inställd nyckel släpps ingen in');
+  process.env.NYCKEL_ARENDETJANST = 'arendetjanst';
+  assert.deepStrictEqual([motor, arendetjanst], [[], []], 'nekade anrop går inte vidare');
 
   await starta('Hantera ansökan om tillstånd för brandfarlig vara', 'brand');
   await starta('Hantera ansökan om tillstånd för explosiv vara', 'sprang');

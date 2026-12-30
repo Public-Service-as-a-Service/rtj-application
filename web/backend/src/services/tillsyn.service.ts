@@ -1,5 +1,5 @@
-import { CITIZEN_PERSONS, MUNICIPALITY_ID, RTJ_MANAGEMENT_BASE_URL, RTJ_NAMESPACE } from '@config';
-import ExternalApiService from './external-api.service';
+import { CITIZEN_PERSONS, MUNICIPALITY_ID, RTJ_NAMESPACE } from '@config';
+import { arendetjanst } from '@services/arendetjanst';
 import { EngagementService } from './engagement.service';
 import { HANDELSE_MARKOR, Handling } from './tillstand.service';
 import { Errand, Note } from '@/data-contracts/rtj-management/data-contracts';
@@ -232,7 +232,7 @@ export function kommuniceringsfrist(lagar: string[], fran = new Date()): string 
 }
 
 export class TillsynService {
-  private readonly api = new ExternalApiService(RTJ_MANAGEMENT_BASE_URL || '');
+  private readonly api = arendetjanst();
   private bas() {
     return `/${MUNICIPALITY_ID}/${RTJ_NAMESPACE || 'EGENSOTNING'}/errands`;
   }

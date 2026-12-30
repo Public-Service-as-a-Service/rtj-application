@@ -6,7 +6,7 @@
 # repos before starting this stack.
 #
 # Usage:
-#   cp backend/.env.example backend/.env  # then fill in CLIENT_KEY/SECRET, SAML cert/key
+#   cp backend/.env.example backend/.env  # then fill in NYCKEL_MODELLERARE, SAML cert/key
 #   docker compose up -d --build
 
 services:

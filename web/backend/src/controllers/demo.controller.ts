@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Req, UseBefore } from 'routing-controllers';
 import { Request } from 'express';
 
-import { appMode, MUNICIPALITY_ID, RTJ_MANAGEMENT_BASE_URL, RTJ_NAMESPACE } from '@config';
+import { appMode, MUNICIPALITY_ID, RTJ_NAMESPACE } from '@config';
 import authMiddleware from '@middlewares/auth.middleware';
 import adminMiddleware from '@middlewares/admin.middleware';
 import editorMiddleware from '@middlewares/editor.middleware';
@@ -10,7 +10,7 @@ import { ErrandService } from '@services/errand.service';
 import { AnlaggningService } from '@services/anlaggning.service';
 import { arChef as harChefsgrupp, aterstallBehorigheter } from '@services/behorighet.service';
 import { FaktureringService } from '@services/fakturering.service';
-import ExternalApiService from '@services/external-api.service';
+import { arendetjanst } from '@services/arendetjanst';
 import { logger } from '@utils/logger';
 
 /**
@@ -23,7 +23,7 @@ const arChef = (req: Request) => harChefsgrupp(req.session.user?.groups);
 @Controller()
 export class DemoController {
   private readonly errands = new ErrandService();
-  private readonly api = new ExternalApiService(RTJ_MANAGEMENT_BASE_URL || '');
+  private readonly api = arendetjanst();
 
   /** Om knappen ska visas: bara i demoläget och bara för chef. */
   @Get('/admin/demo')

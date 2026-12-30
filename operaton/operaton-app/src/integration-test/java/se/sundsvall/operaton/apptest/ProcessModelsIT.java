@@ -146,6 +146,7 @@ class ProcessModelsIT extends AbstractAppTest {
 		awaitEnd("BeslutTaget");
 		verifyDecision("APPROVED");
 		verifyStatus("DECIDED");
+		wiremock.verify(1, patchRequestedFor(urlEqualTo(errandPath)).withHeader("Authorization", equalTo("Bearer processmotorns-nyckel-i-testerna-1234")));
 		verifyEmail("Hälsningar, %s.".formatted(getExpected().namn()));
 		verifyEverySender(1);
 	}

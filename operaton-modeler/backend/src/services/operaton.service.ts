@@ -1,14 +1,12 @@
 import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
 import FormData from 'form-data';
-import { API_BASE_URL, MUNICIPALITY_ID } from '@config';
+import { API_BASE_URL, MUNICIPALITY_ID, NYCKEL_MODELLERARE } from '@config';
 import { HttpException } from '@exceptions/HttpException';
-import { apiTokenService } from '@services/api-token.service';
-import { logger } from '@utils/logger';
 
 /**
  * HTTP client to api-service-operaton scoped to the configured municipality.
- * Every call attaches a bearer token from `apiTokenService` (OAuth2
- * client_credentials). On 401, refreshes the token once and retries.
+ * Every call carries the modeler's own service key, which the engine must have been
+ * given too (NYCKEL_MODELLERARE in both).
  */
 class OperatonService {
   private base = `${API_BASE_URL}/${MUNICIPALITY_ID}`;
@@ -48,22 +46,17 @@ class OperatonService {
     });
   }
 
-  private async request<T>(config: AxiosRequestConfig, retried = false): Promise<AxiosResponse<T>> {
-    const token = await apiTokenService.getToken();
+  private async request<T>(config: AxiosRequestConfig): Promise<AxiosResponse<T>> {
     try {
       return await axios.request<T>({
         timeout: 30_000,
         ...config,
-        headers: { ...(config.headers || {}), Authorization: `Bearer ${token}` },
+        headers: { ...(config.headers || {}), Authorization: `Bearer ${NYCKEL_MODELLERARE}` },
       });
     } catch (err: any) {
       const status = err?.response?.status;
-      if (status === 401 && !retried) {
-        logger.warn('Operaton call returned 401, refreshing token and retrying once');
-        // Force refresh by zeroing the cache
-        await apiTokenService.getToken();
-        return this.request<T>(config, true);
-      }
+      // The engine refused our own key. To the browser a 401 would say that the user is logged out.
+      if (status === 401) throw new HttpException(502, 'Operaton call failed', 'NYCKEL_MODELLERARE was refused');
       const message = err?.response?.data?.detail || err?.response?.data?.title || err?.message || 'Operaton call failed';
       throw new HttpException(status || 502, 'Operaton call failed', message);
     }

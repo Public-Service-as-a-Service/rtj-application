@@ -28,6 +28,40 @@ som står i processmodellerna, som polisens i explosiv vara. Den tänkta mottaga
 I utveckling loggas e-posten i `mockgw` men skickas inte. Fyll i `MESSAGING_URL`, `TOKEN_URL`, `CLIENT_KEY` och
 `CLIENT_SECRET` för att få den till inkorgen. `mockgw` stoppar alla andra mottagare än `EPOST_OMDIRIGERAS_TILL`.
 
+## Skyddet mellan tjänsterna
+
+Tjänsterna i en installation pratar direkt med varandra, inte via WSO2. Två lager skyddar dem.
+
+**Stängt nät.** Bara tjänsten med domänen nås utifrån. Compose-filerna har tre nät:
+
+| Nät | Tjänster |
+|---|---|
+| `webb` | sidorna och webbens backend |
+| `tjanster` | webbens backend, ärendetjänsten, processmotorn och i utveckling `mockgw` |
+| `databaser` | databaserna, ärendetjänsten och processmotorn. Ingen väg till internet |
+
+Dokploy kopplar tjänsten med domänen till sitt gemensamma nät och till `default`. Lägg därför aldrig något annat på `default`,
+och öppna inga portar. Låt **Isolated Deployment** vara avstängt i Dokploy: det lägger alla tjänster på ett och samma nät.
+
+**En egen nyckel per anropare.** Mottagaren svarar 401 på alla anrop utan rätt nyckel, även till `/engine-rest`, Cockpit, `/actuator` och `/api-docs`.
+
+| Variabel | Anropare | Mottagare |
+|---|---|---|
+| `NYCKEL_WEBB` | webbens backend | ärendetjänsten |
+| `NYCKEL_PROCESSMOTOR` | processmotorn | ärendetjänsten |
+| `NYCKEL_ARENDETJANST` | ärendetjänsten | processmotorn |
+| `NYCKEL_MODELLERARE` | processmodelleraren (valfri) | processmotorn |
+
+- Skapa var och en med `openssl rand -hex 32`. Alla ska vara olika, och varje installation ska ha egna.
+- Saknas en av de tre första, eller är den kortare än 32 tecken, startar inte tjänsterna. Utan `NYCKEL_MODELLERARE` nekas modelleraren.
+- Byt en nyckel genom att ändra den i Dokploy och deploya. Under bytet nekas anrop en kort stund. Processmotorn försöker igen själv.
+- Står det `Nekade ett anrop utan godkänd nyckel` eller `Refused a call without an accepted key` i loggen har anroparen fel nyckel.
+- I utveckling står `mockgw` mellan ärendetjänsten och motorn och simulerar en del av processerna. Den har därför båda deras nycklar.
+- Utanför det interna nätet måste adresserna börja med `https://`, annars startar inte tjänsterna. Det gäller `OPERATON_URL`,
+  `RTJ_MANAGEMENT_URL` och `RTJ_MANAGEMENT_BASE_URL`.
+
+Nycklarna visar vilken tjänst som anropar, inte vilken handläggare.
+
 ## Inloggningar vid omstart
 
 Webbens backend sparar inloggningarna krypterade i `/data/sessioner` på volymen `rtjp-bff-data` (utveckling) eller `bff-data`
@@ -51,7 +85,7 @@ databasen får samma lösenord som ärendetjänstens. Processmodellen läggs in 
 - Sätt `OPERATON_URL=simulerad` i Dokploy och deploya för att gå tillbaka till simuleringen. Den tar då över
   även de ärenden som väntar i motorn.
 - Nollställs demodata ligger de borttagna ärendenas processer kvar i motorn. De stör inget.
-- Motorns REST-gränssnitt (`/engine-rest`) och Cockpit saknar inloggning. Ge aldrig `rtjp-operaton` en egen domän.
+- Motorns REST-gränssnitt (`/engine-rest`) och Cockpit kräver en nyckel. Cockpit går därför inte att öppna i webbläsaren. Ge ändå aldrig `rtjp-operaton` en egen domän.
 - `NOTIS_HANDLAGGARE` (användarnamn med komma emellan) styr vilka som får notis när ett ärende behöver granskas. I test
   och produktion är listan tom om inget anges i motorns miljö (`INTEGRATION_RTJMANAGEMENT_CASEWORKERS`).
 
@@ -86,6 +120,8 @@ Kommunkoden i anropen mellan tjänsterna är `vardkommun` i förbundets fil. `CI
 Med `COMPOSE_PROFILES=motor` startar filen även processmotorn, med processen för egen sotning. `OPERATON_URL` är då
 `http://rtj-<MILJO>-operaton:8080`. Fler modeller anges med `PROCESSMODELLER`, till exempel `bpmn/egensotning.bpmn,bpmn/brandfarlig-vara.bpmn`.
 
-Utan `COMPOSE_PROFILES` pekar `OPERATON_URL` på en motor som körs för sig, med samma miljö som profil. Den behöver `FORBUND` (samma värde som ovan), `RTJ_MANAGEMENT_URL`, `MESSAGING_URL`, `TOKEN_URL`, `CLIENT_KEY`, `CLIENT_SECRET`, `DB_HOST` och `DB_PASSWORD`.
+Utan `COMPOSE_PROFILES` pekar `OPERATON_URL` på en motor som körs för sig, med samma miljö som profil. Den behöver `FORBUND` (samma värde som ovan), `RTJ_MANAGEMENT_URL`, `MESSAGING_URL`, `TOKEN_URL`, `CLIENT_KEY`, `CLIENT_SECRET`, `DB_HOST`, `DB_PASSWORD`, `NYCKEL_ARENDETJANST` och `NYCKEL_PROCESSMOTOR` (samma värden som ovan).
+Motorn måste också nå ärendetjänsten, och båda adresserna måste ha HTTPS. Compose-filen öppnar ingen väg in till ärendetjänsten,
+så den vägen måste ordnas särskilt.
 
-Processmodelleraren skickar ingen e-post. Den har redan inställningar per miljö i `operaton-modeler/backend/.env.example.local`.
+Processmodelleraren ingår inte i compose-filerna och når därför inte motorn i dem. Ska den användas måste den läggas på nätet `tjanster` och få `NYCKEL_MODELLERARE`, som även motorn ska ha. Den skickar ingen e-post. Den har redan inställningar per miljö i `operaton-modeler/backend/.env.example.local`.

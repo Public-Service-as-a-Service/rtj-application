@@ -5,9 +5,13 @@ logging:
   level:
     root: INFO
 forbund: medelpad
+anropare:
+  webb: webbens-nyckel-i-testerna-1234567890
+  processmotor: processmotorns-nyckel-i-testerna-1234
 integration:
   operaton:
     url: http://localhost:${wiremock.server.port:}/api-operaton
+    api-key: arendetjanstens-nyckel-i-testerna-1234
   citizen:
     url: http://localhost:${wiremock.server.port:}/api/v3/citizen
 spring:
@@ -27,14 +31,9 @@ spring:
     oauth2:
       client:
         provider:
-          operaton:
-            token-uri: http://localhost:${wiremock.server.port:}/api-gateway/token
           citizen:
             token-uri: http://localhost:${wiremock.server.port:}/api-gateway/token
         registration:
-          operaton:
-            client-id: the-client-id
-            client-secret: the-client-secret
           citizen:
             client-id: the-client-id
             client-secret: the-client-secret

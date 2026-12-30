@@ -3,12 +3,22 @@
  * Vägen till den riktiga processmotorn (Operaton). Är OPERATON_URL satt körs egen sotning där.
  * Brandfarlig och explosiv vara simuleras fortfarande i processer.js, liksom ärenden om egen sotning som
  * startades innan motorn kopplades in. Är OPERATON_URL tom eller "simulerad" simuleras allt.
+ *
+ * Ärendetjänstens nyckel (NYCKEL_ARENDETJANST) krävs här precis som i motorn, och följer med dit.
  */
+const crypto = require('crypto');
 const { kanTasOver } = require('./processer');
 
 const vila = ms => new Promise(r => setTimeout(r, ms));
 const motorn = () => (/^https?:/.test(process.env.OPERATON_URL || '') ? process.env.OPERATON_URL.replace(/\/$/, '') : '');
 const fel = (status, detail) => [status, { title: 'Processmotorn', status, detail }];
+
+/** Kommer anropet från ärendetjänsten? Utan nyckel hos mockgw släpps ingen in. */
+function harNyckel(req) {
+  const nyckel = process.env.NYCKEL_ARENDETJANST;
+  const [vantad, given] = [`Bearer ${nyckel}`, req.headers.authorization || ''].map(s => crypto.createHash('sha256').update(s).digest());
+  return !!nyckel && crypto.timingSafeEqual(vantad, given);
+}
 
 /** Körs processen med det här namnet i den riktiga motorn? */
 const korsIMotorn = namn => !!motorn() && String(namn || '').toLowerCase().includes('egensotning');
@@ -19,7 +29,7 @@ async function vidare(metod, vag, kropp) {
   try {
     svar = await fetch(motorn() + vag, {
       method: metod,
-      headers: kropp === undefined ? {} : { 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${process.env.NYCKEL_ARENDETJANST}`, ...(kropp === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: kropp === undefined ? undefined : JSON.stringify(kropp),
       signal: AbortSignal.timeout(10000),
     });
@@ -52,4 +62,4 @@ async function meddela(kommun, kropp) {
   }
 }
 
-module.exports = { arInkopplad: () => !!motorn(), korsIMotorn, vidare, meddela };
+module.exports = { arInkopplad: () => !!motorn(), harNyckel, korsIMotorn, vidare, meddela };

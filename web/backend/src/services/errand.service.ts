@@ -1,6 +1,7 @@
 import FormData from 'form-data';
-import { MUNICIPALITY_ID, RTJ_MANAGEMENT_BASE_URL, RTJ_NAMESPACE } from '@config';
-import ExternalApiService, { ExternalResponse } from './external-api.service';
+import { MUNICIPALITY_ID, RTJ_NAMESPACE } from '@config';
+import { arendetjanst } from '@services/arendetjanst';
+import { ExternalResponse } from './external-api.service';
 import {
   Attachment,
   Decision,
@@ -44,7 +45,7 @@ export const ARTILLSTANDSSLAG = (s: string): s is TillstandSlag => s === 'explos
  * Talks to the rtj-management egensotning API (separate Dokploy service, no WSO2 token).
  */
 export class ErrandService {
-  private readonly api = new ExternalApiService(RTJ_MANAGEMENT_BASE_URL || '');
+  private readonly api = arendetjanst();
 
   private nsBase(): string {
     return `/${MUNICIPALITY_ID}/${namespace()}`;

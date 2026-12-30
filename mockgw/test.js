@@ -1,10 +1,11 @@
 'use strict';
 /* Röktest för mockgw: node test.js */
 const assert = require('assert');
+process.env.NYCKEL_ARENDETJANST = 'arendetjanst';
 const { server } = require('./server');
 server.listen(0, async () => {
   const base = `http://127.0.0.1:${server.address().port}`;
-  const call = async (method, path, body, headers = {}) => {
+  const call = async (method, path, body, headers = { Authorization: 'Bearer arendetjanst' }) => {
     const r = await fetch(base + path, { method, headers: body && !(body instanceof FormData) ? { 'Content-Type': 'application/json', ...headers } : headers, body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined });
     const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = t; } return { s: r.status, j };
   };

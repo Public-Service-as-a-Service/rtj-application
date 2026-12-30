@@ -22,6 +22,11 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * </p>
  *
  * <p>
+ * The caller key is required before CORS is evaluated, so the browser cannot call this service directly any more unless
+ * something in front of it adds the key.
+ * </p>
+ *
+ * <p>
  * This bean is only instantiated when {@code operaton.cors.allowed-origins} is set (typically in
  * {@code application-default.yml} for local dev). In production the service is deployed behind WSO2, which handles
  * CORS via {@code x-wso2-cors} in the OpenAPI spec, so this property is left empty and the bean stays absent.

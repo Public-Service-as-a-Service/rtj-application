@@ -11,6 +11,9 @@ operaton.bpm:
     properties:
       skip-isolation-level-check: true
   jmx-enabled: false
+operaton:
+  callers:
+    arendetjanst: arendetjanstens-nyckel-i-testerna-1234
 integration:
   messaging:
     url: http://localhost:${wiremock.server.port:}/api-messaging
@@ -19,6 +22,7 @@ integration:
     read-timeout: 30
   rtj-management:
     url: http://localhost:${wiremock.server.port:}/api-rtj-management
+    api-key: processmotorns-nyckel-i-testerna-1234
     connect-timeout: 5
     read-timeout: 30
 spring:
@@ -28,14 +32,8 @@ spring:
         provider:
           messaging:
             token-uri: http://localhost:${wiremock.server.port:}/token
-          rtj-management:
-            token-uri: http://localhost:${wiremock.server.port:}/token
         registration:
           messaging:
-            authorization-grant-type: client_credentials
-            client-id: the-client-id
-            client-secret: the-client-secret
-          rtj-management:
             authorization-grant-type: client_credentials
             client-id: the-client-id
             client-secret: the-client-secret

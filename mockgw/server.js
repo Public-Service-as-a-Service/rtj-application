@@ -346,6 +346,11 @@ const server = http.createServer(async (req, res) => {
   for (const r of routes) {
     if (r.method !== req.method) continue;
     const m = url.pathname.match(r.re); if (!m) continue;
+    // Bakom /operaton finns riktiga ärenden, både i motorn och genom simuleringens anrop till ärendetjänsten.
+    if (url.pathname.startsWith('/operaton/') && !operaton.harNyckel(req)) {
+      console.error(`[NEKAD] ${req.method} /operaton utan ärendetjänstens nyckel`);
+      return send(res, 401, { title: 'Unauthorized', status: 401, detail: 'Nyckeln saknas eller är fel' });
+    }
     try {
       const [status, out, type] = await r.fn(m, body, url.searchParams, req);
       once(`[STUBB ${status}] ${req.method} ${url.pathname.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, '{id}').replace(/\d{10,12}/g, '{nr}')}`);
@@ -357,4 +362,9 @@ const server = http.createServer(async (req, res) => {
 });
 
 module.exports = { server, addCitizen, addEmployee, citizens, filnamnUrMultipart };
-if (require.main === module) server.listen(PORT, () => console.log(`${VERSION} lyssnar på ${PORT}`));
+if (require.main === module) {
+  for (const namn of ['NYCKEL_ARENDETJANST', 'NYCKEL_PROCESSMOTOR']) {
+    if (!process.env[namn]) { console.error(`[MILJÖ] ${namn} saknas`); process.exit(1); }
+  }
+  server.listen(PORT, () => console.log(`${VERSION} lyssnar på ${PORT}`));
+}

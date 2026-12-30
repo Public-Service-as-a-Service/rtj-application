@@ -38,12 +38,7 @@ spring:
         provider:
           messaging:
             token-uri: ${TOKEN_URL:http://rtjp-mockgw:8080/token}
-          rtj-management:
-            token-uri: ${TOKEN_URL:http://rtjp-mockgw:8080/token}
         registration:
           messaging:
-            client-id: ${CLIENT_KEY:prototyp}
-            client-secret: ${CLIENT_SECRET:prototyp}
-          rtj-management:
             client-id: ${CLIENT_KEY:prototyp}
             client-secret: ${CLIENT_SECRET:prototyp}

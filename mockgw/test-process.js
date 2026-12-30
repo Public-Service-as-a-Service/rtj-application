@@ -4,6 +4,7 @@ const assert = require('assert');
 const http = require('http');
 const anrop = []; let utfall = {};
 const rtj = http.createServer((req, res) => {
+  assert.strictEqual(req.headers.authorization, 'Bearer processmotor');
   let b = ''; req.on('data', c => b += c); req.on('end', () => {
     const id = req.url.split('/')[4]; utfall[id] = utfall[id] || { dok: true, ver: 'AUTO_APPROVE' };
     anrop.push(`${req.method} ${req.url.replace(id, '{id}')}${b ? ' ' + b : ''}`);
@@ -17,6 +18,7 @@ const rtj = http.createServer((req, res) => {
 rtj.listen(0, async () => {
   process.env.RTJ_URL = `http://127.0.0.1:${rtj.address().port}`;
   process.env.PROCESS_DELAY_MS = '50';
+  process.env.NYCKEL_PROCESSMOTOR = 'processmotor';
   const p = require('./processer');
   const vanta = () => new Promise(r => setTimeout(r, 400));
   const var_ = { municipalityId: '2281', namespace: 'EGENSOTNING' };

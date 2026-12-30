@@ -1,4 +1,9 @@
-import { cleanEnv, port, str, bool, url } from 'envalid';
+import { cleanEnv, makeValidator, port, str, bool, url } from 'envalid';
+
+const serviceKey = makeValidator(value => {
+  if (!/^[\x21-\x7e]{32,}$/.test(value)) throw new Error('must be at least 32 characters, create it with: openssl rand -hex 32');
+  return value;
+});
 
 /**
  * Validates required env vars at startup. Throws and prints a friendly error
@@ -11,9 +16,7 @@ export function validateEnv(): void {
     PORT: port({ default: 3000 }),
     BASE_URL_PREFIX: str({ default: '/api' }),
 
-    CLIENT_KEY: str(),
-    CLIENT_SECRET: str(),
-    TOKEN_URL: url(),
+    NYCKEL_MODELLERARE: serviceKey(),
     API_BASE_URL: url(),
     MUNICIPALITY_ID: str(),
 

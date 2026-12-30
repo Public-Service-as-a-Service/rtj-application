@@ -102,6 +102,6 @@ class RtjNotifyCaseWorkersWorkerTest {
 	}
 
 	private void execute(final String... caseWorkers) {
-		new RtjNotifyCaseWorkersWorker(externalTaskServiceMock, rtjManagementClientMock, new RtjManagementProperties(5, 30, List.of(caseWorkers))).execute();
+		new RtjNotifyCaseWorkersWorker(externalTaskServiceMock, rtjManagementClientMock, new RtjManagementProperties("http://rtj:8080", "k".repeat(32), 5, 30, List.of(caseWorkers))).execute();
 	}
 }

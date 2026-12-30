@@ -42,16 +42,11 @@ spring:
     oauth2:
       client:
         provider:
-          operaton:
-            token-uri: ${TOKEN_URL}
           citizen:
             token-uri: ${TOKEN_URL}
           messaging:
             token-uri: ${TOKEN_URL}
         registration:
-          operaton:
-            client-id: ${CLIENT_KEY}
-            client-secret: ${CLIENT_SECRET}
           citizen:
             client-id: ${CLIENT_KEY}
             client-secret: ${CLIENT_SECRET}

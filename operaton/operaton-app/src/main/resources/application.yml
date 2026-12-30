@@ -25,10 +25,11 @@ spring:
           messaging:
             authorization-grant-type: client_credentials
             provider: messaging
-          rtj-management:
-            authorization-grant-type: client_credentials
-            provider: rtj-management
 operaton:
+  # The services that may call this one, each with its own key (see docs/MILJOER.md). The modeler is optional.
+  callers:
+    arendetjanst: ${NYCKEL_ARENDETJANST:}
+    modellerare: ${NYCKEL_MODELLERARE:}
   # Models on the classpath that are deployed when the service starts, comma-separated. A model that is unchanged since
   # the last start gives no new version. Empty means that models are only deployed through the API.
   deploy-at-startup:
@@ -47,6 +48,8 @@ integration:
     # Only produktion sends to real recipients. Every other environment must set redirect-email-to or it will not start.
     real-recipients: false
   rtj-management:
+    # This service's own key to rtj-management.
+    api-key: ${NYCKEL_PROCESSMOTOR:}
     connect-timeout: 5
     # The document validation makes six calls to Eneo, 30 seconds each at most, before it answers. Giving up earlier
     # would send the documents again and finally stop the process, instead of routing the errand to manual review.

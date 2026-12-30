@@ -1,6 +1,6 @@
 import FormData from 'form-data';
-import { MUNICIPALITY_ID, RTJ_MANAGEMENT_BASE_URL, RTJ_NAMESPACE } from '@config';
-import ExternalApiService from './external-api.service';
+import { MUNICIPALITY_ID, RTJ_NAMESPACE } from '@config';
+import { arendetjanst } from '@services/arendetjanst';
 import { UploadFile } from './errand.service';
 import { Decision, Errand, Note } from '@/data-contracts/rtj-management/data-contracts';
 
@@ -316,7 +316,7 @@ export function raknaLage(errand: Errand, notes: Note[], remisser: Remiss[], til
 }
 
 export class TillstandService {
-  private readonly api = new ExternalApiService(RTJ_MANAGEMENT_BASE_URL || '');
+  private readonly api = arendetjanst();
 
   private bas(id: string) {
     return `/${MUNICIPALITY_ID}/${RTJ_NAMESPACE || 'EGENSOTNING'}/errands/${id}`;
