@@ -5,12 +5,13 @@ och `docs/` resten. För `operaton/` gäller även [operaton/AGENTS.md](operaton
 
 ## Verksamhetens dokument styr processen
 
-`docs/krav/` innehåller verksamhetens egna dokument, bland annat riktlinjen för tillstånd och tillsyn av brandfarliga och
-explosiva varor (LBE). Tjänsten ska följa dem. Alla avsteg ska vara dokumenterade i samma katalog.
+`docs/krav/` innehåller verksamhetens egna dokument: riktlinjen för tillstånd och tillsyn av brandfarliga och explosiva
+varor (LBE) och processbeskrivningen för tillsyn enligt lagen om skydd mot olyckor (LSO). Tjänsten ska
+följa dem. Alla avsteg ska vara dokumenterade i samma katalog.
 
 När du ändrar en process:
 
-1. Läs de avsnitt i dokumentet som ändringen berör, även processkartorna i bilagorna. De är bilder, så läs dem som bilder.
+1. Läs de avsnitt i dokumentet som ändringen berör, även processkartorna. De är bilder, så läs dem som bilder.
 2. Jämför hela det ändrade flödet med dokumentet, inte bara raderna du ändrar.
 3. Följ dokumentet. Går det inte, eller ber någon om något annat, skriv avsteget i dokumentets avstegsfil i samma pull
    request: vad dokumentet säger, vad tjänsten gör och varför. Hitta inte på ett skäl. Är det okänt, skriv det.
@@ -31,6 +32,7 @@ vilket besked:
 | Dokument | Avsteg |
 |---|---|
 | [Riktlinje och processbeskrivning LBE](docs/krav/Riktlinje_och_processbeskrivning_LBE_rev_2026.pdf) | [AVSTEG-LBE.md](docs/krav/AVSTEG-LBE.md) |
+| [Processbeskrivning Tillsyn LSO](docs/krav/Processbeskrivning_LSO_uppdaterad_2026.pdf) | Inte jämförd med tjänsten än. Skapa `docs/krav/AVSTEG-LSO.md` vid det första avsteget |
 
 ## Repot är publikt
 
