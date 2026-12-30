@@ -50,10 +50,9 @@ och öppna inga portar. Låt **Isolated Deployment** vara avstängt i Dokploy: d
 | `NYCKEL_WEBB` | webbens backend | ärendetjänsten |
 | `NYCKEL_PROCESSMOTOR` | processmotorn | ärendetjänsten |
 | `NYCKEL_ARENDETJANST` | ärendetjänsten | processmotorn |
-| `NYCKEL_MODELLERARE` | processmodelleraren (valfri) | processmotorn |
 
 - Skapa var och en med `openssl rand -hex 32`. Alla ska vara olika, och varje installation ska ha egna.
-- Saknas en av de tre första, eller är den kortare än 32 tecken, startar inte tjänsterna. Utan `NYCKEL_MODELLERARE` nekas modelleraren.
+- Saknas en av dem, eller är den kortare än 32 tecken, startar inte tjänsterna.
 - Byt en nyckel genom att ändra den i Dokploy och deploya. Under bytet nekas anrop en kort stund. Processmotorn försöker igen själv.
 - Står det `Nekade ett anrop utan godkänd nyckel` eller `Refused a call without an accepted key` i loggen har anroparen fel nyckel.
 - I utveckling står `mockgw` mellan ärendetjänsten och motorn och kan simulera processerna. Den har därför båda deras nycklar.
@@ -162,5 +161,3 @@ Tills dess nekas ansökningar om de tillstånden i test och produktion, eftersom
 Utan `COMPOSE_PROFILES` pekar `OPERATON_URL` på en motor som körs för sig, med samma miljö som profil. Den behöver `FORBUND` (samma värde som ovan), `RTJ_MANAGEMENT_URL`, `MESSAGING_URL`, `TOKEN_URL`, `CLIENT_KEY`, `CLIENT_SECRET`, `DB_HOST`, `DB_PASSWORD`, `NYCKEL_ARENDETJANST` och `NYCKEL_PROCESSMOTOR` (samma värden som ovan).
 Motorn måste också nå ärendetjänsten, och båda adresserna måste ha HTTPS. Compose-filen öppnar ingen väg in till ärendetjänsten,
 så den vägen måste ordnas särskilt.
-
-Processmodelleraren ingår inte i compose-filerna och når därför inte motorn i dem. Ska den användas måste den läggas på nätet `tjanster` och få `NYCKEL_MODELLERARE`, som även motorn ska ha. Den skickar ingen e-post. Den har redan inställningar per miljö i `operaton-modeler/backend/.env.example.local`.

@@ -3,7 +3,6 @@
 .env.*
 !.env.example
 !.env.drift.example
-!.env.example.local
 
 # Byggen
 node_modules/

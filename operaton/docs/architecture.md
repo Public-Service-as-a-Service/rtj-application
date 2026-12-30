@@ -13,7 +13,7 @@ calls pass through `mockgw/`, which forwards them to this service.
 |              Module              |                                                                        Role                                                                        |
 |----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
 | `operaton-app`                   | The Spring Boot application. Pulls in every other module, holds `application.yml`, the Flyway migrations and the integration tests                 |
-| `operaton-core`                  | The engine (`operaton-bpm-spring-boot-starter-rest`), the optional CORS configuration and the rescue service's settings (`forbund`)                |
+| `operaton-core`                  | The engine (`operaton-bpm-spring-boot-starter-rest`) and the rescue service's settings (`forbund`)                                                 |
 | `operaton-deployment`            | `/deployments`: upload, list and delete BPMN and DMN files                                                                                         |
 | `operaton-process`               | `/process-definitions`, `/process-instances`, `/message`                                                                                           |
 | `operaton-decision`              | `/decision-definitions`: read and evaluate DMN decisions                                                                                           |
@@ -75,9 +75,8 @@ All paths are under `/{municipalityId}`.
 
 The starter also serves Operaton's own REST API (`/engine-rest`) and, with `operaton-webapp`, Cockpit (`/operaton/app`).
 
-Every path, those included, answers 401 without a service key in `Authorization: Bearer`. The accepted keys are
-`NYCKEL_ARENDETJANST` (rtj-management) and, when set, `NYCKEL_MODELLERARE` (the process modeler). A browser sends no key,
-so Cockpit cannot be opened directly in a browser.
+Every path, those included, answers 401 without a service key in `Authorization: Bearer`. The accepted key is
+`NYCKEL_ARENDETJANST` (rtj-management). A browser sends no key, so Cockpit cannot be opened directly in a browser.
 
 ## Worker topics
 
@@ -156,8 +155,8 @@ three models and runs them through the engine, once for each of two rescue servi
 
 `StartupDeployment` deploys the models listed in `operaton.deploy-at-startup`. Only the profile `utveckling` lists
 any, all three. An unchanged file gives no new version. Other models reach the engine through
-`POST /{municipalityId}/deployments`, or from the modeler in [`operaton-modeler`](../../operaton-modeler/).
-A model changed in the modeler must be saved back to its file here, or the next deployment from the file undoes it.
+`POST /{municipalityId}/deployments`. A changed model must be saved in its file here, or the next deployment from the
+file undoes it.
 
 - Deploying a file whose process or decision key already exists creates a new version. New instances start on the
   latest version and running instances stay on theirs until someone migrates them.

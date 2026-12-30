@@ -64,8 +64,6 @@ jobs:
         include:
           - { app: web/backend, node: '24' }
           - { app: web/frontend, node: '24' }
-          - { app: operaton-modeler/backend, node: '20' }
-          - { app: operaton-modeler/frontend, node: '20' }
     defaults:
       run:
         working-directory: ${{ matrix.app }}
@@ -81,8 +79,7 @@ jobs:
       - run: npm install -g --force yarn@1.22.22
       - run: yarn install --frozen-lockfile
       - run: yarn type-check
-      - if: startsWith(matrix.app, 'web/')
-        run: yarn test
+      - run: yarn test
 
   forbund:
     name: forbund (inga uppgifter i koden)

@@ -26,10 +26,9 @@ spring:
             authorization-grant-type: client_credentials
             provider: messaging
 operaton:
-  # The services that may call this one, each with its own key (see docs/MILJOER.md). The modeler is optional.
+  # The service that may call this one, with its own key (see docs/MILJOER.md).
   callers:
     arendetjanst: ${NYCKEL_ARENDETJANST:}
-    modellerare: ${NYCKEL_MODELLERARE:}
   # Models on the classpath that are deployed when the service starts, comma-separated. A model that is unchanged since
   # the last start gives no new version. Empty means that models are only deployed through the API.
   deploy-at-startup:
