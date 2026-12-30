@@ -8,7 +8,6 @@ class ProcessModelsProvforbundetIT extends ProcessModelsIT {
 
 	@Override
 	Expected getExpected() {
-		return new Expected("Räddningstjänsten Provbygden", "Provbygdens Räddningstjänstförbund", "noreply@provbygden.example", "registrator@polisen.example",
-			"Länsstyrelsen i Norra Provlän");
+		return new Expected("Räddningstjänsten Provbygden", "Provbygdens Räddningstjänstförbund", "noreply@provbygden.example", "Länsstyrelsen i Norra Provlän");
 	}
 }

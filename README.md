@@ -20,8 +20,8 @@ Processmotorn och processmodelleraren är kopior av Sundsvalls `api-service-oper
 | `web/backend/` | BFF:n mellan webben och ärendetjänsten (Express) |
 | `rtj-management/` | Ärendetjänsten (Java). Profilen `utveckling` pekar alla anrop till `mockgw`, utom Eneo. Skapar även beslut och brev som PDF, från [mallarna](docs/MALLAR.md) i `src/main/resources/documents` |
 | `forbund/` | Inställningarna som skiljer förbunden åt, [en fil per förbund](docs/FORBUND.md). Så [sätter du upp ett nytt förbund](docs/NYTT-FORBUND.md) |
-| `mockgw/` | Gateway med påhittade svar i stället för WSO2, Citizen, Employee, Messaging och Lantmäteriet. Kan även simulera Eneo ([så här](docs/MILJOER.md)). Simulerar processerna för brandfarlig och explosiv vara, och skickar egen sotning vidare till `operaton/` |
-| `operaton/` | Processmotorn Operaton med räddningstjänstens processmodeller och workers (Java). I utvecklingsmiljön körs egen sotning här, övriga processer simuleras i `mockgw` |
+| `mockgw/` | Gateway med påhittade svar i stället för WSO2, Citizen, Employee, Messaging och Lantmäteriet. Kan även simulera Eneo ([så här](docs/MILJOER.md)). Skickar processerna vidare till `operaton/` |
+| `operaton/` | Processmotorn Operaton med räddningstjänstens processmodeller och workers (Java). I utvecklingsmiljön körs egen sotning, brandfarlig vara och explosiv vara här, med [simulerade kopplingar](docs/MILJOER.md#simulerade-kopplingar-till-andra-system) till andra system |
 | `operaton-modeler/` | Webbapp för att rita och publicera processmodeller till Operaton. Ingår inte i utvecklingsmiljöns Compose-tjänst |
 | `docs/` | Beslut, byggplan och [miljöerna](docs/MILJOER.md) utveckling, test och produktion. Verksamhetens kravdokument finns i [`docs/krav/`](docs/krav/README.md) |
 

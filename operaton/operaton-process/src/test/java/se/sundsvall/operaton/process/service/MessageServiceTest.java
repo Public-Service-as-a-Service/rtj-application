@@ -7,6 +7,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.operaton.bpm.engine.OptimisticLockingException;
 import org.operaton.bpm.engine.ProcessEngineException;
 import org.operaton.bpm.engine.RuntimeService;
 import org.operaton.bpm.engine.runtime.MessageCorrelationBuilder;
@@ -20,6 +21,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR;
@@ -142,5 +144,23 @@ class MessageServiceTest {
 
 		assertThat(exception.getStatus()).isEqualTo(INTERNAL_SERVER_ERROR);
 		assertThat(exception.getMessage()).contains("engine boom");
+		verify(builder).correlateAllWithResult();
+	}
+
+	@Test
+	void correlateTriesAgainWhenTheInstanceChangesAtTheSameTime() {
+		final var builder = mock(MessageCorrelationBuilder.class);
+		when(runtimeServiceMock.createMessageCorrelation("MessageName")).thenReturn(builder);
+		when(builder.processInstanceBusinessKey("bk-1")).thenReturn(builder);
+		when(builder.correlateAllWithResult())
+			.thenThrow(new OptimisticLockingException("updated concurrently"))
+			.thenThrow(new OptimisticLockingException("updated concurrently"))
+			.thenReturn(List.of(mock(MessageCorrelationResult.class)));
+
+		messageService.correlate(CorrelationMessageRequest.create()
+			.withMessageName("MessageName")
+			.withBusinessKey("bk-1"));
+
+		verify(builder, times(3)).correlateAllWithResult();
 	}
 }

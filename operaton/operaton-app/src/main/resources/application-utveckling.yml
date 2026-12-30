@@ -10,9 +10,11 @@ integration:
   rtj-management:
     url: ${RTJ_MANAGEMENT_URL:http://rtjp-rtj:8080}
     case-workers: ${NOTIS_HANDLAGGARE:rtj-admin,rtj-editor}
+  # External systems without an integration yet. Remove a system here when its worker calls it for real.
+  simulated:
+    systems: polisen,miljokontoret,remissinstans,natev
 operaton:
-  # Only egensotning. The other models wait for messages that nobody sends yet.
-  deploy-at-startup: bpmn/egensotning.bpmn
+  deploy-at-startup: bpmn/egensotning.bpmn,bpmn/brandfarlig-vara.bpmn,bpmn/explosiv-vara.bpmn
 # Every second instead of every fifth, so that whoever tries the prototype does not wait for each step.
 scheduler:
   rtj-verify-egensotning:
@@ -24,6 +26,20 @@ scheduler:
   rtj-update-errand:
     cron: "* * * * * *"
   rtj-add-errand-decision:
+    cron: "* * * * * *"
+  rtj-verify-brandfarlig-vara:
+    cron: "* * * * * *"
+  rtj-verify-explosiv-vara:
+    cron: "* * * * * *"
+  rtj-add-note:
+    cron: "* * * * * *"
+  polisen-request-statement:
+    cron: "* * * * * *"
+  miljokontoret-request-consultation:
+    cron: "* * * * * *"
+  remissinstans-send-remiss:
+    cron: "* * * * * *"
+  natev-register-permit:
     cron: "* * * * * *"
   send-email:
     cron: "* * * * * *"

@@ -6,7 +6,7 @@
 | Miljön anges med | står i filen | `MILJO=test` | `MILJO=produktion` |
 | E-post går till | `EPOST_OMDIRIGERAS_TILL` (måste anges) | `EPOST_OMDIRIGERAS_TILL` (måste anges) | riktiga mottagare |
 | Externa tjänster | påhittade svar i `mockgw`, utom Eneo som är riktig | riktiga, testadresser | riktiga |
-| Processmotorn | riktig för egen sotning, simulerad för övriga | egen motor (`OPERATON_URL`) | egen motor (`OPERATON_URL`) |
+| Processmotorn | riktig, med simulerade kopplingar till andra system | egen motor (`OPERATON_URL`) | egen motor (`OPERATON_URL`) |
 | Inloggning | välj person, inget lösenord | SAML, eller testpersoner med lösenord | SAML, och BankID via OneGate |
 | Nollställa demodata | ja | nej | nej |
 | Anläggningsregistret från början | påhittade anläggningar | tomt | tomt |
@@ -56,7 +56,7 @@ och öppna inga portar. Låt **Isolated Deployment** vara avstängt i Dokploy: d
 - Saknas en av de tre första, eller är den kortare än 32 tecken, startar inte tjänsterna. Utan `NYCKEL_MODELLERARE` nekas modelleraren.
 - Byt en nyckel genom att ändra den i Dokploy och deploya. Under bytet nekas anrop en kort stund. Processmotorn försöker igen själv.
 - Står det `Nekade ett anrop utan godkänd nyckel` eller `Refused a call without an accepted key` i loggen har anroparen fel nyckel.
-- I utveckling står `mockgw` mellan ärendetjänsten och motorn och simulerar en del av processerna. Den har därför båda deras nycklar.
+- I utveckling står `mockgw` mellan ärendetjänsten och motorn och kan simulera processerna. Den har därför båda deras nycklar.
 - Utanför det interna nätet måste adresserna börja med `https://`, annars startar inte tjänsterna. Det gäller `OPERATON_URL`,
   `RTJ_MANAGEMENT_URL` och `RTJ_MANAGEMENT_BASE_URL`.
 
@@ -76,11 +76,40 @@ Inget behöver ställas in.
 
 ## Processmotorn i utveckling
 
-`rtjp-operaton` kör processen för egen sotning och har en egen databas, `rtjp-operaton-db`. Inget nytt behöver fyllas i:
-databasen får samma lösenord som ärendetjänstens. Processmodellen läggs in när motorn startar, och bara om den har ändrats.
+`rtjp-operaton` kör processerna för egen sotning, brandfarlig vara och explosiv vara. Den har en egen databas, `rtjp-operaton-db`. Inget nytt behöver fyllas i:
+databasen får samma lösenord som ärendetjänstens. Processmodellerna läggs in när motorn startar, och bara om de har ändrats.
 
-Ärendetjänsten anropar `mockgw`, som skickar egen sotning vidare till motorn och simulerar brandfarlig och explosiv vara.
-Ärenden om egen sotning som startades före inkopplingen avslutas av simuleringen.
+Ärendetjänsten anropar `mockgw`, som skickar anropen vidare till motorn. Ärenden som startades före inkopplingen avslutas av simuleringen i `mockgw`.
+
+I tillstånden styr handläggaren i handläggarvyn, och processen följer med:
+
+1. När ansökan kommer in kontrollerar processen att den är fullständig. Saknas något begär den komplettering av sökanden.
+2. När handläggaren skickar en remiss skickar processen den till mottagarens system och skriver referensen i ärendets historik.
+3. När beslutet är fattat registrerar processen beviljade tillstånd för explosiv vara i NATEV, och avslutas.
+
+Beslut, tillstånd, dokument och e-post om beslutet skapas i handläggarvyn, inte i processen.
+
+### Simulerade kopplingar till andra system
+
+Motorn har ingen riktig koppling till de här systemen än. De svarar med en påhittad referens som börjar med `SIMULERAD-`, och inget skickas.
+
+| System | Namn i inställningen | Ämne i processmodellen | Används i |
+| --- | --- | --- | --- |
+| Polismyndigheten, yttrande | `polisen` | `polisen-request-statement` | båda |
+| Miljökontoret, samråd | `miljokontoret` | `miljokontoret-request-consultation` | båda |
+| Övriga remissinstanser | `remissinstans` | `remissinstans-send-remiss` | båda |
+| NATEV, tillståndsregistret | `natev` | `natev-register-permit` | explosiv vara |
+
+Så byts en simulerad koppling mot en riktig:
+
+1. Skriv en worker för systemet med samma ämne, samma indata och samma utdata (`referens` och `datum`).
+2. Ta bort den simulerade workern i `operaton/operaton-workers-simulated`.
+3. Ta bort systemets namn ur `integration.simulated.systems` i `application-utveckling.yml`.
+
+Processmodellerna behöver inte ändras. Systemen simuleras bara i utveckling. I test och produktion stannar steget med ett fel
+i motorn, så att ingen tror att en remiss eller registrering är gjord.
+
+### Bra att veta
 
 - Sätt `OPERATON_URL=simulerad` i Dokploy och deploya för att gå tillbaka till simuleringen. Den tar då över
   även de ärenden som väntar i motorn.
@@ -119,6 +148,8 @@ Kommunkoden i anropen mellan tjänsterna är `vardkommun` i förbundets fil. `CI
 
 Med `COMPOSE_PROFILES=motor` startar filen även processmotorn, med processen för egen sotning. `OPERATON_URL` är då
 `http://rtj-<MILJO>-operaton:8080`. Fler modeller anges med `PROCESSMODELLER`, till exempel `bpmn/egensotning.bpmn,bpmn/brandfarlig-vara.bpmn`.
+Ta inte med modellerna för brandfarlig och explosiv vara förrän [kopplingarna till andra system](#simulerade-kopplingar-till-andra-system) finns på riktigt.
+Tills dess nekas ansökningar om de tillstånden i test och produktion, eftersom deras process inte går att starta.
 
 Utan `COMPOSE_PROFILES` pekar `OPERATON_URL` på en motor som körs för sig, med samma miljö som profil. Den behöver `FORBUND` (samma värde som ovan), `RTJ_MANAGEMENT_URL`, `MESSAGING_URL`, `TOKEN_URL`, `CLIENT_KEY`, `CLIENT_SECRET`, `DB_HOST`, `DB_PASSWORD`, `NYCKEL_ARENDETJANST` och `NYCKEL_PROCESSMOTOR` (samma värden som ovan).
 Motorn måste också nå ärendetjänsten, och båda adresserna måste ha HTTPS. Compose-filen öppnar ingen väg in till ärendetjänsten,

@@ -23,6 +23,7 @@ import { ARTILLSTANDSSLAG, ErrandService, TILLSTAND_TYPER } from '@services/erra
 import { EngagementService } from '@services/engagement.service';
 import { anteckningstext, raknaLage, TillstandLage, TillstandService, Permit } from '@services/tillstand.service';
 import { NotisService } from '@services/notis.service';
+import { ProcessService } from '@services/process.service';
 import { beslutaMedDokument } from '@utils/beslutsdokument';
 import { AnlaggningService } from '@services/anlaggning.service';
 import { arendefunktioner, Arendefunktioner, AVSLUTADE } from '@services/arendefunktioner.service';
@@ -643,6 +644,7 @@ export class ErrandController {
       if (errand.status === 'AWAITING_SUPPLEMENTATION') await tjanst.status(id, 'REGISTERED').catch(e => logger.warn(`Status efter komplettering: ${(e as Error).message}`));
       const notiser = new NotisService();
       await notiser.skapaTill(id, errand.assignedUserId ? [errand.assignedUserId] : notiser.handlaggare(), `Sökanden har kompletterat ${errand.errandNumber ?? 'ärendet'}`, errand.reporterUserId ?? 'sokande');
+      await new ProcessService(this.errandService).kompletteringInkommen(id);
       return { status: 'ok' };
     }
     for (const file of files) {

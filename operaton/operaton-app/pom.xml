@@ -46,6 +46,10 @@
 		</dependency>
 		<dependency>
 			<groupId>se.sundsvall</groupId>
+			<artifactId>operaton-workers-simulated</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>se.sundsvall</groupId>
 			<artifactId>operaton-webapp</artifactId>
 		</dependency>
 		<dependency>

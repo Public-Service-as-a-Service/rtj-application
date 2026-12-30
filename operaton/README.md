@@ -124,7 +124,7 @@ Configuration is crucial for the application to run successfully. Ensure all nec
 - **Rescue Service:**
 
   `FORBUND` names the file in [`forbund/`](../forbund/) with the settings of the rescue service this installation belongs
-  to, for example `medelpad`. The process models read its name, sender address, police registry and county board. Required:
+  to, for example `medelpad`. The process models read its name, sender address and county board. Required:
   the service does not start without it, or when the file is incomplete. The files are built into the service.
 
 - **Process Variables:**
@@ -149,7 +149,18 @@ Configuration is crucial for the application to run successfully. Ensure all nec
   ```
 
   Files on the classpath, comma-separated, deployed each time the service starts. An unchanged file gives no new version.
-  Empty by default; the profile `utveckling` deploys egensotning.
+  Empty by default; the profile `utveckling` deploys all three models.
+
+- **Simulated Systems:**
+
+  ```yaml
+  integration:
+    simulated:
+      systems: polisen,miljokontoret,remissinstans,natev
+  ```
+
+  External systems without an integration yet, answered with made-up references. Empty by default, so their tasks become
+  incidents; only the profile `utveckling` sets it.
 
 - **Case Workers to Notify:**
 

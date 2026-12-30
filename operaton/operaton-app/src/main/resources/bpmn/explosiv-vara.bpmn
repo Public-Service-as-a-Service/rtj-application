@@ -8,420 +8,265 @@
 	id="Definitions_ExplosivVara"
 	targetNamespace="http://bpmn.io/schema/bpmn">
 
-	<!-- Message declarations — correlated via POST .../errands/{errandId}/process-messages -->
-	<bpmn:message id="Message_PolisyttrandeMottaget" name="polisyttrande-received" />
+	<!-- Meddelanden som webben skickar med POST .../errands/{errandId}/process-messages -->
 	<bpmn:message id="Message_KompletteringMottagen" name="komplettering-received" />
-	<bpmn:message id="Message_HandlaggningKlar" name="handlaggning-klar" />
-	<bpmn:message id="Message_InspektionGenomford" name="inspektion-genomford" />
-	<bpmn:message id="Message_AterkallaMottaget" name="aterkalla-received" />
+	<bpmn:message id="Message_RemissSkickad" name="remiss-skickad" />
+	<bpmn:message id="Message_BeslutFattat" name="beslut-fattat" />
 
 	<!--
-		Tillståndsprocess för explosiv vara enligt LBE. Till skillnad från egensotning auto-godkänns
-		ALDRIG ett LBE-tillstånd: ansökan ska först remitteras till polismyndigheten för yttrande
-		(14 § FBE), därefter görs en fullständighetskontroll som routar till komplettering eller
-		manuell handläggning. Handläggaren avgör sedan beslut (bevilja / tillsyn / avslag) via
-		message-correlation.
+		Handläggaren styr ordningen i handläggarvyn, och fattar beslutet där. Processen följer med: den kontrollerar
+		att ansökan är komplett, begär det som saknas, skickar remisserna och gör det som följer på beslutet.
+		Ett LBE-tillstånd beviljas aldrig automatiskt.
 
-		v1-omfattning (de statusar som finns i ExplosivVaraModuleConfig): REGISTERED →
-		AWAITING_POLICE_STATEMENT → AWAITING_SUPPLEMENTATION / INSPECTION_SCHEDULED / DECIDED /
-		REJECTED. Återkallande (20§) och föreståndar-/deltagargodkännande i NATEV är v2.
+		Webben sparar beslutet, tillståndet, beslutsdokumentet och beskedet till sökanden. Lägg inte in de stegen här
+		också, då görs de två gånger.
 	-->
 	<bpmn:process id="explosiv-vara-process" name="Hantera ansökan om tillstånd för explosiv vara" isExecutable="true" camunda:historyTimeToLive="P30D">
 
-		<!-- ============================================================
-		     START → polisyttrande (14§ FBE) → automated completeness check
-		     ============================================================ -->
 		<bpmn:startEvent id="AnsokanMottagen" name="Ansökan mottagen">
-			<bpmn:outgoing>Flow_Start_UnderrattaPolis</bpmn:outgoing>
+			<bpmn:outgoing>Flow_Start_Handlaggning</bpmn:outgoing>
 		</bpmn:startEvent>
-		<bpmn:sequenceFlow id="Flow_Start_UnderrattaPolis" sourceRef="AnsokanMottagen" targetRef="UnderrattaPolis" />
+		<bpmn:sequenceFlow id="Flow_Start_Handlaggning" sourceRef="AnsokanMottagen" targetRef="Handlaggning" />
 
-		<!-- Underrätta polismyndigheten och begär yttrande enligt 14 § FBE innan ansökan handläggs. -->
-		<bpmn:serviceTask id="UnderrattaPolis" name="Underrätta polismyndigheten + begär yttrande (14§ FBE)" camunda:type="external" camunda:topic="send-email">
-			<bpmn:extensionElements>
-				<camunda:inputOutput>
-					<camunda:inputParameter name="emailAddress">${forbund.polisensEpost()}</camunda:inputParameter>
-					<camunda:inputParameter name="subject">Begäran om yttrande enligt 14 § FBE — tillstånd för explosiv vara</camunda:inputParameter>
-					<camunda:inputParameter name="message">Hej, ${forbund.formelltNamn()} har mottagit en ansökan om tillstånd för hantering av explosiv vara. Med stöd av 14 § förordningen (2010:1075) om brandfarliga och explosiva varor (FBE) begärs polismyndighetens yttrande avseende sökanden samt anmälda föreståndare och deltagare. Underlag översänds separat. Vänligen återkom med yttrande till ${forbund.formelltNamn()}.</camunda:inputParameter>
-					<camunda:inputParameter name="senderName">${forbund.namn()}</camunda:inputParameter>
-					<camunda:inputParameter name="senderAddress">${forbund.avsandare()}</camunda:inputParameter>
-				</camunda:inputOutput>
-			</bpmn:extensionElements>
-			<bpmn:incoming>Flow_Start_UnderrattaPolis</bpmn:incoming>
-			<bpmn:outgoing>Flow_UnderrattaPolis_SattStatusPolis</bpmn:outgoing>
-		</bpmn:serviceTask>
-		<bpmn:sequenceFlow id="Flow_UnderrattaPolis_SattStatusPolis" sourceRef="UnderrattaPolis" targetRef="SattStatusPolisyttrande" />
-
-		<bpmn:serviceTask id="SattStatusPolisyttrande" name="Sätt status: inväntar polisyttrande" camunda:type="external" camunda:topic="rtj-update-errand">
-			<bpmn:extensionElements>
-				<camunda:inputOutput>
-					<camunda:inputParameter name="status">AWAITING_POLICE_STATEMENT</camunda:inputParameter>
-				</camunda:inputOutput>
-			</bpmn:extensionElements>
-			<bpmn:incoming>Flow_UnderrattaPolis_SattStatusPolis</bpmn:incoming>
-			<bpmn:outgoing>Flow_SattStatusPolis_Vanta</bpmn:outgoing>
-		</bpmn:serviceTask>
-		<bpmn:sequenceFlow id="Flow_SattStatusPolis_Vanta" sourceRef="SattStatusPolisyttrande" targetRef="PolisyttrandeMottaget" />
-
-		<!-- Pauses until POST /process-messages correlates "polisyttrande-received"; then verify. -->
-		<bpmn:intermediateCatchEvent id="PolisyttrandeMottaget" name="Polisyttrande mottaget">
-			<bpmn:incoming>Flow_SattStatusPolis_Vanta</bpmn:incoming>
-			<bpmn:outgoing>Flow_Polisyttrande_Verifiera</bpmn:outgoing>
-			<bpmn:messageEventDefinition messageRef="Message_PolisyttrandeMottaget" />
-		</bpmn:intermediateCatchEvent>
-		<bpmn:sequenceFlow id="Flow_Polisyttrande_Verifiera" sourceRef="PolisyttrandeMottaget" targetRef="VerifieraAnsokan" />
-
-		<!-- Runs the explosiv-vara completeness check in rtj-management (hanteringsplats, minst en
-		     explosiv vara, minst en bilaga) and writes outcome + decisionDescription to process
-		     variables. Re-entered after a komplettering. -->
-		<bpmn:serviceTask id="VerifieraAnsokan" name="Verifiera ansökan" camunda:type="external" camunda:topic="rtj-verify-explosiv-vara">
-			<bpmn:incoming>Flow_Polisyttrande_Verifiera</bpmn:incoming>
-			<bpmn:incoming>Flow_Kompl_ReVerifiera</bpmn:incoming>
-			<bpmn:outgoing>Flow_Verifiera_Gateway</bpmn:outgoing>
-		</bpmn:serviceTask>
-		<bpmn:sequenceFlow id="Flow_Verifiera_Gateway" sourceRef="VerifieraAnsokan" targetRef="Gateway_Outcome" />
-
-		<bpmn:exclusiveGateway id="Gateway_Outcome" name="Utfall?" default="Flow_Outcome_Manuell">
-			<bpmn:incoming>Flow_Verifiera_Gateway</bpmn:incoming>
-			<bpmn:outgoing>Flow_Outcome_Komplettering</bpmn:outgoing>
-			<bpmn:outgoing>Flow_Outcome_Manuell</bpmn:outgoing>
-		</bpmn:exclusiveGateway>
-		<bpmn:sequenceFlow id="Flow_Outcome_Komplettering" sourceRef="Gateway_Outcome" targetRef="SattStatusAwaitingSupplementation">
-			<bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${outcome == 'NEEDS_SUPPLEMENT'}</bpmn:conditionExpression>
-		</bpmn:sequenceFlow>
-		<bpmn:sequenceFlow id="Flow_Outcome_Manuell" sourceRef="Gateway_Outcome" targetRef="SkickaMottagningsbevis" />
-
-		<!-- ============================================================
-		     KOMPLETTERING — set status, email, wait for the applicant to
-		     supplement, then RE-RUN the completeness check.
-		     ============================================================ -->
-		<bpmn:serviceTask id="SattStatusAwaitingSupplementation" name="Sätt status: inväntar komplettering" camunda:type="external" camunda:topic="rtj-update-errand">
-			<bpmn:extensionElements>
-				<camunda:inputOutput>
-					<camunda:inputParameter name="status">AWAITING_SUPPLEMENTATION</camunda:inputParameter>
-				</camunda:inputOutput>
-			</bpmn:extensionElements>
-			<bpmn:incoming>Flow_Outcome_Komplettering</bpmn:incoming>
-			<bpmn:outgoing>Flow_AwaitingStatus_BegarKomplettering</bpmn:outgoing>
-		</bpmn:serviceTask>
-		<bpmn:sequenceFlow id="Flow_AwaitingStatus_BegarKomplettering" sourceRef="SattStatusAwaitingSupplementation" targetRef="BegarKomplettering" />
-
-		<bpmn:serviceTask id="BegarKomplettering" name="Begär komplettering" camunda:type="external" camunda:topic="send-email">
-			<bpmn:extensionElements>
-				<camunda:inputOutput>
-					<camunda:inputParameter name="emailAddress">${applicantEmail}</camunda:inputParameter>
-					<camunda:inputParameter name="subject">Komplettering behövs – ansökan om tillstånd för explosiv vara</camunda:inputParameter>
-					<camunda:inputParameter name="message">Hej, din ansökan om tillstånd för explosiv vara behöver kompletteras (t.ex. riskutredning enligt 7 § LBE, situationsplan, uppgifter om hanteringsplats eller om de explosiva varorna). Vänligen logga in på Mina sidor och komplettera ansökan.</camunda:inputParameter>
-					<camunda:inputParameter name="senderName">${forbund.namn()}</camunda:inputParameter>
-					<camunda:inputParameter name="senderAddress">${forbund.avsandare()}</camunda:inputParameter>
-				</camunda:inputOutput>
-			</bpmn:extensionElements>
-			<bpmn:incoming>Flow_AwaitingStatus_BegarKomplettering</bpmn:incoming>
-			<bpmn:outgoing>Flow_BegarKomplettering_Vanta</bpmn:outgoing>
-		</bpmn:serviceTask>
-		<bpmn:sequenceFlow id="Flow_BegarKomplettering_Vanta" sourceRef="BegarKomplettering" targetRef="KompletteringMottagen" />
-
-		<!-- Pauses until POST /process-messages correlates "komplettering-received"; loop back to re-verify. -->
-		<bpmn:intermediateCatchEvent id="KompletteringMottagen" name="Komplettering mottagen">
-			<bpmn:incoming>Flow_BegarKomplettering_Vanta</bpmn:incoming>
-			<bpmn:outgoing>Flow_Kompl_ReVerifiera</bpmn:outgoing>
-			<bpmn:messageEventDefinition messageRef="Message_KompletteringMottagen" />
-		</bpmn:intermediateCatchEvent>
-		<bpmn:sequenceFlow id="Flow_Kompl_ReVerifiera" sourceRef="KompletteringMottagen" targetRef="VerifieraAnsokan" />
-
-		<!-- ============================================================
-		     MANUELL HANDLÄGGNING — send mottagningsbevis, wait for the handläggare
-		     to decide (handlaggning-klar med beslut = APPROVE | INSPECTION | REJECT).
-		     ============================================================ -->
-		<bpmn:serviceTask id="SkickaMottagningsbevis" name="Skicka mottagningsbevis" camunda:type="external" camunda:topic="send-email">
-			<bpmn:extensionElements>
-				<camunda:inputOutput>
-					<camunda:inputParameter name="emailAddress">${applicantEmail}</camunda:inputParameter>
-					<camunda:inputParameter name="subject">Mottagningsbevis – ansökan om tillstånd för explosiv vara</camunda:inputParameter>
-					<camunda:inputParameter name="message">Hej, din ansökan om tillstånd för explosiv vara har tagits emot och bedömts fullständig. Beslut fattas normalt inom tre (3) månader från det att en fullständig ansökan inkommit (17 § förordningen [2010:1075] om brandfarliga och explosiva varor). Du kan följa ärendet på Mina sidor.</camunda:inputParameter>
-					<camunda:inputParameter name="senderName">${forbund.namn()}</camunda:inputParameter>
-					<camunda:inputParameter name="senderAddress">${forbund.avsandare()}</camunda:inputParameter>
-				</camunda:inputOutput>
-			</bpmn:extensionElements>
-			<bpmn:incoming>Flow_Outcome_Manuell</bpmn:incoming>
-			<bpmn:outgoing>Flow_Mottag_Handlagg</bpmn:outgoing>
-		</bpmn:serviceTask>
-		<bpmn:sequenceFlow id="Flow_Mottag_Handlagg" sourceRef="SkickaMottagningsbevis" targetRef="ManuellHandlaggning" />
-
-		<!-- Pauses until POST /process-messages correlates "handlaggning-klar" with
-		     beslut = APPROVE | INSPECTION | REJECT (the handläggare's decision in the UI). -->
-		<bpmn:intermediateCatchEvent id="ManuellHandlaggning" name="Intern handläggning klar">
-			<bpmn:incoming>Flow_Mottag_Handlagg</bpmn:incoming>
-			<bpmn:outgoing>Flow_Handlagg_Gateway</bpmn:outgoing>
-			<bpmn:messageEventDefinition messageRef="Message_HandlaggningKlar" />
-		</bpmn:intermediateCatchEvent>
-		<bpmn:sequenceFlow id="Flow_Handlagg_Gateway" sourceRef="ManuellHandlaggning" targetRef="Gateway_Beslut" />
-
-		<bpmn:exclusiveGateway id="Gateway_Beslut" name="Beslut?" default="Flow_Beslut_Avslag">
-			<bpmn:incoming>Flow_Handlagg_Gateway</bpmn:incoming>
-			<bpmn:outgoing>Flow_Beslut_Tillstand</bpmn:outgoing>
-			<bpmn:outgoing>Flow_Beslut_Inspektion</bpmn:outgoing>
-			<bpmn:outgoing>Flow_Beslut_Avslag</bpmn:outgoing>
-		</bpmn:exclusiveGateway>
-		<bpmn:sequenceFlow id="Flow_Beslut_Tillstand" sourceRef="Gateway_Beslut" targetRef="Tillstandsbeslut">
-			<bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${beslut == 'APPROVE'}</bpmn:conditionExpression>
-		</bpmn:sequenceFlow>
-		<bpmn:sequenceFlow id="Flow_Beslut_Inspektion" sourceRef="Gateway_Beslut" targetRef="SattStatusInspektion">
-			<bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${beslut == 'INSPECTION'}</bpmn:conditionExpression>
-		</bpmn:sequenceFlow>
-		<bpmn:sequenceFlow id="Flow_Beslut_Avslag" sourceRef="Gateway_Beslut" targetRef="SkapaAvslag" />
-
-		<!-- ============================================================
-		     TILLSYN (platsbesök) — v1 modellerar som ett gemensamt vänteläge: sätt status,
-		     vänta på att besöket genomförts (inspektion-genomford med godkand = true|false),
-		     routa till tillstånd eller avslag.
-		     ============================================================ -->
-		<bpmn:serviceTask id="SattStatusInspektion" name="Sätt status: platsbesök planerat" camunda:type="external" camunda:topic="rtj-update-errand">
-			<bpmn:extensionElements>
-				<camunda:inputOutput>
-					<camunda:inputParameter name="status">INSPECTION_SCHEDULED</camunda:inputParameter>
-				</camunda:inputOutput>
-			</bpmn:extensionElements>
-			<bpmn:incoming>Flow_Beslut_Inspektion</bpmn:incoming>
-			<bpmn:outgoing>Flow_Inspektion_Vanta</bpmn:outgoing>
-		</bpmn:serviceTask>
-		<bpmn:sequenceFlow id="Flow_Inspektion_Vanta" sourceRef="SattStatusInspektion" targetRef="InspektionGenomford" />
-
-		<bpmn:intermediateCatchEvent id="InspektionGenomford" name="Platsbesök genomfört">
-			<bpmn:incoming>Flow_Inspektion_Vanta</bpmn:incoming>
-			<bpmn:outgoing>Flow_Inspektion_Gateway</bpmn:outgoing>
-			<bpmn:messageEventDefinition messageRef="Message_InspektionGenomford" />
-		</bpmn:intermediateCatchEvent>
-		<bpmn:sequenceFlow id="Flow_Inspektion_Gateway" sourceRef="InspektionGenomford" targetRef="Gateway_Inspektion" />
-
-		<bpmn:exclusiveGateway id="Gateway_Inspektion" name="Godkänt?" default="Flow_Inspektion_Avslag">
-			<bpmn:incoming>Flow_Inspektion_Gateway</bpmn:incoming>
-			<bpmn:outgoing>Flow_Inspektion_Tillstand</bpmn:outgoing>
-			<bpmn:outgoing>Flow_Inspektion_Avslag</bpmn:outgoing>
-		</bpmn:exclusiveGateway>
-		<bpmn:sequenceFlow id="Flow_Inspektion_Tillstand" sourceRef="Gateway_Inspektion" targetRef="Tillstandsbeslut">
-			<bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${godkand == true}</bpmn:conditionExpression>
-		</bpmn:sequenceFlow>
-		<bpmn:sequenceFlow id="Flow_Inspektion_Avslag" sourceRef="Gateway_Inspektion" targetRef="SkapaAvslag" />
-
-		<!-- ============================================================
-		     TILLSTÅNDSBESLUT (delat) — skapa beslut, maila, sätt status DECIDED, slut.
-		     ============================================================ -->
-		<bpmn:serviceTask id="Tillstandsbeslut" name="Skapa beslut (tillstånd)" camunda:type="external" camunda:topic="rtj-add-errand-decision">
-			<bpmn:extensionElements>
-				<camunda:inputOutput>
-					<camunda:inputParameter name="decisionType">APPROVAL</camunda:inputParameter>
-					<camunda:inputParameter name="value">APPROVED</camunda:inputParameter>
-					<!-- Formell beslutstext (omfattning + lagstöd + villkor + tillståndstid + överklagande)
-					     genereras av verifieringssteget och bärs som processvariabel. -->
-					<camunda:inputParameter name="description">${decisionDescription}</camunda:inputParameter>
-					<camunda:inputParameter name="createdBy">SYSTEM</camunda:inputParameter>
-				</camunda:inputOutput>
-			</bpmn:extensionElements>
-			<bpmn:incoming>Flow_Beslut_Tillstand</bpmn:incoming>
-			<bpmn:incoming>Flow_Inspektion_Tillstand</bpmn:incoming>
-			<bpmn:outgoing>Flow_Tillstand_Mail</bpmn:outgoing>
-		</bpmn:serviceTask>
-		<bpmn:sequenceFlow id="Flow_Tillstand_Mail" sourceRef="Tillstandsbeslut" targetRef="UtfardaTillstand" />
-
-		<!-- Utfärda tillståndet (permit) med giltighetstid efter förbundets inställningar — beräknas server-side. -->
-		<bpmn:serviceTask id="UtfardaTillstand" name="Utfärda tillstånd" camunda:type="external" camunda:topic="rtj-create-permit">
-			<bpmn:extensionElements>
-				<camunda:inputOutput>
-					<camunda:inputParameter name="permitType">EXPLOSIV_VARA</camunda:inputParameter>
-				</camunda:inputOutput>
-			</bpmn:extensionElements>
-			<bpmn:incoming>Flow_Tillstand_Mail</bpmn:incoming>
-			<bpmn:outgoing>Flow_Permit_Mail</bpmn:outgoing>
-		</bpmn:serviceTask>
-		<bpmn:sequenceFlow id="Flow_Permit_Mail" sourceRef="UtfardaTillstand" targetRef="MailaBeslut" />
-
-		<bpmn:serviceTask id="MailaBeslut" name="Maila beslut till sökande" camunda:type="external" camunda:topic="send-email">
-			<bpmn:extensionElements>
-				<camunda:inputOutput>
-					<camunda:inputParameter name="emailAddress">${applicantEmail}</camunda:inputParameter>
-					<camunda:inputParameter name="subject">Beslut: Tillstånd för explosiv vara beviljat</camunda:inputParameter>
-					<camunda:inputParameter name="message">Hej, din ansökan om tillstånd för hantering av explosiv vara har beviljats med stöd av 16 och 19 §§ lagen (2010:1011) om brandfarliga och explosiva varor (LBE). Tillståndets omfattning, villkor och giltighetstid framgår av beslutet på Mina sidor. Beslutet kan överklagas skriftligt till ${forbund.getLansstyrelse(execution)} inom tre (3) veckor från delgivning; överklagandet skickas till ${forbund.formelltNamn()}.</camunda:inputParameter>
-					<camunda:inputParameter name="senderName">${forbund.namn()}</camunda:inputParameter>
-					<camunda:inputParameter name="senderAddress">${forbund.avsandare()}</camunda:inputParameter>
-				</camunda:inputOutput>
-			</bpmn:extensionElements>
-			<bpmn:incoming>Flow_Permit_Mail</bpmn:incoming>
-			<bpmn:outgoing>Flow_Mail_Status</bpmn:outgoing>
-		</bpmn:serviceTask>
-		<bpmn:sequenceFlow id="Flow_Mail_Status" sourceRef="MailaBeslut" targetRef="SattStatusBeviljat" />
-
-		<bpmn:serviceTask id="SattStatusBeviljat" name="Sätt status: beslut taget" camunda:type="external" camunda:topic="rtj-update-errand">
-			<bpmn:extensionElements>
-				<camunda:inputOutput>
-					<camunda:inputParameter name="status">DECIDED</camunda:inputParameter>
-				</camunda:inputOutput>
-			</bpmn:extensionElements>
-			<bpmn:incoming>Flow_Mail_Status</bpmn:incoming>
-			<bpmn:outgoing>Flow_Status_End</bpmn:outgoing>
-		</bpmn:serviceTask>
-		<bpmn:sequenceFlow id="Flow_Status_End" sourceRef="SattStatusBeviljat" targetRef="BeslutTaget" />
-
-		<bpmn:endEvent id="BeslutTaget" name="Tillstånd beviljat">
-			<bpmn:incoming>Flow_Status_End</bpmn:incoming>
-		</bpmn:endEvent>
-
-		<!-- ============================================================
-		     AVSLAG/FÖRBUD (delat) — skapa beslut, maila, sätt status REJECTED, slut.
-		     ============================================================ -->
-		<bpmn:serviceTask id="SkapaAvslag" name="Skapa beslut (avslag)" camunda:type="external" camunda:topic="rtj-add-errand-decision">
-			<bpmn:extensionElements>
-				<camunda:inputOutput>
-					<camunda:inputParameter name="decisionType">REJECTION</camunda:inputParameter>
-					<camunda:inputParameter name="value">REJECTED</camunda:inputParameter>
-					<camunda:inputParameter name="description">Ansökan om tillstånd för explosiv vara avslås. Beslut enligt 16 och 19 §§ lagen (2010:1011) om brandfarliga och explosiva varor (LBE). Beslutet kan överklagas skriftligt till ${forbund.getLansstyrelse(execution)} inom tre (3) veckor från delgivning; överklagandet skickas till ${forbund.formelltNamn()}.</camunda:inputParameter>
-					<camunda:inputParameter name="createdBy">SYSTEM</camunda:inputParameter>
-				</camunda:inputOutput>
-			</bpmn:extensionElements>
-			<bpmn:incoming>Flow_Beslut_Avslag</bpmn:incoming>
-			<bpmn:incoming>Flow_Inspektion_Avslag</bpmn:incoming>
-			<bpmn:outgoing>Flow_Avslag_Mail</bpmn:outgoing>
-		</bpmn:serviceTask>
-		<bpmn:sequenceFlow id="Flow_Avslag_Mail" sourceRef="SkapaAvslag" targetRef="MailaAvslag" />
-
-		<bpmn:serviceTask id="MailaAvslag" name="Maila avslag till sökande" camunda:type="external" camunda:topic="send-email">
-			<bpmn:extensionElements>
-				<camunda:inputOutput>
-					<camunda:inputParameter name="emailAddress">${applicantEmail}</camunda:inputParameter>
-					<camunda:inputParameter name="subject">Beslut: Avslag på ansökan om tillstånd för explosiv vara</camunda:inputParameter>
-					<camunda:inputParameter name="message">Hej, efter prövning har din ansökan om tillstånd för hantering av explosiv vara avslagits. Beslutet är fattat med stöd av 16 och 19 §§ lagen (2010:1011) om brandfarliga och explosiva varor (LBE). Skäl och fullständigt beslut finns på Mina sidor. Beslutet kan överklagas skriftligt till ${forbund.getLansstyrelse(execution)} inom tre (3) veckor från delgivning; överklagandet skickas till ${forbund.formelltNamn()}.</camunda:inputParameter>
-					<camunda:inputParameter name="senderName">${forbund.namn()}</camunda:inputParameter>
-					<camunda:inputParameter name="senderAddress">${forbund.avsandare()}</camunda:inputParameter>
-				</camunda:inputOutput>
-			</bpmn:extensionElements>
-			<bpmn:incoming>Flow_Avslag_Mail</bpmn:incoming>
-			<bpmn:outgoing>Flow_AvslagMail_Status</bpmn:outgoing>
-		</bpmn:serviceTask>
-		<bpmn:sequenceFlow id="Flow_AvslagMail_Status" sourceRef="MailaAvslag" targetRef="SattStatusAvslag" />
-
-		<bpmn:serviceTask id="SattStatusAvslag" name="Sätt status: avslag" camunda:type="external" camunda:topic="rtj-update-errand">
-			<bpmn:extensionElements>
-				<camunda:inputOutput>
-					<camunda:inputParameter name="status">REJECTED</camunda:inputParameter>
-				</camunda:inputOutput>
-			</bpmn:extensionElements>
-			<bpmn:incoming>Flow_AvslagMail_Status</bpmn:incoming>
-			<bpmn:outgoing>Flow_AvslagStatus_End</bpmn:outgoing>
-		</bpmn:serviceTask>
-		<bpmn:sequenceFlow id="Flow_AvslagStatus_End" sourceRef="SattStatusAvslag" targetRef="Avslag" />
-
-		<bpmn:endEvent id="Avslag" name="Avslag">
-			<bpmn:incoming>Flow_AvslagStatus_End</bpmn:incoming>
-		</bpmn:endEvent>
-
-		<!-- ============================================================
-		     ÅTERKALLANDE (20§ LBE) — interrupting event subprocess. Triggered by the
-		     "aterkalla-received" message: revoke all active permits, set status REVOKED, end.
-		     ============================================================ -->
-		<bpmn:subProcess id="AterkallaSubprocess" name="Återkallande av tillstånd (20§ LBE)" triggeredByEvent="true">
-			<bpmn:startEvent id="AterkallaMottaget" name="Återkallande begärt" isInterrupting="true">
-				<bpmn:outgoing>Flow_Aterkalla_Revoke</bpmn:outgoing>
-				<bpmn:messageEventDefinition messageRef="Message_AterkallaMottaget" />
+		<!-- HANDLÄGGNING: pågår tills beslutet är fattat, var i den processen än är då. -->
+		<bpmn:subProcess id="Handlaggning" name="Handläggning">
+			<bpmn:incoming>Flow_Start_Handlaggning</bpmn:incoming>
+			<bpmn:startEvent id="HandlaggningInledd" name="Handläggning inledd">
+				<bpmn:outgoing>Flow_Inledd_Verifiera</bpmn:outgoing>
 			</bpmn:startEvent>
-			<bpmn:sequenceFlow id="Flow_Aterkalla_Revoke" sourceRef="AterkallaMottaget" targetRef="AterkallaPermit" />
-
-			<bpmn:serviceTask id="AterkallaPermit" name="Återkalla tillstånd" camunda:type="external" camunda:topic="rtj-revoke-permit">
-				<bpmn:incoming>Flow_Aterkalla_Revoke</bpmn:incoming>
-				<bpmn:outgoing>Flow_Aterkalla_SattStatus</bpmn:outgoing>
+			<bpmn:sequenceFlow id="Flow_Inledd_Verifiera" sourceRef="HandlaggningInledd" targetRef="VerifieraAnsokan" />
+			<bpmn:serviceTask id="VerifieraAnsokan" name="Kontrollera att ansökan är komplett" camunda:type="external" camunda:topic="rtj-verify-explosiv-vara">
+				<bpmn:incoming>Flow_Inledd_Verifiera</bpmn:incoming>
+				<bpmn:incoming>Flow_Kompl_ReVerifiera</bpmn:incoming>
+				<bpmn:outgoing>Flow_Verifiera_Gateway</bpmn:outgoing>
 			</bpmn:serviceTask>
-			<bpmn:sequenceFlow id="Flow_Aterkalla_SattStatus" sourceRef="AterkallaPermit" targetRef="SattStatusAterkallat" />
+			<bpmn:sequenceFlow id="Flow_Verifiera_Gateway" sourceRef="VerifieraAnsokan" targetRef="Gateway_Outcome" />
+			<bpmn:exclusiveGateway id="Gateway_Outcome" name="Komplett?" default="Flow_Outcome_Handlaggning">
+				<bpmn:incoming>Flow_Verifiera_Gateway</bpmn:incoming>
+				<bpmn:outgoing>Flow_Outcome_Komplettering</bpmn:outgoing>
+				<bpmn:outgoing>Flow_Outcome_Handlaggning</bpmn:outgoing>
+			</bpmn:exclusiveGateway>
+			<bpmn:sequenceFlow id="Flow_Outcome_Komplettering" sourceRef="Gateway_Outcome" targetRef="SattStatusAwaitingSupplementation">
+				<bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${outcome == 'NEEDS_SUPPLEMENT'}</bpmn:conditionExpression>
+			</bpmn:sequenceFlow>
+			<bpmn:sequenceFlow id="Flow_Outcome_Handlaggning" sourceRef="Gateway_Outcome" targetRef="HandlaggarenHandlagger" />
 
-			<bpmn:serviceTask id="SattStatusAterkallat" name="Sätt status: återkallat" camunda:type="external" camunda:topic="rtj-update-errand">
+			<!-- Anteckningen kommer sist. Den öppnar uppladdningen på Mina sidor, och då måste processen strax vänta på svaret. -->
+			<bpmn:serviceTask id="SattStatusAwaitingSupplementation" name="Sätt status: inväntar komplettering" camunda:type="external" camunda:topic="rtj-update-errand">
 				<bpmn:extensionElements>
 					<camunda:inputOutput>
-						<camunda:inputParameter name="status">REVOKED</camunda:inputParameter>
+						<camunda:inputParameter name="status">AWAITING_SUPPLEMENTATION</camunda:inputParameter>
 					</camunda:inputOutput>
 				</bpmn:extensionElements>
-				<bpmn:incoming>Flow_Aterkalla_SattStatus</bpmn:incoming>
-				<bpmn:outgoing>Flow_Aterkalla_End</bpmn:outgoing>
+				<bpmn:incoming>Flow_Outcome_Komplettering</bpmn:incoming>
+				<bpmn:outgoing>Flow_Status_Begar</bpmn:outgoing>
 			</bpmn:serviceTask>
-			<bpmn:sequenceFlow id="Flow_Aterkalla_End" sourceRef="SattStatusAterkallat" targetRef="Aterkallat" />
+			<bpmn:sequenceFlow id="Flow_Status_Begar" sourceRef="SattStatusAwaitingSupplementation" targetRef="BegarKomplettering" />
+			<bpmn:serviceTask id="BegarKomplettering" name="Mejla sökanden" camunda:type="external" camunda:topic="send-email">
+				<bpmn:extensionElements>
+					<camunda:inputOutput>
+						<camunda:inputParameter name="emailAddress">${applicantEmail}</camunda:inputParameter>
+						<camunda:inputParameter name="subject">Komplettering behövs – ansökan om tillstånd för explosiv vara</camunda:inputParameter>
+						<camunda:inputParameter name="message">Hej, din ansökan om tillstånd för explosiv vara behöver kompletteras. Det här saknas: ${supplementReason}. Logga in på Mina sidor och komplettera ansökan.</camunda:inputParameter>
+						<camunda:inputParameter name="senderName">${forbund.namn()}</camunda:inputParameter>
+						<camunda:inputParameter name="senderAddress">${forbund.avsandare()}</camunda:inputParameter>
+					</camunda:inputOutput>
+				</bpmn:extensionElements>
+				<bpmn:incoming>Flow_Status_Begar</bpmn:incoming>
+				<bpmn:outgoing>Flow_Begar_Anteckna</bpmn:outgoing>
+			</bpmn:serviceTask>
+			<bpmn:sequenceFlow id="Flow_Begar_Anteckna" sourceRef="BegarKomplettering" targetRef="AntecknaKomplettering" />
+			<bpmn:serviceTask id="AntecknaKomplettering" name="Visa på Mina sidor vad som saknas" camunda:type="external" camunda:topic="rtj-add-note">
+				<bpmn:extensionElements>
+					<camunda:inputOutput>
+						<camunda:inputParameter name="body">#tillstand {"typ":"KOMPLETTERING","text":"Det här saknas: ${supplementReason}"}&#10;Komplettering begärd automatiskt. Det här saknas: ${supplementReason}</camunda:inputParameter>
+					</camunda:inputOutput>
+				</bpmn:extensionElements>
+				<bpmn:incoming>Flow_Begar_Anteckna</bpmn:incoming>
+				<bpmn:outgoing>Flow_Anteckna_Vanta</bpmn:outgoing>
+			</bpmn:serviceTask>
+			<bpmn:sequenceFlow id="Flow_Anteckna_Vanta" sourceRef="AntecknaKomplettering" targetRef="KompletteringMottagen" />
+			<bpmn:intermediateCatchEvent id="KompletteringMottagen" name="Komplettering mottagen">
+				<bpmn:incoming>Flow_Anteckna_Vanta</bpmn:incoming>
+				<bpmn:outgoing>Flow_Kompl_ReVerifiera</bpmn:outgoing>
+				<bpmn:messageEventDefinition messageRef="Message_KompletteringMottagen" />
+			</bpmn:intermediateCatchEvent>
+			<bpmn:sequenceFlow id="Flow_Kompl_ReVerifiera" sourceRef="KompletteringMottagen" targetRef="VerifieraAnsokan" />
 
-			<bpmn:endEvent id="Aterkallat" name="Tillstånd återkallat">
-				<bpmn:incoming>Flow_Aterkalla_End</bpmn:incoming>
+			<!-- Handläggaren begär själv kompletteringar härifrån. De bedöms av handläggaren, så processen väntar bara vidare. -->
+			<bpmn:intermediateCatchEvent id="HandlaggarenHandlagger" name="Handläggaren handlägger">
+				<bpmn:incoming>Flow_Outcome_Handlaggning</bpmn:incoming>
+				<bpmn:incoming>Flow_Fortsatt_Handlaggning</bpmn:incoming>
+				<bpmn:outgoing>Flow_Fortsatt_Handlaggning</bpmn:outgoing>
+				<bpmn:messageEventDefinition messageRef="Message_KompletteringMottagen" />
+			</bpmn:intermediateCatchEvent>
+			<bpmn:sequenceFlow id="Flow_Fortsatt_Handlaggning" sourceRef="HandlaggarenHandlagger" targetRef="HandlaggarenHandlagger" />
+		</bpmn:subProcess>
+
+		<!-- REMISS: en gång per remiss som handläggaren skickar. Handläggningen fortsätter under tiden. -->
+		<bpmn:boundaryEvent id="RemissSkickad" name="Remiss skickad" cancelActivity="false" attachedToRef="Handlaggning">
+			<bpmn:outgoing>Flow_Remiss_Skicka</bpmn:outgoing>
+			<bpmn:messageEventDefinition messageRef="Message_RemissSkickad" />
+		</bpmn:boundaryEvent>
+		<bpmn:sequenceFlow id="Flow_Remiss_Skicka" sourceRef="RemissSkickad" targetRef="SkickaRemiss" />
+		<bpmn:subProcess id="SkickaRemiss" name="Skicka remiss">
+			<!-- Egna kopior, så att två remisser samtidigt inte blandas ihop. -->
+			<bpmn:extensionElements>
+				<camunda:inputOutput>
+					<camunda:inputParameter name="instans">${instans}</camunda:inputParameter>
+					<camunda:inputParameter name="recipient">${recipient}</camunda:inputParameter>
+					<camunda:inputParameter name="dueAt">${dueAt}</camunda:inputParameter>
+					<camunda:inputParameter name="remissId">${remissId}</camunda:inputParameter>
+					<camunda:inputParameter name="referens">${null}</camunda:inputParameter>
+				</camunda:inputOutput>
+			</bpmn:extensionElements>
+			<bpmn:incoming>Flow_Remiss_Skicka</bpmn:incoming>
+			<bpmn:outgoing>Flow_SkickaRemiss_Slut</bpmn:outgoing>
+			<bpmn:startEvent id="RemissInledd" name="Remiss att skicka">
+				<bpmn:outgoing>Flow_RemissInledd_Gateway</bpmn:outgoing>
+			</bpmn:startEvent>
+			<bpmn:sequenceFlow id="Flow_RemissInledd_Gateway" sourceRef="RemissInledd" targetRef="Gateway_Instans" />
+			<bpmn:exclusiveGateway id="Gateway_Instans" name="Till vem?" default="Flow_Instans_Ovrig">
+				<bpmn:incoming>Flow_RemissInledd_Gateway</bpmn:incoming>
+				<bpmn:outgoing>Flow_Instans_Polisen</bpmn:outgoing>
+				<bpmn:outgoing>Flow_Instans_Miljokontoret</bpmn:outgoing>
+				<bpmn:outgoing>Flow_Instans_Ovrig</bpmn:outgoing>
+			</bpmn:exclusiveGateway>
+			<bpmn:sequenceFlow id="Flow_Instans_Polisen" sourceRef="Gateway_Instans" targetRef="BegarYttrandePolisen">
+				<bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${instans == 'POLIS'}</bpmn:conditionExpression>
+			</bpmn:sequenceFlow>
+			<bpmn:sequenceFlow id="Flow_Instans_Miljokontoret" sourceRef="Gateway_Instans" targetRef="BegarSamradMiljokontoret">
+				<bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${instans == 'MILJOKONTOR'}</bpmn:conditionExpression>
+			</bpmn:sequenceFlow>
+			<bpmn:sequenceFlow id="Flow_Instans_Ovrig" sourceRef="Gateway_Instans" targetRef="SkickaTillRemissinstans" />
+			<bpmn:serviceTask id="BegarYttrandePolisen" name="Begär yttrande från Polismyndigheten" camunda:type="external" camunda:topic="polisen-request-statement">
+				<bpmn:incoming>Flow_Instans_Polisen</bpmn:incoming>
+				<bpmn:outgoing>Flow_Polisen_Anteckna</bpmn:outgoing>
+			</bpmn:serviceTask>
+			<bpmn:sequenceFlow id="Flow_Polisen_Anteckna" sourceRef="BegarYttrandePolisen" targetRef="AntecknaRemiss" />
+			<bpmn:serviceTask id="BegarSamradMiljokontoret" name="Begär samråd med miljökontoret" camunda:type="external" camunda:topic="miljokontoret-request-consultation">
+				<bpmn:incoming>Flow_Instans_Miljokontoret</bpmn:incoming>
+				<bpmn:outgoing>Flow_Miljokontoret_Anteckna</bpmn:outgoing>
+			</bpmn:serviceTask>
+			<bpmn:sequenceFlow id="Flow_Miljokontoret_Anteckna" sourceRef="BegarSamradMiljokontoret" targetRef="AntecknaRemiss" />
+			<bpmn:serviceTask id="SkickaTillRemissinstans" name="Skicka till övrig remissinstans" camunda:type="external" camunda:topic="remissinstans-send-remiss">
+				<bpmn:incoming>Flow_Instans_Ovrig</bpmn:incoming>
+				<bpmn:outgoing>Flow_Remissinstans_Anteckna</bpmn:outgoing>
+			</bpmn:serviceTask>
+			<bpmn:sequenceFlow id="Flow_Remissinstans_Anteckna" sourceRef="SkickaTillRemissinstans" targetRef="AntecknaRemiss" />
+			<bpmn:serviceTask id="AntecknaRemiss" name="Anteckna i ärendet" camunda:type="external" camunda:topic="rtj-add-note">
+				<bpmn:extensionElements>
+					<camunda:inputOutput>
+						<camunda:inputParameter name="body">Remissen till ${recipient} är skickad. Referens: ${referens}.</camunda:inputParameter>
+					</camunda:inputOutput>
+				</bpmn:extensionElements>
+				<bpmn:incoming>Flow_Polisen_Anteckna</bpmn:incoming>
+				<bpmn:incoming>Flow_Miljokontoret_Anteckna</bpmn:incoming>
+				<bpmn:incoming>Flow_Remissinstans_Anteckna</bpmn:incoming>
+				<bpmn:outgoing>Flow_Anteckna_RemissenSkickad</bpmn:outgoing>
+			</bpmn:serviceTask>
+			<bpmn:sequenceFlow id="Flow_Anteckna_RemissenSkickad" sourceRef="AntecknaRemiss" targetRef="RemissenSkickad" />
+			<bpmn:endEvent id="RemissenSkickad" name="Remissen skickad">
+				<bpmn:incoming>Flow_Anteckna_RemissenSkickad</bpmn:incoming>
 			</bpmn:endEvent>
 		</bpmn:subProcess>
+		<bpmn:sequenceFlow id="Flow_SkickaRemiss_Slut" sourceRef="SkickaRemiss" targetRef="RemissHanterad" />
+		<bpmn:endEvent id="RemissHanterad" name="Remiss hanterad">
+			<bpmn:incoming>Flow_SkickaRemiss_Slut</bpmn:incoming>
+		</bpmn:endEvent>
+
+		<!-- BESLUT: handläggaren har fattat beslutet i webben. -->
+		<bpmn:boundaryEvent id="BeslutFattat" name="Beslut fattat" attachedToRef="Handlaggning">
+			<bpmn:outgoing>Flow_Beslut_Gateway</bpmn:outgoing>
+			<bpmn:messageEventDefinition messageRef="Message_BeslutFattat" />
+		</bpmn:boundaryEvent>
+		<bpmn:sequenceFlow id="Flow_Beslut_Gateway" sourceRef="BeslutFattat" targetRef="Gateway_Beviljat" />
+		<bpmn:exclusiveGateway id="Gateway_Beviljat" name="Beviljat?" default="Flow_InteBeviljat_Avslutat">
+			<bpmn:incoming>Flow_Beslut_Gateway</bpmn:incoming>
+			<bpmn:outgoing>Flow_Beviljat_Natev</bpmn:outgoing>
+			<bpmn:outgoing>Flow_InteBeviljat_Avslutat</bpmn:outgoing>
+		</bpmn:exclusiveGateway>
+		<bpmn:sequenceFlow id="Flow_Beviljat_Natev" sourceRef="Gateway_Beviljat" targetRef="RegistreraINatev">
+			<bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${beviljat == true}</bpmn:conditionExpression>
+		</bpmn:sequenceFlow>
+		<bpmn:sequenceFlow id="Flow_InteBeviljat_Avslutat" sourceRef="Gateway_Beviljat" targetRef="Avslutat" />
+		<bpmn:serviceTask id="RegistreraINatev" name="Registrera i NATEV" camunda:type="external" camunda:topic="natev-register-permit">
+			<bpmn:incoming>Flow_Beviljat_Natev</bpmn:incoming>
+			<bpmn:outgoing>Flow_Natev_Anteckna</bpmn:outgoing>
+		</bpmn:serviceTask>
+		<bpmn:sequenceFlow id="Flow_Natev_Anteckna" sourceRef="RegistreraINatev" targetRef="AntecknaNatev" />
+		<bpmn:serviceTask id="AntecknaNatev" name="Anteckna i ärendet" camunda:type="external" camunda:topic="rtj-add-note">
+			<bpmn:extensionElements>
+				<camunda:inputOutput>
+					<camunda:inputParameter name="body">#tillstand {"typ":"NATEV","referens":"${referens}","datum":"${datum}"}&#10;Tillståndet och godkända personer är registrerade i NATEV. Referens: ${referens}.</camunda:inputParameter>
+				</camunda:inputOutput>
+			</bpmn:extensionElements>
+			<bpmn:incoming>Flow_Natev_Anteckna</bpmn:incoming>
+			<bpmn:outgoing>Flow_AntecknaNatev_Slut</bpmn:outgoing>
+		</bpmn:serviceTask>
+		<bpmn:sequenceFlow id="Flow_AntecknaNatev_Slut" sourceRef="AntecknaNatev" targetRef="TillstandRegistrerat" />
+		<bpmn:endEvent id="TillstandRegistrerat" name="Tillståndet registrerat">
+			<bpmn:incoming>Flow_AntecknaNatev_Slut</bpmn:incoming>
+		</bpmn:endEvent>
+		<bpmn:endEvent id="Avslutat" name="Ärendet avslutat">
+			<bpmn:incoming>Flow_InteBeviljat_Avslutat</bpmn:incoming>
+		</bpmn:endEvent>
 
 	</bpmn:process>
 
-	<!-- ============================================================
-	     DIAGRAM (DI) — row 1: polisyttrande → verify → manuell handläggning → tillståndsbeslut;
-	     row 2: komplettering loop; row 3: platsbesök; row 4: avslag.
-	     The original brandfarlig layout is shifted right by 450px to make room for the
-	     prepended polisyttrande segment. Layout is illustrative; re-layout in the modeler if needed.
-	     ============================================================ -->
 	<bpmndi:BPMNDiagram id="BPMNDiagram_1">
 		<bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="explosiv-vara-process">
-			<bpmndi:BPMNShape id="AnsokanMottagen_di" bpmnElement="AnsokanMottagen"><dc:Bounds x="152" y="102" width="36" height="36" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="UnderrattaPolis_di" bpmnElement="UnderrattaPolis"><dc:Bounds x="240" y="80" width="120" height="80" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="SattStatusPolisyttrande_di" bpmnElement="SattStatusPolisyttrande"><dc:Bounds x="410" y="80" width="120" height="80" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="PolisyttrandeMottaget_di" bpmnElement="PolisyttrandeMottaget"><dc:Bounds x="582" y="102" width="36" height="36" /></bpmndi:BPMNShape>
-
-			<bpmndi:BPMNShape id="VerifieraAnsokan_di" bpmnElement="VerifieraAnsokan"><dc:Bounds x="690" y="80" width="120" height="80" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="Gateway_Outcome_di" bpmnElement="Gateway_Outcome" isMarkerVisible="true"><dc:Bounds x="870" y="95" width="50" height="50" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="SkickaMottagningsbevis_di" bpmnElement="SkickaMottagningsbevis"><dc:Bounds x="980" y="80" width="120" height="80" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="ManuellHandlaggning_di" bpmnElement="ManuellHandlaggning"><dc:Bounds x="1162" y="102" width="36" height="36" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="Gateway_Beslut_di" bpmnElement="Gateway_Beslut" isMarkerVisible="true"><dc:Bounds x="1250" y="95" width="50" height="50" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="Tillstandsbeslut_di" bpmnElement="Tillstandsbeslut"><dc:Bounds x="1360" y="80" width="120" height="80" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="UtfardaTillstand_di" bpmnElement="UtfardaTillstand"><dc:Bounds x="1540" y="80" width="120" height="80" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="MailaBeslut_di" bpmnElement="MailaBeslut"><dc:Bounds x="1720" y="80" width="120" height="80" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="SattStatusBeviljat_di" bpmnElement="SattStatusBeviljat"><dc:Bounds x="1900" y="80" width="120" height="80" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="BeslutTaget_di" bpmnElement="BeslutTaget"><dc:Bounds x="2080" y="102" width="36" height="36" /></bpmndi:BPMNShape>
-
-			<bpmndi:BPMNShape id="SattStatusAwaitingSupplementation_di" bpmnElement="SattStatusAwaitingSupplementation"><dc:Bounds x="835" y="220" width="120" height="80" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="BegarKomplettering_di" bpmnElement="BegarKomplettering"><dc:Bounds x="1010" y="220" width="120" height="80" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="KompletteringMottagen_di" bpmnElement="KompletteringMottagen"><dc:Bounds x="1182" y="242" width="36" height="36" /></bpmndi:BPMNShape>
-
-			<bpmndi:BPMNShape id="SattStatusInspektion_di" bpmnElement="SattStatusInspektion"><dc:Bounds x="1215" y="360" width="120" height="80" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="InspektionGenomford_di" bpmnElement="InspektionGenomford"><dc:Bounds x="1390" y="382" width="36" height="36" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="Gateway_Inspektion_di" bpmnElement="Gateway_Inspektion" isMarkerVisible="true"><dc:Bounds x="1480" y="375" width="50" height="50" /></bpmndi:BPMNShape>
-
-			<bpmndi:BPMNShape id="SkapaAvslag_di" bpmnElement="SkapaAvslag"><dc:Bounds x="1360" y="500" width="120" height="80" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="MailaAvslag_di" bpmnElement="MailaAvslag"><dc:Bounds x="1540" y="500" width="120" height="80" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="SattStatusAvslag_di" bpmnElement="SattStatusAvslag"><dc:Bounds x="1720" y="500" width="120" height="80" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="Avslag_di" bpmnElement="Avslag"><dc:Bounds x="1900" y="522" width="36" height="36" /></bpmndi:BPMNShape>
-
-			<bpmndi:BPMNEdge id="Flow_Start_UnderrattaPolis_di" bpmnElement="Flow_Start_UnderrattaPolis"><di:waypoint x="188" y="120" /><di:waypoint x="240" y="120" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_UnderrattaPolis_SattStatusPolis_di" bpmnElement="Flow_UnderrattaPolis_SattStatusPolis"><di:waypoint x="360" y="120" /><di:waypoint x="410" y="120" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_SattStatusPolis_Vanta_di" bpmnElement="Flow_SattStatusPolis_Vanta"><di:waypoint x="530" y="120" /><di:waypoint x="582" y="120" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Polisyttrande_Verifiera_di" bpmnElement="Flow_Polisyttrande_Verifiera"><di:waypoint x="618" y="120" /><di:waypoint x="690" y="120" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Verifiera_Gateway_di" bpmnElement="Flow_Verifiera_Gateway"><di:waypoint x="810" y="120" /><di:waypoint x="870" y="120" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Outcome_Manuell_di" bpmnElement="Flow_Outcome_Manuell"><di:waypoint x="920" y="120" /><di:waypoint x="980" y="120" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Outcome_Komplettering_di" bpmnElement="Flow_Outcome_Komplettering"><di:waypoint x="895" y="145" /><di:waypoint x="895" y="220" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_AwaitingStatus_BegarKomplettering_di" bpmnElement="Flow_AwaitingStatus_BegarKomplettering"><di:waypoint x="955" y="260" /><di:waypoint x="1010" y="260" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_BegarKomplettering_Vanta_di" bpmnElement="Flow_BegarKomplettering_Vanta"><di:waypoint x="1130" y="260" /><di:waypoint x="1182" y="260" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Kompl_ReVerifiera_di" bpmnElement="Flow_Kompl_ReVerifiera"><di:waypoint x="1200" y="242" /><di:waypoint x="1200" y="190" /><di:waypoint x="750" y="190" /><di:waypoint x="750" y="160" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Mottag_Handlagg_di" bpmnElement="Flow_Mottag_Handlagg"><di:waypoint x="1100" y="120" /><di:waypoint x="1162" y="120" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Handlagg_Gateway_di" bpmnElement="Flow_Handlagg_Gateway"><di:waypoint x="1198" y="120" /><di:waypoint x="1250" y="120" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Beslut_Tillstand_di" bpmnElement="Flow_Beslut_Tillstand"><di:waypoint x="1300" y="120" /><di:waypoint x="1360" y="120" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Beslut_Inspektion_di" bpmnElement="Flow_Beslut_Inspektion"><di:waypoint x="1275" y="145" /><di:waypoint x="1275" y="360" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Beslut_Avslag_di" bpmnElement="Flow_Beslut_Avslag"><di:waypoint x="1275" y="145" /><di:waypoint x="1275" y="320" /><di:waypoint x="1090" y="320" /><di:waypoint x="1090" y="540" /><di:waypoint x="1360" y="540" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Inspektion_Vanta_di" bpmnElement="Flow_Inspektion_Vanta"><di:waypoint x="1335" y="400" /><di:waypoint x="1390" y="400" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Inspektion_Gateway_di" bpmnElement="Flow_Inspektion_Gateway"><di:waypoint x="1426" y="400" /><di:waypoint x="1480" y="400" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Inspektion_Tillstand_di" bpmnElement="Flow_Inspektion_Tillstand"><di:waypoint x="1505" y="375" /><di:waypoint x="1505" y="160" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Inspektion_Avslag_di" bpmnElement="Flow_Inspektion_Avslag"><di:waypoint x="1505" y="425" /><di:waypoint x="1505" y="500" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Tillstand_Mail_di" bpmnElement="Flow_Tillstand_Mail"><di:waypoint x="1480" y="120" /><di:waypoint x="1540" y="120" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Permit_Mail_di" bpmnElement="Flow_Permit_Mail"><di:waypoint x="1660" y="120" /><di:waypoint x="1720" y="120" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Mail_Status_di" bpmnElement="Flow_Mail_Status"><di:waypoint x="1840" y="120" /><di:waypoint x="1900" y="120" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Status_End_di" bpmnElement="Flow_Status_End"><di:waypoint x="2020" y="120" /><di:waypoint x="2080" y="120" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Avslag_Mail_di" bpmnElement="Flow_Avslag_Mail"><di:waypoint x="1480" y="540" /><di:waypoint x="1540" y="540" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_AvslagMail_Status_di" bpmnElement="Flow_AvslagMail_Status"><di:waypoint x="1660" y="540" /><di:waypoint x="1720" y="540" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_AvslagStatus_End_di" bpmnElement="Flow_AvslagStatus_End"><di:waypoint x="1840" y="540" /><di:waypoint x="1900" y="540" /></bpmndi:BPMNEdge>
-
-			<!-- Återkallande event-subprocess (labelled box below the main flow). -->
-			<bpmndi:BPMNShape id="AterkallaSubprocess_di" bpmnElement="AterkallaSubprocess" isExpanded="true"><dc:Bounds x="240" y="640" width="760" height="160" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="AterkallaMottaget_di" bpmnElement="AterkallaMottaget"><dc:Bounds x="280" y="702" width="36" height="36" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="AterkallaPermit_di" bpmnElement="AterkallaPermit"><dc:Bounds x="360" y="680" width="120" height="80" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="SattStatusAterkallat_di" bpmnElement="SattStatusAterkallat"><dc:Bounds x="560" y="680" width="120" height="80" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNShape id="Aterkallat_di" bpmnElement="Aterkallat"><dc:Bounds x="760" y="702" width="36" height="36" /></bpmndi:BPMNShape>
-			<bpmndi:BPMNEdge id="Flow_Aterkalla_Revoke_di" bpmnElement="Flow_Aterkalla_Revoke"><di:waypoint x="316" y="720" /><di:waypoint x="360" y="720" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Aterkalla_SattStatus_di" bpmnElement="Flow_Aterkalla_SattStatus"><di:waypoint x="480" y="720" /><di:waypoint x="560" y="720" /></bpmndi:BPMNEdge>
-			<bpmndi:BPMNEdge id="Flow_Aterkalla_End_di" bpmnElement="Flow_Aterkalla_End"><di:waypoint x="680" y="720" /><di:waypoint x="760" y="720" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNShape id="AnsokanMottagen_di" bpmnElement="AnsokanMottagen"><dc:Bounds x="152" y="202" width="36" height="36" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="Handlaggning_di" bpmnElement="Handlaggning" isExpanded="true"><dc:Bounds x="250" y="80" width="1010" height="370" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="HandlaggningInledd_di" bpmnElement="HandlaggningInledd"><dc:Bounds x="290" y="162" width="36" height="36" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="VerifieraAnsokan_di" bpmnElement="VerifieraAnsokan"><dc:Bounds x="390" y="140" width="120" height="80" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="Gateway_Outcome_di" bpmnElement="Gateway_Outcome" isMarkerVisible="true"><dc:Bounds x="575" y="155" width="50" height="50" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="HandlaggarenHandlagger_di" bpmnElement="HandlaggarenHandlagger"><dc:Bounds x="1062" y="162" width="36" height="36" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="SattStatusAwaitingSupplementation_di" bpmnElement="SattStatusAwaitingSupplementation"><dc:Bounds x="540" y="280" width="120" height="80" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="BegarKomplettering_di" bpmnElement="BegarKomplettering"><dc:Bounds x="710" y="280" width="120" height="80" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="AntecknaKomplettering_di" bpmnElement="AntecknaKomplettering"><dc:Bounds x="880" y="280" width="120" height="80" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="KompletteringMottagen_di" bpmnElement="KompletteringMottagen"><dc:Bounds x="1062" y="302" width="36" height="36" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="BeslutFattat_di" bpmnElement="BeslutFattat"><dc:Bounds x="1242" y="202" width="36" height="36" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="RemissSkickad_di" bpmnElement="RemissSkickad"><dc:Bounds x="342" y="432" width="36" height="36" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="SkickaRemiss_di" bpmnElement="SkickaRemiss" isExpanded="true"><dc:Bounds x="430" y="520" width="830" height="380" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="RemissInledd_di" bpmnElement="RemissInledd"><dc:Bounds x="470" y="692" width="36" height="36" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="Gateway_Instans_di" bpmnElement="Gateway_Instans" isMarkerVisible="true"><dc:Bounds x="555" y="685" width="50" height="50" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="BegarYttrandePolisen_di" bpmnElement="BegarYttrandePolisen"><dc:Bounds x="680" y="560" width="140" height="80" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="BegarSamradMiljokontoret_di" bpmnElement="BegarSamradMiljokontoret"><dc:Bounds x="680" y="670" width="140" height="80" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="SkickaTillRemissinstans_di" bpmnElement="SkickaTillRemissinstans"><dc:Bounds x="680" y="780" width="140" height="80" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="AntecknaRemiss_di" bpmnElement="AntecknaRemiss"><dc:Bounds x="920" y="670" width="120" height="80" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="RemissenSkickad_di" bpmnElement="RemissenSkickad"><dc:Bounds x="1122" y="692" width="36" height="36" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="RemissHanterad_di" bpmnElement="RemissHanterad"><dc:Bounds x="1342" y="692" width="36" height="36" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="Gateway_Beviljat_di" bpmnElement="Gateway_Beviljat" isMarkerVisible="true"><dc:Bounds x="1345" y="195" width="50" height="50" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="RegistreraINatev_di" bpmnElement="RegistreraINatev"><dc:Bounds x="1460" y="180" width="120" height="80" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="AntecknaNatev_di" bpmnElement="AntecknaNatev"><dc:Bounds x="1640" y="180" width="120" height="80" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="TillstandRegistrerat_di" bpmnElement="TillstandRegistrerat"><dc:Bounds x="1822" y="202" width="36" height="36" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNShape id="Avslutat_di" bpmnElement="Avslutat"><dc:Bounds x="1352" y="322" width="36" height="36" /></bpmndi:BPMNShape>
+			<bpmndi:BPMNEdge id="Flow_Start_Handlaggning_di" bpmnElement="Flow_Start_Handlaggning"><di:waypoint x="188" y="220" /><di:waypoint x="250" y="220" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Inledd_Verifiera_di" bpmnElement="Flow_Inledd_Verifiera"><di:waypoint x="326" y="180" /><di:waypoint x="390" y="180" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Kompl_ReVerifiera_di" bpmnElement="Flow_Kompl_ReVerifiera"><di:waypoint x="1080" y="338" /><di:waypoint x="1080" y="400" /><di:waypoint x="450" y="400" /><di:waypoint x="450" y="220" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Verifiera_Gateway_di" bpmnElement="Flow_Verifiera_Gateway"><di:waypoint x="510" y="180" /><di:waypoint x="575" y="180" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Outcome_Komplettering_di" bpmnElement="Flow_Outcome_Komplettering"><di:waypoint x="600" y="205" /><di:waypoint x="600" y="280" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Outcome_Handlaggning_di" bpmnElement="Flow_Outcome_Handlaggning"><di:waypoint x="625" y="180" /><di:waypoint x="1062" y="180" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Status_Begar_di" bpmnElement="Flow_Status_Begar"><di:waypoint x="660" y="320" /><di:waypoint x="710" y="320" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Begar_Anteckna_di" bpmnElement="Flow_Begar_Anteckna"><di:waypoint x="830" y="320" /><di:waypoint x="880" y="320" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Anteckna_Vanta_di" bpmnElement="Flow_Anteckna_Vanta"><di:waypoint x="1000" y="320" /><di:waypoint x="1062" y="320" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Fortsatt_Handlaggning_di" bpmnElement="Flow_Fortsatt_Handlaggning"><di:waypoint x="1098" y="180" /><di:waypoint x="1150" y="180" /><di:waypoint x="1150" y="120" /><di:waypoint x="1080" y="120" /><di:waypoint x="1080" y="162" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Remiss_Skicka_di" bpmnElement="Flow_Remiss_Skicka"><di:waypoint x="360" y="468" /><di:waypoint x="360" y="710" /><di:waypoint x="430" y="710" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_RemissInledd_Gateway_di" bpmnElement="Flow_RemissInledd_Gateway"><di:waypoint x="506" y="710" /><di:waypoint x="555" y="710" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Instans_Polisen_di" bpmnElement="Flow_Instans_Polisen"><di:waypoint x="580" y="685" /><di:waypoint x="580" y="600" /><di:waypoint x="680" y="600" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Instans_Miljokontoret_di" bpmnElement="Flow_Instans_Miljokontoret"><di:waypoint x="605" y="710" /><di:waypoint x="680" y="710" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Instans_Ovrig_di" bpmnElement="Flow_Instans_Ovrig"><di:waypoint x="580" y="735" /><di:waypoint x="580" y="820" /><di:waypoint x="680" y="820" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Polisen_Anteckna_di" bpmnElement="Flow_Polisen_Anteckna"><di:waypoint x="820" y="600" /><di:waypoint x="980" y="600" /><di:waypoint x="980" y="670" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Miljokontoret_Anteckna_di" bpmnElement="Flow_Miljokontoret_Anteckna"><di:waypoint x="820" y="710" /><di:waypoint x="920" y="710" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Remissinstans_Anteckna_di" bpmnElement="Flow_Remissinstans_Anteckna"><di:waypoint x="820" y="820" /><di:waypoint x="980" y="820" /><di:waypoint x="980" y="750" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Anteckna_RemissenSkickad_di" bpmnElement="Flow_Anteckna_RemissenSkickad"><di:waypoint x="1040" y="710" /><di:waypoint x="1122" y="710" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_SkickaRemiss_Slut_di" bpmnElement="Flow_SkickaRemiss_Slut"><di:waypoint x="1260" y="710" /><di:waypoint x="1342" y="710" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Beslut_Gateway_di" bpmnElement="Flow_Beslut_Gateway"><di:waypoint x="1278" y="220" /><di:waypoint x="1345" y="220" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Beviljat_Natev_di" bpmnElement="Flow_Beviljat_Natev"><di:waypoint x="1395" y="220" /><di:waypoint x="1460" y="220" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_InteBeviljat_Avslutat_di" bpmnElement="Flow_InteBeviljat_Avslutat"><di:waypoint x="1370" y="245" /><di:waypoint x="1370" y="322" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_Natev_Anteckna_di" bpmnElement="Flow_Natev_Anteckna"><di:waypoint x="1580" y="220" /><di:waypoint x="1640" y="220" /></bpmndi:BPMNEdge>
+			<bpmndi:BPMNEdge id="Flow_AntecknaNatev_Slut_di" bpmnElement="Flow_AntecknaNatev_Slut"><di:waypoint x="1760" y="220" /><di:waypoint x="1822" y="220" /></bpmndi:BPMNEdge>
 		</bpmndi:BPMNPlane>
 	</bpmndi:BPMNDiagram>
 </bpmn:definitions>

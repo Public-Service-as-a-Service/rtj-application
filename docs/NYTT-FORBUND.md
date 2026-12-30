@@ -90,6 +90,6 @@ Gå igenom steg 3 igen, och ordna säkerhetskopiering av volymerna `db-106`, `op
 - Guiden är provad från en tom server med ett påhittat förbund i test, med påhittade svar i stället för plattformen (WSO2, Eneo) och med testinloggning.
   SAML, BankID, Lantmäteriet och produktion är inte provade.
 - Sidorna visar "Under utveckling" överst, även i produktion.
-- Bara egen sotning har en färdig process. Processerna för brandfarlig och explosiv vara väntar på meddelanden som webben inte skickar än.
+- Bara egen sotning har en färdig process. Processerna för brandfarlig och explosiv vara körs bara i utveckling, eftersom deras kopplingar till polisen, miljökontoren, övriga remissinstanser och NATEV är simulerade.
 - Några funktioner är simulerade, till exempel registrering i NATEV och överlämning av överklaganden. De får inte användas skarpt.
 - Exempeltexter i API-beskrivningarna nämner Sundsvall. De syns inte för användarna.

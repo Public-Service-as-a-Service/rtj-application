@@ -50,5 +50,25 @@
 	{
 		"id": "se.sundsvall.operaton.RtjVerifyExplosivVara",
 		"name": "Rtj Verify Explosiv Vara"
+	},
+	{
+		"id": "se.sundsvall.operaton.RtjAddNote",
+		"name": "Rtj Add Note"
+	},
+	{
+		"id": "se.sundsvall.operaton.PolisenRequestStatement",
+		"name": "Polisen Request Statement"
+	},
+	{
+		"id": "se.sundsvall.operaton.MiljokontoretRequestConsultation",
+		"name": "Miljokontoret Request Consultation"
+	},
+	{
+		"id": "se.sundsvall.operaton.RemissinstansSendRemiss",
+		"name": "Remissinstans Send Remiss"
+	},
+	{
+		"id": "se.sundsvall.operaton.NatevRegisterPermit",
+		"name": "Natev Register Permit"
 	}
 ]

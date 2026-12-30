@@ -12,6 +12,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.ComponentScan;
 import se.sundsvall.operaton.workers.messaging.configuration.MessagingProperties;
 import se.sundsvall.operaton.workers.rtjmanagement.configuration.RtjManagementProperties;
+import se.sundsvall.operaton.workers.simulated.SimulationProperties;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -87,10 +88,29 @@ class EnvironmentSettingsTest {
 	}
 
 	@Test
-	void onlyDevelopmentDeploysAtStartupAndOnlyEgensotning() {
-		environment("utveckling", "EPOST_OMDIRIGERAS_TILL=" + OWN).run(context -> assertThat(context.getEnvironment().getProperty("operaton.deploy-at-startup")).isEqualTo("bpmn/egensotning.bpmn"));
+	void onlyDevelopmentDeploysAtStartup() {
+		environment("utveckling", "EPOST_OMDIRIGERAS_TILL=" + OWN).run(context -> assertThat(context.getEnvironment().getProperty("operaton.deploy-at-startup")).isEqualTo("bpmn/egensotning.bpmn,bpmn/brandfarlig-vara.bpmn,bpmn/explosiv-vara.bpmn"));
 		environment("test", "EPOST_OMDIRIGERAS_TILL=" + OWN).run(context -> assertThat(context.getEnvironment().getProperty("operaton.deploy-at-startup")).isEmpty());
 		environment("produktion").run(context -> assertThat(context.getEnvironment().getProperty("operaton.deploy-at-startup")).isEmpty());
+	}
+
+	/** An environment with real errands must never get a made-up answer from the police or NATEV. */
+	@Test
+	void onlyDevelopmentSimulatesOtherSystems() {
+		assertThat(getSimulatedSystems("utveckling", "EPOST_OMDIRIGERAS_TILL=" + OWN)).containsExactly("polisen", "miljokontoret", "remissinstans", "natev");
+		assertThat(getSimulatedSystems("test", "EPOST_OMDIRIGERAS_TILL=" + OWN)).isEmpty();
+		assertThat(getSimulatedSystems("produktion")).isEmpty();
+	}
+
+	private static List<String> getSimulatedSystems(final String profile, final String... variables) {
+		final var systems = new ArrayList<String>();
+		environment(profile, variables).withUserConfiguration(SimulationSettings.class)
+			.run(context -> systems.addAll(context.getBean(SimulationProperties.class).systems()));
+		return systems;
+	}
+
+	@EnableConfigurationProperties(SimulationProperties.class)
+	static class SimulationSettings {
 	}
 
 	@ParameterizedTest

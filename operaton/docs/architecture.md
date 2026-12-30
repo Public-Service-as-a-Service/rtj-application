@@ -6,7 +6,7 @@ REST API. The service tasks in those models are external tasks, and the workers 
 too, calling rtj-management and Messaging.
 
 rtj-management starts the processes and correlates messages to them. In the prototype (`docker-compose.yml`) the
-calls pass through `mockgw/`, which forwards egensotning to this service and simulates the other two processes.
+calls pass through `mockgw/`, which forwards them to this service.
 
 ## Modules
 
@@ -19,6 +19,7 @@ calls pass through `mockgw/`, which forwards egensotning to this service and sim
 | `operaton-decision`              | `/decision-definitions`: read and evaluate DMN decisions                                                                                           |
 | `operaton-workers`               | The worker framework (`AbstractTopicWorker`, `@TopicWorker`, `TopicRegistry`), the topic catalog at `/topics` and the example `log-message` worker |
 | `operaton-workers-<integration>` | One module per external system: its Feign client, its configuration and the workers that call it. See [integrations/](integrations/)               |
+| `operaton-workers-simulated`     | Stand-ins for the systems that have no integration yet. See [integrations/simulated.md](integrations/simulated.md)                                 |
 | `operaton-webapp`                | Operaton Cockpit, Tasklist and Admin (`operaton-bpm-spring-boot-starter-webapp`). Leave the dependency out of `operaton-app` to run without them   |
 
 Each module registers itself through `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`
@@ -43,6 +44,8 @@ and a `*AutoConfiguration` class that component-scans its own package.
   15 seconds after the first failure and doubling up to 5 minutes, which rides out about 4 minutes of downtime. After
   the last attempt the engine raises an incident and the instance shows up in Cockpit. A `NonRetryableTaskException`
   skips the retries and becomes an incident at once. A missing or wrongly typed required variable throws one.
+- **A message is tried again when it collides.** A worker that completes a step in the same instance makes the engine
+  reject the message. `MessageService` retries it for about 5 seconds.
 - **A string variable holds at most 4000 characters.** The engine stores it in a `varchar(4000)` column. A longer
   value fails with the variable's name instead of a persistence error: `AbstractTopicWorker` checks a worker's output,
   and `VariableSizeGuardPlugin` in `operaton-app` checks every other write. Keep large data in the service that owns
@@ -91,7 +94,12 @@ so Cockpit cannot be opened directly in a browser.
 | `rtj-add-errand-decision`                                 | [RtjManagement](integrations/rtj-management.md) | Records a decision on the errand                                       |
 | `rtj-notify-case-workers`                                 | [RtjManagement](integrations/rtj-management.md) | Notifies the configured case workers about the errand                  |
 | `rtj-create-remiss`                                       | [RtjManagement](integrations/rtj-management.md) | Sends a remiss on the errand                                           |
+| `rtj-add-note`                                            | [RtjManagement](integrations/rtj-management.md) | Adds a note to the errand's history                                    |
 | `rtj-create-permit`, `rtj-revoke-permit`                  | [RtjManagement](integrations/rtj-management.md) | Issues a permit, or revokes the active permits on the errand           |
+| `polisen-request-statement`                               | [Simulated](integrations/simulated.md)          | Asks the police for a statement                                        |
+| `miljokontoret-request-consultation`                      | [Simulated](integrations/simulated.md)          | Consults the environmental office                                      |
+| `remissinstans-send-remiss`                               | [Simulated](integrations/simulated.md)          | Sends a remiss to any other authority                                  |
+| `natev-register-permit`                                   | [Simulated](integrations/simulated.md)          | Registers a permit in the national register of explosives permits      |
 
 ### Adding a worker
 
@@ -104,6 +112,19 @@ so Cockpit cannot be opened directly in a browser.
 
 Each worker fetches up to 10 tasks per run and locks them for 60 seconds. ShedLock, through `@Dept44Scheduled`, keeps
 two instances of the service from polling the same topic at once.
+
+## Who drives the permit processes
+
+The case worker drives brandfarlig vara and explosiv vara in `web/`, in any order, and the process follows. `web/` records
+the decision, the permit, the documents and the emails about them, so the models must not do it a second time.
+
+|         Message          |               Sent when                |                                     The process                                     |
+|--------------------------|----------------------------------------|-------------------------------------------------------------------------------------|
+| `komplettering-received` | The applicant has sent in a supplement | Verifies the application again if it asked for the supplement itself                |
+| `remiss-skickad`         | The case worker has sent a remiss      | Sends it to the recipient's system and notes the reference. Several can run at once |
+| `beslut-fattat`          | The decision is recorded in `web/`     | Stops whatever it is doing, registers a granted explosives permit in NATEV and ends |
+
+A message sets its variables on the whole instance, so the remiss subprocess takes its own copies when it starts.
 
 ## Deploying models
 
@@ -118,8 +139,8 @@ The rescue service's models are in `operaton-app/src/main/resources/bpmn/`:
 rtj-management looks a process up by its name, so a renamed process no longer starts. `ProcessModelsIT` deploys the
 three models and runs them through the engine, once for each of two rescue services.
 
-`StartupDeployment` deploys the models listed in `operaton.deploy-at-startup`. Only the profile `utveckling` lists one,
-egensotning. An unchanged file gives no new version. Other models reach the engine through
+`StartupDeployment` deploys the models listed in `operaton.deploy-at-startup`. Only the profile `utveckling` lists
+any, all three. An unchanged file gives no new version. Other models reach the engine through
 `POST /{municipalityId}/deployments`, or from the modeler in [`operaton-modeler`](../../operaton-modeler/).
 A model changed in the modeler must be saved back to its file here, or the next deployment from the file undoes it.
 

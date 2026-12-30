@@ -56,7 +56,12 @@ class RegisteredTopicsTest {
 		assertThat(registeredTopics).containsExactlyInAnyOrder(
 			"send-email",
 			"send-sms",
+			"miljokontoret-request-consultation",
+			"natev-register-permit",
+			"polisen-request-statement",
+			"remissinstans-send-remiss",
 			"rtj-add-errand-decision",
+			"rtj-add-note",
 			"rtj-create-permit",
 			"rtj-create-remiss",
 			"rtj-notify-case-workers",

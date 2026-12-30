@@ -18,6 +18,7 @@ import { tillsynLage } from '@services/tillsyn.service';
 import { TillsynController } from '@controllers/tillsyn.controller';
 import { egetBeslut, personbeslut } from '@services/personbeslut.service';
 import { NotisService } from '@services/notis.service';
+import { natevHinder, ProcessService } from '@services/process.service';
 import { arChef, sekretessFor } from '@services/behorighet.service';
 import { AnlaggningService } from '@services/anlaggning.service';
 import { UploadFile } from '@services/errand.service';
@@ -55,6 +56,7 @@ export class TillstandController {
   private readonly tillstand = new TillstandService();
   private readonly dokument = new DokumentService();
   private readonly notiser = new NotisService();
+  private readonly process = new ProcessService();
 
   /** Ladda upp filer och spara i vilket sammanhang de hör hemma, som en händelse i ärendet. */
   private async handlingar(id: string, filerna: UploadFile[], sammanhang: Sammanhang, author: string, extra: { remissId?: string; handlingstyp?: string; text?: string } = {}): Promise<Handling[]> {
@@ -294,6 +296,7 @@ export class TillstandController {
     // Statusen visar vad ärendet väntar på: polisens yttrande (explosiv vara) eller samråd (brandfarlig vara).
     if (errand.typeSlug === 'EXPLOSIV_VARA' && instans === 'POLIS') await this.status(errand, 'AWAITING_POLICE_STATEMENT');
     if (errand.typeSlug === 'BRANDFARLIG_VARA') await this.status(errand, 'AWAITING_CONSULTATION');
+    await this.process.remissSkickad(id, { instans, recipient, dueAt: falt(req, 'dueAt')!, remissId });
     return { ok: true };
   }
 
@@ -532,6 +535,8 @@ export class TillstandController {
     await this.notiser.skapaTill(id, [handlaggare.id, errand.assignedUserId], `Beslut fattat i ${errand.errandNumber ?? 'ärendet'}: ${u.text.toLowerCase()}${granskare ? ` (granskat av ${granskare.namn})` : ''}`, av, 'UPDATE', 'DECISION');
     await this.notiser.skapa(id, errand.reporterUserId, `Beslut i ditt ärende ${errand.errandNumber ?? ''}: ${u.text.toLowerCase()}`, av, 'UPDATE', 'DECISION');
     await this.notiser.epost(errand.applicantEmail, `Beslut i ditt ärende ${errand.errandNumber ?? ''}`, `Räddningstjänsten har fattat beslut i ditt ärende: ${u.text.toLowerCase()}.\n\nBeslutet finns på Mina sidor.`);
+    // Processen registrerar beviljade tillstånd för explosiv vara i NATEV och avslutas.
+    await this.process.beslutFattat(id, bifall, bifall && explosiv);
   }
 
   /**
@@ -565,13 +570,16 @@ export class TillstandController {
     return { ok: true };
   }
 
-  /** Uppföljning: registrering i NATEV för explosiv vara (kopplingen är simulerad i demon). */
+  /** Uppföljning: registrering i NATEV för hand, när processen inte har gjort det (kopplingen är simulerad i demon). */
   @Post('/admin/tillstand/:id/natev')
   @UseBefore(authMiddleware, adminMiddleware, editorMiddleware)
   async natev(@Param('id') id: string, @Req() req: Request) {
     const errand = await this.arende(id, true);
     const u = this.user(req);
     if (errand.status !== 'DECIDED' || errand.typeSlug !== 'EXPLOSIV_VARA') throw new HttpException(409, 'Registrering i NATEV gäller beviljade tillstånd för explosiv vara');
+    const lage = raknaLage(errand, await this.errands.getNotes(id), [], []);
+    const hinder = natevHinder(lage.uppfoljning.natev, lage.beslut?.tid);
+    if (hinder) throw new HttpException(409, hinder);
     const referens = `NATEV-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
     await this.tillstand.handelse(id, { typ: 'NATEV', referens, datum: idag(), av: u.id, avNamn: u.namn }, `Tillståndet och godkända föreståndare, deltagare och lämpliga PBI registrerade i NATEV (${referens}, simulerat).`, u.namn);
     return { ok: true };

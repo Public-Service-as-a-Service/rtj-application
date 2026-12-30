@@ -14,6 +14,7 @@ All paths are under `/{municipalityId}/{namespace}/errands/{errandId}`.
 |------------------------------------------------|--------------------------------------|
 | `PATCH` on the errand                          | `rtj-update-errand`                  |
 | `POST /decisions`                              | `rtj-add-errand-decision`            |
+| `POST /notes`                                  | `rtj-add-note`                       |
 | `POST /notifications`                          | `rtj-notify-case-workers`            |
 | `POST /egensotning-details/verify`             | `rtj-verify-egensotning`             |
 | `POST /egensotning-details/validate-documents` | `rtj-validate-egensotning-documents` |
