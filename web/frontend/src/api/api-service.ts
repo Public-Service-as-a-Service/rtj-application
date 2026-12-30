@@ -752,7 +752,7 @@ export interface TillsynHandelse {
   typ: string; tid: string; av?: string; avNamn?: string; datum?: string; text?: string; lagar?: string[]; subtyp?: string; anlaggningId?: string;
   punkter?: { id: string; resultat: 'OK' | 'BRIST' | 'EJ_AKTUELLT'; anteckning?: string }[]; narvarande?: string; frist?: string;
   bilagor?: TillstandHandling[]; utfallKod?: string; motivering?: string; krav?: { bristId: string; krav: string; atgardstid: string }[]; godkand?: boolean; granskare?: string;
-  belopp?: string; bristId?: string;
+  belopp?: string; bristId?: string; utanKommunicering?: string; stod?: string; sammanhang?: string;
 }
 export interface TillsynUppfoljning {
   bristId: string; krav?: string; atgardstid?: string; passerad: boolean; lage: 'OPPEN' | 'INSKICKAD' | 'GODKAND' | 'EJ_GODTAGEN';
@@ -773,6 +773,10 @@ export interface TillsynLage {
   vitesforslag: TillsynHandelse | null;
   avslut: TillsynHandelse | null;
   kommuniceringPasserad: boolean;
+  okommunicerade: string[];
+  /** Vad som hindrar föreläggande, förbud och återkallelse. */
+  beslutshinder: string | null;
+  utskick: TillsynHandelse | null;
   checklista: { omrade: string; punkter: { id: string; text: string; slag: string }[] }[];
   utfall: Record<string, { text: string; granskas: boolean; uppfoljning: boolean; baraLbe?: boolean }>;
 }

@@ -34,7 +34,7 @@ export function narmasteFrist(e: Errand, notes: Note[]): Frist | null {
   }
   if (e.typeSlug === 'TILLSYN') {
     const t = tillsynLage(notes);
-    if (e.status === 'AWAITING_STATEMENT' && t.kommunicering?.frist) kandidater.push({ datum: t.kommunicering.frist, text: 'Kommuniceringsfrist' });
+    if (!t.beslut && t.kommunicering?.frist) kandidater.push({ datum: t.kommunicering.frist, text: 'Kommuniceringsfrist' });
     for (const u of t.uppfoljning.filter(x => x.lage !== 'GODKAND' && x.atgardstid)) kandidater.push({ datum: u.atgardstid!, text: 'Åtgärdstid' });
   }
   return kandidater.sort((a, b) => a.datum.localeCompare(b.datum))[0] ?? null;

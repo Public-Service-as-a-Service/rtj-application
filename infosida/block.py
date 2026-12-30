@@ -145,12 +145,12 @@ BLOCK = [
 
 ### Kommunicering och yttrande
 
-- [ ] Skicka kommuniceringen. Fristen ska bli tio arbetsdagar, eftersom tillsynen gäller LBE.
+- [ ] Fyll i verksamhetens e-postadress och spara. Skicka kommuniceringen. Fristen ska bli tio arbetsdagar, eftersom tillsynen gäller LBE.
 - [ ] Logga in som Karin. TS-Böle visar bristerna och sista dag att yttra sig. Skriv ett yttrande och bifoga ett foto.
 
 ### Föreläggande med kvalitetsgranskning
 
-- [ ] Logga in som Hampus. Notisen visar yttrandet. Välj Föreläggande och skriv krav för varje brist. Sätt åtgärdstiden för den ena bristen till igår, så att vite kan provas. Skicka till kvalitetsgranskning.
+- [ ] Logga in som Hampus. Notisen visar yttrandet. Välj Föreläggande. Tjänsten ska säga att beslutet får vänta tills svarstiden har gått ut. Markera att beslutet måste fattas omedelbart och skriv ett skäl, så att testet kan fortsätta. Skriv krav för varje brist. Sätt åtgärdstiden för den ena bristen till igår, så att vite kan provas. Skicka till kvalitetsgranskning.
 - [ ] Logga in som Tilda och godkänn. TS-Böle ska gå till uppföljning, och anläggningens senaste tillsyn ska vara uppdaterad.
 
 ### Uppföljning

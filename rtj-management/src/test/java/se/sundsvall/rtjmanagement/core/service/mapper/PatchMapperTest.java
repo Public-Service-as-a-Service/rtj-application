@@ -11,9 +11,9 @@ class PatchMapperTest {
 	@Test
 	void changesGivenValues() {
 		assertThat(PatchMapper.patchErrand(ErrandEntity.create().withId("id"), PatchErrand.create()
-			.withTitle("title").withStatus("status").withDescription("description").withPriority("HIGH").withReporterUserId("reporter").withAssignedUserId("assigned")))
+			.withTitle("title").withStatus("status").withDescription("description").withPriority("HIGH").withReporterUserId("reporter").withAssignedUserId("assigned").withApplicantEmail("anna@example.org")))
 			.isEqualTo(ErrandEntity.create().withId("id")
-				.withTitle("title").withStatus("status").withDescription("description").withPriority("HIGH").withReporterUserId("reporter").withAssignedUserId("assigned"));
+				.withTitle("title").withStatus("status").withDescription("description").withPriority("HIGH").withReporterUserId("reporter").withAssignedUserId("assigned").withApplicantEmail("anna@example.org"));
 	}
 
 	@Test

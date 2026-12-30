@@ -24,6 +24,7 @@ public final class PatchMapper {
 		ofNullable(patch.getPriority()).ifPresent(entity::setPriority);
 		ofNullable(patch.getReporterUserId()).ifPresent(entity::setReporterUserId);
 		ofNullable(patch.getAssignedUserId()).ifPresent(entity::setAssignedUserId);
+		ofNullable(patch.getApplicantEmail()).ifPresent(entity::setApplicantEmail);
 		return entity;
 	}
 }

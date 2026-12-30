@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,8 +23,11 @@ import se.sundsvall.dept44.problem.violations.ConstraintViolationProblem;
 import se.sundsvall.rtjmanagement.meddelanden.api.model.EmailRequest;
 import se.sundsvall.rtjmanagement.meddelanden.api.model.EmailResult;
 import se.sundsvall.rtjmanagement.meddelanden.service.Epost;
+import se.sundsvall.rtjmanagement.meddelanden.service.Epost.Bilaga;
 import se.sundsvall.rtjmanagement.meddelanden.service.MeddelandeService;
 
+import static java.util.Collections.emptyList;
+import static java.util.Optional.ofNullable;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 import static org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON_VALUE;
 import static org.springframework.http.ResponseEntity.ok;
@@ -56,7 +60,13 @@ class EmailResource {
 		@Parameter(name = "namespace", description = "Namespace", example = "EGENSOTNING") @Pattern(regexp = NAMESPACE_REGEXP, message = NAMESPACE_VALIDATION_MESSAGE) @PathVariable final String namespace,
 		@Valid @RequestBody final EmailRequest request) {
 
-		final var messageId = service.skickaEpost(municipalityId, new Epost(request.emailAddress(), request.subject(), request.message()));
+		final var messageId = service.skickaEpost(municipalityId, new Epost(request.emailAddress(), request.subject(), request.message(), bilagor(request)));
 		return ok(new EmailResult(messageId.orElse(null)));
+	}
+
+	private static List<Bilaga> bilagor(final EmailRequest request) {
+		return ofNullable(request.attachments()).orElse(emptyList()).stream()
+			.map(bilaga -> new Bilaga(bilaga.name(), bilaga.contentType(), bilaga.content()))
+			.toList();
 	}
 }

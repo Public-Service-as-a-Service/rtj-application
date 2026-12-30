@@ -3,7 +3,7 @@ import { Utskick } from "@/components/tillstand/Utskick";
 import { Tidslinje } from "@/components/Tidslinje";
 import { useState } from "react";
 import {
-  Alert, Box, Button, Chip, Divider, FormControlLabel, Link, MenuItem, Paper, Radio, RadioGroup, Stack, TextField, Typography,
+  Alert, Box, Button, Checkbox, Chip, Divider, FormControlLabel, Link, MenuItem, Paper, Radio, RadioGroup, Stack, TextField, Typography,
 } from "@mui/material";
 import { CheckCircle, RadioButtonUnchecked } from "@mui/icons-material";
 import type { ErrandDetail, TillsynLage, TillstandHandling } from "@/api/api-service";
@@ -49,12 +49,12 @@ function Lankar({ lista, url }: { lista?: TillstandHandling[]; url: (id: string)
 }
 
 /** Förslag på motivering per utfall, som handläggaren justerar. */
-function motiveringFor(utfall: string, antalBrister: number): string {
+function motiveringFor(utfall: string, antalBrister: number, kommunicerat = true): string {
   switch (utfall) {
     case "AVSKRIVNING_INGA_BRISTER": return "Vid tillsynen framkom inga brister i brandskyddet. Ärendet avskrivs.";
     case "AVSKRIVNING_ATGARDADE": return "De brister som framkom vid tillsynen har åtgärdats inom kommuniceringsfristen. Ärendet avskrivs.";
     case "AVSKRIVNING_NASTA_TILLSYN": return "Bristerna är av mindre omfattning och följs upp vid nästa tillsyn. Ärendet avskrivs.";
-    case "FORELAGGANDE": return `Vid tillsynen framkom ${antalBrister === 1 ? "en brist" : `${antalBrister} brister`} som innebär att brandskyddet inte är skäligt. Verksamheten har inte åtgärdat bristerna inom kommuniceringsfristen. Räddningstjänsten förelägger därför verksamheten att åtgärda bristerna.`;
+    case "FORELAGGANDE": return `Vid tillsynen framkom ${antalBrister === 1 ? "en brist" : `${antalBrister} brister`} som innebär att brandskyddet inte är skäligt.${kommunicerat ? " Verksamheten har inte åtgärdat bristerna inom kommuniceringsfristen." : ""} Räddningstjänsten förelägger därför verksamheten att åtgärda bristerna.`;
     case "FORBUD": return "Vid tillsynen framkom brister som innebär en omedelbar risk för liv och hälsa. Verksamheten förbjuds att bedriva verksamheten tills bristerna är åtgärdade.";
     case "ATERKALLELSE": return "Verksamheten har inte följt villkoren i tillståndet och har inte åtgärdat bristerna. Tillståndet återkallas.";
     default: return "";
@@ -85,6 +85,12 @@ function Panel({ data, onAndrad }: { data: ErrandDetail; onAndrad: () => void })
   const [utfall, setUtfall] = useState(lage.brister.length ? "AVSKRIVNING_ATGARDADE" : "AVSKRIVNING_INGA_BRISTER");
   const [motivering, setMotivering] = useState(motiveringFor(lage.brister.length ? "AVSKRIVNING_ATGARDADE" : "AVSKRIVNING_INGA_BRISTER", lage.brister.length));
   const [krav, setKrav] = useState<Record<string, { krav: string; atgardstid: string }>>({});
+  const [epost, setEpost] = useState(data.errand.applicantEmail ?? "");
+  const [annatSatt, setAnnatSatt] = useState("");
+  const [igen, setIgen] = useState(false);
+  const [utanKomm, setUtanKomm] = useState(false);
+  const [utanKommSkal, setUtanKommSkal] = useState("");
+  const [stod, setStod] = useState("");
   const [kommentar, setKommentar] = useState("");
   const [bedKommentar, setBedKommentar] = useState<Record<string, string>>({});
   const [vite, setVite] = useState({ belopp: "10 000 kronor", text: "" });
@@ -98,6 +104,11 @@ function Panel({ data, onAndrad }: { data: ErrandDetail; onAndrad: () => void })
   const forslag = lage.forslag;
   const harProtokoll = !!lage.protokoll || !!lage.platsbesok.utanBesok;
   const kraverKrav = !!lage.utfall[utfall]?.uppfoljning;
+  // Föreläggande, förbud och återkallelse kräver brister som är kommunicerade, eller ett skäl till undantag.
+  const hinder = lage.utfall[utfall]?.granskas ? lage.beslutshinder : null;
+  const undantag = !!hinder && lage.brister.length > 0 && utanKomm;
+  const stoppad = !!hinder && !(undantag && utanKommSkal.trim());
+  const visaKommunicering = !beslutad && !forslag && lage.brister.length > 0 && (!lage.kommunicering || lage.okommunicerade.length > 0 || igen);
   const allaPunkter = lage.checklista.flatMap((o) => o.punkter.map((p) => p.id));
   const obedomdaNu = allaPunkter.filter((p) => !punkter[p]?.resultat).length;
   const sparadeBedomda = new Set((lage.protokoll?.punkter ?? []).map((p) => p.id));
@@ -117,6 +128,8 @@ function Panel({ data, onAndrad }: { data: ErrandDetail; onAndrad: () => void })
     : !lage.platsbesok.bokat && !lage.platsbesok.utanBesok ? "Boka platsbesök"
     : !harProtokoll ? "Fyll i protokollet"
     : lage.brister.length > 0 && !lage.kommunicering ? "Kommunicera bristerna med verksamheten"
+    : !forslag && lage.okommunicerade.length > 0 ? "Kommunicera de nya bristerna med verksamheten"
+    : !forslag && lage.kommunicering && !lage.kommuniceringPasserad ? `Vänta på verksamhetens yttrande till och med ${sv(lage.kommunicering.frist)}`
     : !forslag ? "Fatta beslut"
     : forslag.av === jag ? "Vänta på kvalitetsgranskning av en kollega" : "Kvalitetsgranska beslutsförslaget";
 
@@ -130,6 +143,16 @@ function Panel({ data, onAndrad }: { data: ErrandDetail; onAndrad: () => void })
       {!kanAndra && <Alert severity="warning" sx={{ mb: 2 }}>Du har läsbehörighet och kan inte handlägga.</Alert>}
       {fel && <Alert severity="error" role="status" sx={{ mb: 2 }}>{fel}</Alert>}
       <Stack divider={<Divider flexItem />}>
+        <Steg klar={!!data.errand.applicantEmail} rubrik="Verksamhetens e-postadress">
+          <Stack spacing={1}>
+            <Typography variant="body2">Kommuniceringen och besluten skickas hit.</Typography>
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+              <TextField size="small" type="email" label="E-postadress" value={epost} onChange={(e) => setEpost(e.target.value)} sx={{ minWidth: 300 }} />
+              <Button size="small" variant="outlined" disabled={avst || !epost.trim() || epost.trim() === data.errand.applicantEmail} onClick={() => gor(() => tillsynSteg(id, "epost", { epost: epost.trim() }))}>Spara adressen</Button>
+            </Stack>
+          </Stack>
+        </Steg>
+
         <Steg klar={!!lage.platsbesok.bokat || !!lage.platsbesok.utanBesok} rubrik="Platsbesök">
           {lage.platsbesok.utanBesok ? <Typography variant="body2">Tillsyn utan platsbesök: {lage.platsbesok.utanBesok}</Typography> : (
             <Stack spacing={1}>
@@ -239,10 +262,10 @@ function Panel({ data, onAndrad }: { data: ErrandDetail; onAndrad: () => void })
           </Stack>
         </Steg>
 
-        <Steg klar={!!lage.kommunicering} rubrik="Kommunicering med verksamheten">
-          {lage.kommunicering ? (
-            <Stack spacing={1}>
-              <Typography variant="body2">Skickad {sv(lage.kommunicering.tid)}. Yttrande senast {sv(lage.kommunicering.frist)}.</Typography>
+        <Steg klar={!!lage.kommunicering && lage.okommunicerade.length === 0} rubrik="Kommunicering med verksamheten">
+          {lage.kommunicering && (
+            <Stack spacing={1} sx={{ mb: visaKommunicering ? 2 : 0 }}>
+              <Typography variant="body2">Skickad {sv(lage.kommunicering.tid)}{lage.kommunicering.sammanhang ? ` (${lage.kommunicering.sammanhang})` : ""}. Yttrande senast {sv(lage.kommunicering.frist)}.</Typography>
               <Lankar lista={lage.kommunicering.bilagor} url={(aid) => adminAttachmentDownloadUrl(id, aid)} />
               {lage.yttranden.length === 0 && <Typography variant="body2" color="text.secondary">Verksamheten har inte yttrat sig ännu.</Typography>}
               {lage.yttranden.map((y) => (
@@ -251,15 +274,20 @@ function Panel({ data, onAndrad }: { data: ErrandDetail; onAndrad: () => void })
                   <Lankar lista={y.bilagor} url={(aid) => adminAttachmentDownloadUrl(id, aid)} />
                 </Box>
               ))}
+              {lage.okommunicerade.length > 0 && !beslutad && <Alert severity="warning">Brister har lagts till eller ändrats sedan kommuniceringen skickades. Kommunicera igen.</Alert>}
+              {!visaKommunicering && !beslutad && !forslag && lage.brister.length > 0 && <Box><Button size="small" disabled={avst} onClick={() => setIgen(true)}>Kommunicera igen</Button></Box>}
             </Stack>
-          ) : lage.brister.length === 0 ? (
+          )}
+          {!lage.kommunicering && lage.brister.length === 0 && (
             <Typography variant="body2" color="text.secondary">Behövs bara när tillsynen har brister.</Typography>
-          ) : (
+          )}
+          {visaKommunicering && (
             <Stack spacing={1}>
-              <Typography variant="body2">Verksamheten får protokollet och bristerna och kan yttra sig {lage.lagar.includes("LBE") ? "inom tio arbetsdagar" : "inom två veckor"}.</Typography>
+              <Typography variant="body2">Verksamheten får bristerna och kan yttra sig {lage.lagar.includes("LBE") ? "inom tio arbetsdagar" : "inom två veckor"}.</Typography>
               <TextField size="small" multiline minRows={2} label="Meddelande till verksamheten (valfritt)" value={kommText} onChange={(e) => setKommText(e.target.value)} />
-              <Box><Button size="small" variant="contained" disabled={avst || !harProtokoll || obedomdaSparat > 0} onClick={() => gor(() => tillsynSteg(id, "kommunicering", { text: kommText }))}>Skicka kommunicering</Button>
-                <Saknas lista={[!harProtokoll && "sparat protokoll", obedomdaSparat > 0 && `bedömning av ${obedomdaSparat} kontrollpunkter i det sparade protokollet`]} /></Box>
+              {!data.errand.applicantEmail && <TextField size="small" label="Skickas på annat sätt, till exempel brev" helperText="Fyll i bara om verksamheten saknar e-post. Du skickar då dokumentet själv." value={annatSatt} onChange={(e) => setAnnatSatt(e.target.value)} />}
+              <Box><Button size="small" variant="contained" disabled={avst || !harProtokoll || obedomdaSparat > 0 || (!data.errand.applicantEmail && !annatSatt.trim())} onClick={() => gor(() => tillsynSteg(id, "kommunicering", { text: kommText, annatSatt }), () => setIgen(false))}>{data.errand.applicantEmail ? "Skicka kommunicering" : "Registrera kommunicering"}</Button>
+                <Saknas lista={[!data.errand.applicantEmail && !annatSatt.trim() && "e-postadress, eller hur den skickas", !harProtokoll && "sparat protokoll", obedomdaSparat > 0 && `bedömning av ${obedomdaSparat} kontrollpunkter i det sparade protokollet`]} /></Box>
             </Stack>
           )}
         </Steg>
@@ -274,13 +302,17 @@ function Panel({ data, onAndrad }: { data: ErrandDetail; onAndrad: () => void })
                 <Typography key={k.bristId} variant="body2">{i + 1}. {lage.brister.find((b) => b.id === k.bristId)?.beskrivning}. Krav: {k.krav}. Senast {sv(k.atgardstid)}.</Typography>
               ))}
               <Link href={adminDecisionPdfUrl(id)} target="_blank" rel="noopener" variant="body2">Öppna beslutet (PDF)</Link>
-
+              {lage.utskick && (lage.utskick.godkand
+                ? <Typography variant="body2">Beslutet skickades med e-post {sv(lage.utskick.tid)}.</Typography>
+                : <Alert severity="warning">Beslutet är inte skickat till verksamheten: {lage.utskick.text}. Skicka det på ett annat sätt.</Alert>)}
             </Stack>
           ) : forslag ? (
             <Stack spacing={1}>
               <Box sx={{ p: 1, bgcolor: "action.hover", borderRadius: 1 }}>
                 <Typography variant="body2"><strong>Förslag av {forslag.avNamn}: {lage.utfall[forslag.utfallKod ?? ""]?.text}</strong></Typography>
                 <Typography variant="body2">Motivering: {forslag.motivering}</Typography>
+                {forslag.utanKommunicering && <Typography variant="body2">Utan kommunicering under hela svarstiden: {forslag.utanKommunicering}</Typography>}
+                {forslag.stod && <Typography variant="body2">Föreskrifter och allmänna råd: {forslag.stod}</Typography>}
                 {(forslag.krav ?? []).map((k, i) => <Typography key={k.bristId} variant="body2">{i + 1}. {k.krav}, senast {sv(k.atgardstid)}</Typography>)}
               </Box>
               {forslag.av === jag ? <Typography variant="body2">Förslaget väntar på kvalitetsgranskning av en kollega.</Typography> : (
@@ -320,11 +352,17 @@ function Panel({ data, onAndrad }: { data: ErrandDetail; onAndrad: () => void })
               )}
               {lage.senasteGranskning?.godkand === false && <Alert severity="warning">Förslaget skickades tillbaka av {lage.senasteGranskning.avNamn}{lage.senasteGranskning.text ? `: ${lage.senasteGranskning.text}` : "."}</Alert>}
               <TextField select size="small" label="Utfall" value={utfall} sx={{ maxWidth: 460 }}
-                onChange={(e) => { setUtfall(e.target.value); setMotivering(motiveringFor(e.target.value, lage.brister.length)); }}>
+                onChange={(e) => { setUtfall(e.target.value); setMotivering(motiveringFor(e.target.value, lage.brister.length, !utanKomm)); }}>
                 {Object.entries(lage.utfall).map(([v, u]) => (
                   <MenuItem key={v} value={v} disabled={(u.baraLbe && !lage.lagar.includes("LBE")) || (v === "AVSKRIVNING_INGA_BRISTER" && lage.brister.length > 0)}>{u.text}</MenuItem>
                 ))}
               </TextField>
+              {hinder && <Alert severity="warning">{hinder}.</Alert>}
+              {hinder && lage.brister.length > 0 && (
+                <FormControlLabel control={<Checkbox size="small" checked={utanKomm} onChange={(e) => { setUtanKomm(e.target.checked); setMotivering(motiveringFor(utfall, lage.brister.length, !e.target.checked)); }} />}
+                  label={<Typography variant="body2">Beslutet måste fattas omedelbart, innan verksamheten har fått yttra sig (25 § förvaltningslagen)</Typography>} />
+              )}
+              {undantag && <TextField required size="small" multiline label="Skäl till att beslutet inte kan vänta" helperText="Skälet granskas av din kollega och står i beslutet." value={utanKommSkal} onChange={(e) => setUtanKommSkal(e.target.value)} />}
               {kraverKrav && lage.brister.map((b, i) => (
                 <Stack key={b.id} direction={{ xs: "column", md: "row" }} spacing={1}>
                   <Typography variant="body2" sx={{ minWidth: 240 }}>{i + 1}. {b.beskrivning}</Typography>
@@ -333,16 +371,17 @@ function Panel({ data, onAndrad }: { data: ErrandDetail; onAndrad: () => void })
                     onChange={(e) => setKrav({ ...krav, [b.id]: { krav: krav[b.id]?.krav ?? "", atgardstid: e.target.value } })} />
                 </Stack>
               ))}
+              {lage.utfall[utfall]?.granskas && <TextField size="small" multiline label="Föreskrifter och allmänna råd som beslutet bygger på" helperText="Lagen läggs till automatiskt." value={stod} onChange={(e) => setStod(e.target.value)} />}
               <TextField required size="small" multiline minRows={3} label="Motivering" value={motivering} onChange={(e) => setMotivering(e.target.value)} />
               <Box>
                 <Button size="small" variant="contained"
-                  disabled={avst || !harProtokoll || obedomdaSparat > 0 || !motivering.trim() || (kraverKrav && lage.brister.some((b) => !krav[b.id]?.krav?.trim()))}
+                  disabled={avst || !harProtokoll || stoppad || obedomdaSparat > 0 || !motivering.trim() || (kraverKrav && lage.brister.some((b) => !krav[b.id]?.krav?.trim()))}
                   onClick={() => gor(() => tillsynSteg(id, "beslutsforslag", {
-                    utfall, motivering, krav: kraverKrav ? lage.brister.map((b) => ({ bristId: b.id, krav: krav[b.id].krav, atgardstid: krav[b.id]?.atgardstid ?? omDagar(60) })) : [],
+                    utfall, motivering, stod, utanKommunicering: undantag ? utanKommSkal : undefined, krav: kraverKrav ? lage.brister.map((b) => ({ bristId: b.id, krav: krav[b.id].krav, atgardstid: krav[b.id]?.atgardstid ?? omDagar(60) })) : [],
                   }))}>
                   {lage.utfall[utfall]?.granskas ? "Skicka till kvalitetsgranskning" : "Fatta beslut"}
                 </Button>
-                <Saknas lista={[!harProtokoll && "sparat protokoll", obedomdaSparat > 0 && `bedömning av ${obedomdaSparat} kontrollpunkter`, !motivering.trim() && "motivering", kraverKrav && lage.brister.some((b) => !krav[b.id]?.krav?.trim()) && "krav för varje brist"]} />
+                <Saknas lista={[!harProtokoll && "sparat protokoll", obedomdaSparat > 0 && `bedömning av ${obedomdaSparat} kontrollpunkter`, undantag && !utanKommSkal.trim() && "skäl till att beslutet inte kan vänta", !motivering.trim() && "motivering", kraverKrav && lage.brister.some((b) => !krav[b.id]?.krav?.trim()) && "krav för varje brist"]} />
                 {lage.utfall[utfall]?.granskas && <Typography variant="caption" sx={{ display: "block", mt: 0.5 }} color="text.secondary">Föreläggande, förbud och återkallelse kvalitetsgranskas av en annan handläggare.</Typography>}
               </Box>
             </Stack>

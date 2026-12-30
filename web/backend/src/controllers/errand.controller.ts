@@ -329,7 +329,7 @@ export class ErrandController {
           notes: synliga.filter(n => n.author === APPLICANT_NOTE_AUTHOR),
           // Verksamheten ser brister och krav först när de har kommunicerats.
           tillsynLage: lage.kommunicering
-            ? { ...lage, protokoll: null, forslag: null, senasteGranskning: null, start: lage.start ? { ...lage.start, av: undefined } : null }
+            ? { ...lage, protokoll: null, forslag: null, senasteGranskning: null, beslutshinder: null, utskick: null, start: lage.start ? { ...lage.start, av: undefined } : null }
             : null,
         };
       }
@@ -861,13 +861,13 @@ export class ErrandController {
       e => e.assignedUserId === jag && e.typeSlug && TILLSTAND_TYPER[e.typeSlug] && e.status !== 'DECIDED' && e.status !== 'REJECTED',
     );
     // Tillsyn: kommuniceringsfristen ute, och åtgärdstider som har passerat under uppföljningen.
-    const minaTillsyner = (sok.errands ?? []).filter(e => e.assignedUserId === jag && e.typeSlug === TILLSYN_TYP && (e.status === 'AWAITING_STATEMENT' || e.status === 'FOLLOW_UP'));
+    const minaTillsyner = (sok.errands ?? []).filter(e => e.assignedUserId === jag && e.typeSlug === TILLSYN_TYP && ['AWAITING_STATEMENT', 'ONGOING', 'FOLLOW_UP'].includes(e.status ?? ''));
     const tillsynsbevakningar = (
       await Promise.all(
         minaTillsyner.map(async e => {
           const t = tillsynLage(await this.errandService.getNotes(e.id!).catch(() => []));
           const ut: { id: string; errandId?: string; description: string; created: string; acknowledged: boolean; bevakning: true }[] = [];
-          if (e.status === 'AWAITING_STATEMENT' && t.kommuniceringPasserad) {
+          if (e.status !== 'FOLLOW_UP' && !t.beslut && !t.forslag && t.kommuniceringPasserad) {
             ut.push({ id: `komm-${e.id}`, errandId: e.id, description: `Kommuniceringsfristen gick ut ${t.kommunicering?.frist}. Gå vidare till beslut.`, created: new Date().toISOString(), acknowledged: false, bevakning: true });
           }
           const passerade = t.uppfoljning.filter(x => x.passerad);
