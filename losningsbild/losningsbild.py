@@ -1,7 +1,7 @@
 """
-Ritar lösningsbilden (public/losningsbild.html): alla delar i lösningen och vad som är byggt, simulerat eller saknas.
+Ritar lösningsbilden (losningsbild.html): alla delar i lösningen och vad som är byggt, simulerat eller saknas.
 
-Bilden läses ur koden varje gång containern byggs (se Dockerfile). Varje del har regler som pekar på rader i koden.
+Bilden läses ur koden varje gång rtjp-proxy byggs (se proxy/Dockerfile) och visas på /losningsbild, bara i utveckling. Varje del har regler som pekar på rader i koden.
 Den första regeln som stämmer avgör märkningen och texten. Stämmer ingen visas delen som "Behöver kontrolleras",
 i stället för med en gammal uppgift. Det som inte går att läsa ur koden är Manuell, med datum för senaste kontroll.
 
@@ -15,10 +15,8 @@ from dataclasses import dataclass, field
 from html import escape
 from pathlib import Path
 
-from ram import ram
-
 ROT = Path(__file__).resolve().parent.parent
-UT = Path(__file__).resolve().parent / "public" / "losningsbild.html"
+UT = Path(__file__).resolve().parent / "losningsbild.html"
 
 LAGE = {
     "f": "Implementerat",
@@ -386,12 +384,18 @@ def rita(k: Kod, d: dict[str, list[Del]]) -> Ritning:
 
 
 STIL = """<style>
-main{max-width:94.5rem}
+:root{--text:#1a1f2b;--sekundar:#4a5160;--linje:#d5d8dd;--kort:#fff;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f7;color:var(--text);font:1rem/1.6 Mulish,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:94.5rem;margin:0 auto;padding:2rem 1.25rem 3rem}
+h1{font-size:1.9rem;line-height:1.2;margin:0 0 .5rem}.ingress{color:var(--sekundar);max-width:46rem;margin:0 0 1.5rem}
+details{background:var(--kort);border:1px solid var(--linje);border-radius:.75rem;padding:1rem 1.25rem}summary{cursor:pointer;font-weight:600}
+.tabellram{overflow-x:auto;margin-top:1rem}table{border-collapse:collapse;width:100%;font-size:.95rem}th,td{border:1px solid var(--linje);padding:.55rem .75rem;text-align:left;vertical-align:top}th{background:#eceef1}
 .nyckel{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;padding:0;margin:0 0 1.5rem;list-style:none;font-size:.95rem}
 .nyckel li{display:flex;gap:.55rem;align-items:center}.nyckel svg{flex:none;width:28px;height:20px}
 .bildram{overflow-x:auto;border:1px solid var(--linje);border-radius:.75rem;background:var(--kort);padding:.75rem}
 .bild{display:block;width:100%;min-width:1180px;height:auto}
-.bild text{fill:var(--text)}.z{fill:#ebe5d9}.zt{font-size:18px;font-weight:700}.zs{font-size:14px;font-weight:400}
+.bild text{fill:var(--text)}.z{fill:#e6e9ed}.zt{font-size:18px;font-weight:700}.zs{font-size:14px;font-weight:400}
 .b rect{fill:#fff;stroke:var(--text);stroke-width:1.4}.b.v rect{stroke-dasharray:6 4}.b.m rect{fill:#f3cf6b}.b.k rect{fill:#e8954a}
 .b.s rect{fill:#b93219;stroke:#b93219}.b.s text{fill:#fff}.b.o rect{fill:#e6e3f3;stroke:#3f3a72;stroke-width:3;stroke-dasharray:3 3}
 .tag{font-size:12.5px;font-weight:600}.t{font-size:15.5px;font-weight:700}.d{font-size:13px}
@@ -417,20 +421,34 @@ def sida(k: Kod, idag: datetime.date) -> tuple[str, list[str]]:
     manuella = [f"{d.titel} ({d.kontrollerad})" for d in alla if d.kontrollerad]
     marken = "".join(f'<marker id="{i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="{c}" d="M0 0L10 5L0 10z"/></marker>'
                      for i, c in (("ab", "mb"), ("am", "mm")))
-    innehall = f"""{STIL}
-<h1 class="sektion-rubrik">Lösningsbilden</h1>
-<p class="sektion-ingress">Alla delar i lösningen och hur långt de har kommit i utvecklingsmiljön. Bilden läses ur koden varje gång startsidan byggs. Den här byggdes {idag.isoformat()}.</p>
+    innehall = f"""<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lösningsbilden – Räddningstjänsten</title>
+{STIL}
+</head>
+<body>
+<main>
+<h1>Lösningsbilden</h1>
+<p class="ingress">Alla delar i lösningen och hur långt de har kommit i utvecklingsmiljön. Bilden läses ur koden vid varje bygge där den har ändrats. Den här byggdes {idag.isoformat()}.</p>
 <ul class="nyckel">{nyckel}</ul>
 <div class="bildram" tabindex="0" role="region" aria-label="Lösningsbilden, kan rullas i sidled">
 <svg class="bild" viewBox="0 0 {BREDD} {HOJD}" role="img" aria-label="Lösningens delar i lager: webb, ärendetjänst, processmotor, kommunens tjänster, andra system och drift. Samma uppgifter finns i listan under bilden."><defs>{marken}</defs>{"".join(ritning.ut)}</svg>
 </div>
 <p>Streckade röda pilar är kopplingar som saknas. Den långa pilen till vänster är anropet från ärendetjänsten direkt till Lantmäteriet.</p>
 <p>Det här går inte att läsa ur koden utan sätts för hand, med datum för senaste kontroll: {escape(lista(manuella))}.</p>
-<details class="avsnitt"><summary><span class="namn">Alla delar som lista</span><span class="kort-text">med filerna som märkningen bygger på</span></summary>
-<div class="avsnitt-inre"><div class="tabellram"><table><thead><tr><th scope="col">Lager</th><th scope="col">Del</th><th scope="col">Läge</th><th scope="col">Beskrivning</th><th scope="col">Underlag</th></tr></thead><tbody>{tabell}</tbody></table></div></div></details>"""
-    fel = [f"{d.titel}: ingen regel stämmer med koden. Se över {', '.join(d.underlag)} och regeln i infosida/losningsbild.py." for d in alla if d.lage == "o"]
-    fel += [f"{t}: texten får inte plats i rutan. Korta den i infosida/losningsbild.py." for t in ritning.trangt]
-    return ram("Lösningsbild", innehall, "losningsbild"), fel
+<details><summary>Alla delar som lista, med filerna som märkningen bygger på</summary>
+<div class="tabellram"><table><thead><tr><th scope="col">Lager</th><th scope="col">Del</th><th scope="col">Läge</th><th scope="col">Beskrivning</th><th scope="col">Underlag</th></tr></thead><tbody>{tabell}</tbody></table></div></details>
+</main>
+</body>
+</html>
+"""
+    fel = [f"{d.titel}: ingen regel stämmer med koden. Se över {', '.join(d.underlag)} och regeln i losningsbild/losningsbild.py." for d in alla if d.lage == "o"]
+    fel += [f"{t}: texten får inte plats i rutan. Korta den i losningsbild/losningsbild.py." for t in ritning.trangt]
+    return innehall, fel
 
 
 if __name__ == "__main__":

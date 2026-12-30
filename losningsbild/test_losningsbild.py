@@ -1,4 +1,4 @@
-"""Kör: python3 -m unittest discover -s infosida"""
+"""Kör: python3 -m unittest discover -s losningsbild"""
 import datetime
 import unittest
 
@@ -51,11 +51,15 @@ class Losningsbild(unittest.TestCase):
         self.assertIn("Den här byggdes 2026-12-30", html)
         self.assertIn("Backup och övervakning (2026-12-30)", html)
 
-    def test_startsidan_oppnar_bilden_i_egen_flik(self):
-        start = Kod().las("infosida/public/index.html")
-        self.assertRegex(start, r'<nav [^>]*>.*<a href="losningsbild\.html" target="_blank" rel="noopener">')
-        self.assertIn('<a class="kort" href="losningsbild.html" target="_blank" rel="noopener">', start)
-        self.assertRegex(Kod().las("infosida/public/sprint/index.html"), r'<a href="\.\./losningsbild\.html" target="_blank"')
+    def test_startsidan_oppnar_bilden_i_egen_flik_bara_i_utveckling(self):
+        start = Kod().las("web/frontend/src/routes/StartPage.tsx")
+        self.assertRegex(start, r'\{demo && \(\s*<Button [^>]*href="/losningsbild" target="_blank" rel="noopener"')
+
+    def test_bilden_ligger_bakom_losenordet_och_bara_i_utveckling(self):
+        proxy = Kod().las("proxy/default.conf.template")
+        self.assertRegex(proxy, r"location = /losningsbild \{")
+        self.assertNotIn("auth_basic off", proxy)
+        self.assertNotRegex(Kod().las("docker-compose.drift.yml"), r"\./?proxy|proxy/Dockerfile")
 
 
 if __name__ == "__main__":

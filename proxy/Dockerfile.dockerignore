@@ -1,12 +1,12 @@
-# Bara startsidan och den kod som lösningsbilden läser. Pekar en ny regel på en annan fil måste den läggas till här.
+# Bara proxyn och den kod som lösningsbilden läser. Pekar en ny regel på en annan fil måste den läggas till här.
 *
-!infosida/
+!losningsbild/
+!proxy/
 !docker-compose.yml
 !docker-compose.drift.yml
 !.github/workflows/ci.yml
 !forbund/
 !mockgw/
-!proxy/Dockerfile
 !rtj-management/src/main/
 !operaton/*/src/main/
 !web/backend/src/
@@ -14,4 +14,4 @@
 **/node_modules/
 **/target/
 **/__pycache__/
-infosida/public/losningsbild.html
+losningsbild/losningsbild.html

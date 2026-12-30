@@ -3,6 +3,7 @@
 #   /             startsidan
 #   /mina-sidor   Mina sidor
 #   /admin        handläggarstödet
+#   /losningsbild lösningsbilden, som ligger här i proxyn och därför bara finns i utveckling
 
 map $http_x_forwarded_proto $xfp { default $http_x_forwarded_proto; '' $scheme; }
 
@@ -26,6 +27,13 @@ server {
   # auth.conf: lösenord eller giltig kaka, och sätter kakan (se 18-access.sh)
   include /etc/nginx/auth.conf;
   add_header X-Robots-Tag "noindex, nofollow" always;
+
+  # Ingen add_header här: då försvinner kakan och noindex ovan. expires ger Cache-Control: no-cache.
+  location = /losningsbild {
+    root /usr/share/nginx/html;
+    try_files /losningsbild.html =404;
+    expires -1;
+  }
 
   location / {
     include /etc/nginx/proxy-common.conf;

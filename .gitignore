@@ -10,5 +10,5 @@ target/
 dist/
 __pycache__/
 
-# Ritas ur koden när startsidan byggs (infosida/losningsbild.py)
-infosida/public/losningsbild.html
+# Ritas ur koden när rtjp-proxy byggs (losningsbild/losningsbild.py)
+losningsbild/losningsbild.html

@@ -111,8 +111,8 @@ jobs:
       - run: npm test
         working-directory: mockgw
 
-  infosida:
-    name: infosida (lösningsbilden)
+  losningsbild:
+    name: lösningsbilden
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -120,7 +120,8 @@ jobs:
         with:
           persist-credentials: false
       # Testerna och kontrollen körs i samma bygge som driftsätts, så att även Dockerfile.dockerignore prövas.
-      - run: docker build --target bild -t losningsbild -f infosida/Dockerfile .
-      - run: docker run --rm losningsbild python3 -m unittest discover -s infosida
-      # Fel här betyder att en del i bilden inte längre stämmer med koden. Uppdatera regeln i infosida/losningsbild.py.
-      - run: docker run --rm losningsbild python3 infosida/losningsbild.py --kontrollera
+      - run: docker build --target bild -t losningsbild -f proxy/Dockerfile .
+      - run: docker build -f proxy/Dockerfile .
+      - run: docker run --rm losningsbild python3 -m unittest discover -s losningsbild
+      # Fel här betyder att en del i bilden inte längre stämmer med koden. Uppdatera regeln i losningsbild/losningsbild.py.
+      - run: docker run --rm losningsbild python3 losningsbild/losningsbild.py --kontrollera

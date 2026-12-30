@@ -2,7 +2,6 @@
 Bygger startsidan för Räddningstjänsten Medelpad (rtjmedelpad.sundsvall.dev) som statiska sidor i public/.
 
 - Startsidan: lösningen, hur man testar, dokumentationen och knappen Öppna tjänsten.
-- Lösningsbilden byggs för sig av losningsbild.py, varje gång containern byggs.
 - Sprintens sidor: återskapade från exporten av sprintens informationsapp (docs/sprint-egensotning/OVERLAMNING.md).
   Innehållet bevaras; demolänkarna byts mot tjänsten och PDF-länkarna mot filerna i public/bilagor.
 
@@ -16,14 +15,16 @@ import markdown
 
 from block import BLOCK
 from innehall import ARENDEN, OMRADEN, PERSONER
-from ram import PROTOTYP, ny_flik, ram
 
 ROT = Path(__file__).parent
 UT = ROT / "public"
 EXPORT = ROT.parent / "docs" / "docs" / "sprint-egensotning" / "OVERLAMNING.md"
 
+PROTOTYP = "__PUBLIC_URL__"  # Byts mot tjänstens adress (PUBLIC_URL) av nginx när sidan visas
 DOK = "https://claude.ai/artifact/6ZxXrp9uKKv6rdjhiTziX1"
 IT_DOK = f"{DOK}#768a5e28-3039"  # Dokumentationen för IT (Claude-dokumentet)
+UNDER_UTVECKLING = ('<aside class="utveckling" aria-label="Under utveckling"><p><strong>Under utveckling.</strong> Lösningen är inte bara '
+                    'en prototyp, utan byggs vidare på. Den förändras kontinuerligt och kan ibland vara trasig.</p></aside>')
 STATUSFARG = {"Ingår": "ingar", "Vårt förslag": "forslag", "Kopplingen kommer senare": "senare", "Ingår inte": "inte"}
 
 # Sprintens sidor i huvudnavigationens ordning: sökväg i exporten -> (fil, namn i menyn)
@@ -35,6 +36,59 @@ SIDOR = [
     ("/demo/karin", "demo-karin", None), ("/demo/anna", "demo-anna", None), ("/demo/handlaggare", "demo-handlaggare", None),
 ]
 FIL = {s: f for s, f, _ in SIDOR}
+
+
+def ny_flik(sida: str) -> str:
+    """Tjänsten öppnas i en ny flik, så att guiden kan vara öppen medan man testar."""
+    return re.sub(
+        r'<a ([^>]*?)href="(' + re.escape(PROTOTYP) + r'[^"]*)"([^>]*)>(.*?)</a>',
+        lambda m: f'<a {m.group(1)}href="{m.group(2)}"{m.group(3)} target="_blank" rel="noopener">{m.group(4)}'
+                  f'<span class="dold"> (öppnas i ny flik)</span></a>',
+        sida, flags=re.S)
+
+
+def ram(titel: str, innehall: str, aktiv: str, djup: str = "", undernav: str = "", skript: str = "") -> str:
+    """Gemensam toppdel, navigation och sidfot."""
+    return ny_flik(_ram(titel, innehall, aktiv, djup, undernav, skript))
+
+
+def _ram(titel: str, innehall: str, aktiv: str, djup: str, undernav: str, skript: str) -> str:
+    nav = [("index.html", "Start", "start"), ("behov.html", "Behov och lösning", "behov"),
+           ("testguide.html", "Testguide", "testguide"), ("sprint/index.html", "Sprinten juni 2026", "sprint")]
+    lankar = "".join(
+        f'<a href="{djup}{h}"{" aria-current=\"page\"" if k == aktiv else ""}>{n}</a>' for h, n, k in nav)
+    return f"""<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{html.escape(titel)} – Räddningstjänsten Medelpad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;1,400;1,500&family=Inter+Tight:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{djup}stil.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚒</text></svg>">
+</head>
+<body>
+<a class="hoppa" href="#innehall">Hoppa till innehållet</a>
+{UNDER_UTVECKLING}
+<header class="topp">
+  <div class="topp-inre">
+    <a class="logo" href="{djup}index.html">Räddningstjänsten <span>Medelpad</span></a>
+    <nav class="nav" aria-label="Huvudmeny">{lankar}</nav>
+    <a class="knapp" href="{PROTOTYP}">Öppna tjänsten</a>
+  </div>
+</header>
+{undernav}
+<main id="innehall">
+{innehall}
+</main>
+<footer><div class="inre"><span>Sundsvalls kommun, DigIT, och Medelpads räddningstjänstförbund</span><span>Under utveckling. All data i tjänsten är påhittad</span></div></footer>
+{skript}
+</body>
+</html>
+"""
 
 
 def startsida() -> str:
@@ -64,12 +118,11 @@ def startsida() -> str:
 
 <section id="dokumentation" aria-labelledby="dok-rubrik">
   <h2 id="dok-rubrik" class="sektion-rubrik"><em>Dokumentation</em></h2>
-  <p class="sektion-ingress">Era behov och hur lösningen fungerar, testguiden, en teknisk beskrivning för IT och en bild över läget just nu.</p>
+  <p class="sektion-ingress">Era behov och hur lösningen fungerar, testguiden och en teknisk beskrivning för IT.</p>
   <div class="rutnat">
     <a class="kort" href="behov.html"><h3>Behov och lösning</h3><p>Era behov per område, hur lösningen fungerar, var det testas och frågorna att ta ställning till.</p><span class="till">Öppna →</span></a>
     <a class="kort" href="testguide.html"><h3>Testguide</h3><p>13 block i processens ordning, med personerna och ärendena som återanvänds.</p><span class="till">Öppna →</span></a>
     <a class="kort" href="{IT_DOK}"><h3>För IT</h3><p>Arkitektur, återanvända och nya tjänster, arbetspaket och kravspårning.</p><span class="till">Öppna →</span></a>
-    <a class="kort" href="losningsbild.html" target="_blank" rel="noopener"><h3>Lösningsbild</h3><p>Alla delar i lösningen och vad som är byggt, simulerat eller saknas. Läses ur koden vid varje bygge.</p><span class="till">Öppna i ny flik →</span></a>
   </div>
   <h3 style="margin-top:2rem">Områdena</h3>
   <div class="rutnat">{kort}</div>
