@@ -91,6 +91,8 @@ const RAKNEORD = ['noll', 'ett', 'två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'å
 export const arText = (n: number) => `${RAKNEORD[n] ?? n} år`;
 /** " till nästa fasta datum", eller tomt när förbundet inte har några. */
 export const fastaDatumText = (g: Giltighet) => (g.slutdatum.length > 0 ? ' till nästa fasta datum' : '');
+/** Hur länge ett tillstånd för explosiv vara gäller. Vid tre år, lagens gräns, flyttas slutdatumet aldrig fram. */
+export const explosivTidText = (g: Giltighet) => `högst ${arText(g.explosivVara)}${g.explosivVara < 3 ? fastaDatumText(g) : ''} (19 b § LBE)`;
 
 const rada = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} och ${l[l.length - 1]}`);
 /** Vilka kommuner som får alla ärenden på remiss och vilka som gör ett urval. */

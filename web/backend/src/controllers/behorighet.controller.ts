@@ -13,7 +13,7 @@ import {
   allaBehorigheter, arChef, farSeSekretess, harSakomrade, organisation, Sakomrade, SAKOMRADEN, sakomraden, sattSakomraden, sekretessFor,
 } from '@services/behorighet.service';
 import { forbund, riktlinjeLbe } from '@/config/forbund';
-import { arText, fastaDatumText, remissText } from '@/config/verksamhet';
+import { arText, explosivTidText, fastaDatumText, remissText } from '@/config/verksamhet';
 import { logger } from '@utils/logger';
 
 /**
@@ -37,7 +37,7 @@ const processer = (): Record<string, { rubrik: string; steg: string[]; riktlinje
     'Skicka mottagningsbevis när ansökan är fullständig. Beslut ska fattas inom tre månader och fristen får förlängas en gång med tre månader (17 § FBE).',
     'Befintlig anläggning: inled tillsyn enligt 21 § LBE parallellt, med platsbesök, tjänsteanteckning och kommunicering i tio arbetsdagar. Ny anläggning: besluta på det skriftliga underlaget med villkor om avsyning (16 § FBE).',
     'Godkänn föreståndare och deltagare genom beslut, som blir bilaga till tillståndet (19 a § LBE). PBI prövas men godkänns inte. Den som inte godkänns får ett eget avslagsbeslut.',
-    `Besluta. Tillståndet gäller högst ${arText(giltighet().explosivVara)}${fastaDatumText(giltighet())} (19 b § LBE). Avslag förenas med förbud och kvalitetssäkras med en annan tillståndshandläggare.`,
+    `Besluta. Tillståndet gäller ${explosivTidText(giltighet())}. Avslag förenas med förbud och kvalitetssäkras med en annan tillståndshandläggare.`,
     'Gör avsyningen om villkoret finns, och registrera tillstånd och godkända personer i NATEV.',
   ], riktlinjer: [...riktlinjeLbe(' (rev. 2026), avsnitt 3'), 'LBE 16–20 a §§', 'FBE 14, 16 och 17 §§'] },
   BRANDFARLIG_VARA: { rubrik: 'Tillstånd för brandfarlig vara', steg: [

@@ -373,6 +373,8 @@ export interface TillstandLage {
   forslag: TillstandHandelse | null;
   senasteGranskning: TillstandHandelse | null;
   tillstand: TillstandPermit[];
+  /** Vad som måste vara klart innan bifall kan beslutas. */
+  saknasForBifall: string[];
   beslutad: boolean;
   handelser: TillstandHandelse[];
 }

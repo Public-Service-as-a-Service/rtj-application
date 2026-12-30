@@ -29,7 +29,7 @@ Varje förbund har en egen installation av samma kod. Det som skiljer förbunden
 | `giltighet.egenSotning` | Antal år som ett medgivande gäller. `0` betyder tills vidare |
 | `giltighet.brandfarligVara` | Antal år som ett tillstånd gäller |
 | `giltighet.explosivVara` | Antal år som ett tillstånd gäller, högst 3 (19 b § LBE) |
-| `giltighet.slutdatum` | Fasta slutdatum, månad och dag. Giltighetstiden förlängs till nästa av dem. `[]` ger slutdatum på dagen |
+| `giltighet.slutdatum` | Fasta slutdatum, månad och dag. Giltighetstiden förlängs till nästa av dem, men för explosiv vara aldrig till mer än 3 år (19 b § LBE). `[]` ger slutdatum på dagen |
 | `sotningsfrister` | Rutan "Vad är ett objekt?" för sökande. `kalla` (länk till förbundets sida) är valfri |
 | `fakturering.kategori` | Kategorin i fakturan till ekonomisystemet |
 | `fakturering.timtaxa` | Kronor per timme för tjänster utan `pris` |

@@ -14,7 +14,7 @@ import java.util.stream.IntStream;
  * @param brandfarligVara antal år ett tillstånd för brandfarlig vara gäller
  * @param explosivVara    antal år ett tillstånd för explosiv vara gäller, högst tre (19 b § LBE)
  * @param slutdatum       fasta datum (MM-DD) som slutdatumet flyttas fram till, så att påminnelser kan skickas samlat.
- *                        Tom lista ger slutdatum på dagen.
+ *                        Tom lista ger slutdatum på dagen. Explosiv vara flyttas aldrig förbi tre år.
  */
 public record Giltighet(Integer egenSotning, Integer brandfarligVara, Integer explosivVara, List<String> slutdatum) {
 
@@ -35,9 +35,16 @@ public record Giltighet(Integer egenSotning, Integer brandfarligVara, Integer ex
 	/** Sista dagen för ett tillstånd av typen, till exempel EXPLOSIV_VARA. */
 	public LocalDate tillstandTill(final LocalDate fran, final String permitType) {
 		if (EXPLOSIV_VARA.equals(permitType)) {
-			return nextFixedDate(fran.plusYears(explosivVara));
+			final var fixed = nextFixedDate(fran.plusYears(explosivVara));
+			final var latest = fran.plusYears(MAX_EXPLOSIV_VARA);
+			return fixed.isAfter(latest) ? latest : fixed;
 		}
 		return nextFixedDate(fran.plusYears(brandfarligVara));
+	}
+
+	/** Om tillståndet skulle gälla längre än lagen tillåter: explosiv vara högst tre år (19 b § LBE). */
+	public static boolean exceedsLegalMaximum(final LocalDate fran, final LocalDate till, final String permitType) {
+		return EXPLOSIV_VARA.equals(permitType) && till.isAfter(fran.plusYears(MAX_EXPLOSIV_VARA));
 	}
 
 	/** Tiden som den skrivs i beslut: "sex (6) år". Tom när medgivandet gäller tills vidare. */
@@ -53,7 +60,8 @@ public record Giltighet(Integer egenSotning, Integer brandfarligVara, Integer ex
 	}
 
 	public String explosivVaraText() {
-		return "Tillståndet gäller i högst %s (19 b § LBE)%s.".formatted(toText(explosivVara), fixedDatesText());
+		// Vid tre år finns inget utrymme att flytta slutdatumet till ett fast datum.
+		return "Tillståndet gäller i högst %s (19 b § LBE)%s.".formatted(toText(explosivVara), explosivVara < MAX_EXPLOSIV_VARA ? fixedDatesText() : "");
 	}
 
 	static MonthDay toMonthDay(final String datum) {

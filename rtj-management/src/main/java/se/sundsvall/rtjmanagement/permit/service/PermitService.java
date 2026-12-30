@@ -8,10 +8,12 @@ import org.springframework.transaction.annotation.Transactional;
 import se.sundsvall.dept44.problem.Problem;
 import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
 import se.sundsvall.rtjmanagement.forbund.Forbund;
+import se.sundsvall.rtjmanagement.forbund.Giltighet;
 import se.sundsvall.rtjmanagement.permit.api.model.Permit;
 import se.sundsvall.rtjmanagement.permit.integration.db.PermitRepository;
 import se.sundsvall.rtjmanagement.permit.integration.db.model.PermitEntity;
 
+import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static se.sundsvall.rtjmanagement.permit.service.mapper.PermitMapper.toPermit;
 import static se.sundsvall.rtjmanagement.permit.service.mapper.PermitMapper.toPermitEntity;
@@ -32,6 +34,8 @@ public class PermitService {
 	private static final String ERRAND_NOT_FOUND_MESSAGE = "No errand with id '%s' found in namespace '%s' for municipality id '%s'";
 	private static final String PERMIT_NOT_FOUND_MESSAGE = "No permit with id '%s' found on errand '%s' in namespace '%s' for municipality id '%s'";
 
+	private static final String TOO_LONG_MESSAGE = "A permit for EXPLOSIV_VARA can be valid for at most three years (19 b § LBE)";
+
 	private final ErrandRepository errandRepository;
 	private final PermitRepository permitRepository;
 	private final Forbund forbund;
@@ -50,6 +54,9 @@ public class PermitService {
 		}
 		if (entity.getValidUntil() == null && entity.getPermitType() != null) {
 			entity.setValidUntil(forbund.giltighet().tillstandTill(entity.getValidFrom(), entity.getPermitType()));
+		}
+		if (entity.getValidUntil() != null && Giltighet.exceedsLegalMaximum(entity.getValidFrom(), entity.getValidUntil(), entity.getPermitType())) {
+			throw Problem.valueOf(BAD_REQUEST, TOO_LONG_MESSAGE);
 		}
 		if (entity.getStatus() == null) {
 			entity.setStatus(STATUS_ACTIVE);

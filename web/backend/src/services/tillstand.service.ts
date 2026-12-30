@@ -226,6 +226,8 @@ export interface TillstandLage {
   forslag: Handelse | null;
   senasteGranskning: Handelse | null;
   tillstand: Permit[];
+  /** Vad som måste vara klart innan bifall kan beslutas (riktlinjen 3.4.1, 3.7 och 3.9.3). Tom när inget saknas. */
+  saknasForBifall: string[];
   beslutad: boolean;
   handelser: Handelse[];
 }
@@ -258,6 +260,19 @@ export function lasHandelser(notes: Note[]): Handelse[] {
 /** Tidslinjens text för en anteckning: den maskinläsbara raden tas bort. */
 export const anteckningstext = (body?: string) =>
   (body ?? '').startsWith(HANDELSE_MARKOR) ? (body ?? '').split('\n').slice(1).join('\n') : (body ?? '');
+
+/**
+ * Bifall förutsätter att ansökan är fullständig, och för explosiv vara att polisen har yttrat sig. Alla remisser till
+ * polisen ska vara besvarade, eftersom en ny remiss kan gälla personer som den förra inte omfattade.
+ */
+function saknasForBifall(errand: Errand, fullstandig: boolean, remisser: Remiss[]): string[] {
+  const polisen = remisser.filter(r => r.instans === 'POLIS');
+  const polisenHarSvarat = polisen.length > 0 && polisen.every(r => r.status === 'RESPONDED');
+  return [
+    ...(fullstandig ? [] : ['bedömning att ansökan är fullständig']),
+    ...(errand.typeSlug === 'EXPLOSIV_VARA' && !polisenHarSvarat ? ['polisens yttrande'] : []),
+  ];
+}
 
 export function raknaLage(errand: Errand, notes: Note[], remisser: Remiss[], tillstand: Permit[], idag = new Date()): TillstandLage {
   const h = lasHandelser(notes);
@@ -326,6 +341,7 @@ export function raknaLage(errand: Errand, notes: Note[], remisser: Remiss[], til
     forslag: forslagAktivt,
     senasteGranskning: granskning,
     tillstand,
+    saknasForBifall: saknasForBifall(errand, !!fullstandigDatum, remisser),
     beslutad: errand.status === 'DECIDED' || errand.status === 'REJECTED',
     handelser: h,
   };
