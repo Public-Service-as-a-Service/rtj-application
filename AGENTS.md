@@ -74,7 +74,7 @@ Kör testerna för det du har ändrat innan du öppnar en pull request. Alla kö
 | `mockgw/` | `npm test` |
 | Uppgifter om förbund | `node .github/scripts/kontrollera-forbund.mjs` |
 
-- Kör alltid `mvn verify` i `rtj-management/` före en pull request.
+- Kör `mvn verify` i `rtj-management/` före varje pull request, utom när bara dokumentation är ändrad.
 - Sänk aldrig kraven på testtäckning och undanta ingen kod från dem.
 - Ett nytt test för en ändring eller rättning ska falla på den gamla koden.
 - Hoppa inte över och stäng inte av tester eller kontroller för att få grönt.
