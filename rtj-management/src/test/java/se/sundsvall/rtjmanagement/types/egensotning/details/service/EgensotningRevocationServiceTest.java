@@ -1,6 +1,5 @@
 package se.sundsvall.rtjmanagement.types.egensotning.details.service;
 
-import generated.se.sundsvall.messaging.EmailRequest;
 import java.time.LocalDate;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,9 +17,10 @@ import se.sundsvall.rtjmanagement.core.api.model.PatchErrand;
 import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
 import se.sundsvall.rtjmanagement.core.integration.db.model.ErrandEntity;
 import se.sundsvall.rtjmanagement.core.service.ErrandService;
+import se.sundsvall.rtjmanagement.meddelanden.service.Epost;
+import se.sundsvall.rtjmanagement.meddelanden.service.MeddelandeService;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.EgensotningDetailsRepository;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.model.EgensotningDetailsEntity;
-import se.sundsvall.rtjmanagement.types.egensotning.details.integration.messaging.MessagingClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -55,17 +55,17 @@ class EgensotningRevocationServiceTest {
 	private ErrandService errandService;
 
 	@Mock
-	private MessagingClient messagingClient;
+	private MeddelandeService meddelandeService;
 
 	private EgensotningRevocationService service;
 
 	@BeforeEach
 	void setUp() {
-		service = new EgensotningRevocationService(errandRepository, detailsRepository, errandService, messagingClient, MEDELPAD);
+		service = new EgensotningRevocationService(errandRepository, detailsRepository, errandService, meddelandeService, MEDELPAD);
 	}
 
 	@Captor
-	private ArgumentCaptor<EmailRequest> emailCaptor;
+	private ArgumentCaptor<Epost> emailCaptor;
 
 	@Test
 	void revokeUpdatesStatusAndDetailsAndInformsApplicant() {
@@ -81,12 +81,11 @@ class EgensotningRevocationServiceTest {
 		assertThat(details.getValidFrom()).isEqualTo("2026-01-01");
 		assertThat(details.getRevokedAt()).isNotNull();
 		assertThat(details.getRevocationReason()).isEqualTo("BSK_FAILED");
-		verify(messagingClient).sendEmail(eq(MUNICIPALITY_ID), emailCaptor.capture());
-		assertThat(emailCaptor.getValue().getEmailAddress()).isEqualTo(EMAIL);
-		assertThat(emailCaptor.getValue().getSubject()).isEqualTo("Ditt beslut om egensotning har återkallats");
-		assertThat(emailCaptor.getValue().getMessage()).isEqualTo("Hej! Ditt beslut om egensotning för " + FASTIGHET + " har återkallats. Du behöver fortsättningsvis anlita ordinarie "
+		verify(meddelandeService).skickaEpost(eq(MUNICIPALITY_ID), emailCaptor.capture());
+		assertThat(emailCaptor.getValue().mottagare()).isEqualTo(EMAIL);
+		assertThat(emailCaptor.getValue().amne()).isEqualTo("Ditt beslut om egensotning har återkallats");
+		assertThat(emailCaptor.getValue().text()).isEqualTo("Hej! Ditt beslut om egensotning för " + FASTIGHET + " har återkallats. Du behöver fortsättningsvis anlita ordinarie "
 			+ "sotning tills ett nytt medgivande har beviljats. Vid frågor, kontakta Räddningstjänsten Medelpad.");
-		assertThat(emailCaptor.getValue().getSender().getAddress()).isEqualTo("noreply@sundsvall.se");
 	}
 
 	@ParameterizedTest
@@ -98,8 +97,8 @@ class EgensotningRevocationServiceTest {
 
 		service.revoke(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "BSK_FAILED");
 
-		verify(messagingClient).sendEmail(eq(MUNICIPALITY_ID), emailCaptor.capture());
-		assertThat(emailCaptor.getValue().getMessage()).contains("egensotning för din fastighet har återkallats");
+		verify(meddelandeService).skickaEpost(eq(MUNICIPALITY_ID), emailCaptor.capture());
+		assertThat(emailCaptor.getValue().text()).contains("egensotning för din fastighet har återkallats");
 	}
 
 	@ParameterizedTest
@@ -114,7 +113,7 @@ class EgensotningRevocationServiceTest {
 
 		assertThat(details.getRevokedAt()).isNotNull();
 		verify(detailsRepository).save(details);
-		verifyNoInteractions(messagingClient);
+		verifyNoInteractions(meddelandeService);
 	}
 
 	@Test
@@ -122,7 +121,7 @@ class EgensotningRevocationServiceTest {
 		final var details = details();
 		errandFound(errand("DECIDED"));
 		when(detailsRepository.findByErrandId(ERRAND_ID)).thenReturn(Optional.of(details));
-		when(messagingClient.sendEmail(eq(MUNICIPALITY_ID), any())).thenThrow(new IllegalStateException("nere"));
+		when(meddelandeService.skickaEpost(eq(MUNICIPALITY_ID), any())).thenThrow(new IllegalStateException("nere"));
 
 		service.revoke(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "BSK_FAILED");
 
@@ -137,7 +136,7 @@ class EgensotningRevocationServiceTest {
 
 		assertProblem(() -> service.revoke(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "BSK_FAILED"), CONFLICT, "stopp");
 
-		verifyNoInteractions(detailsRepository, messagingClient);
+		verifyNoInteractions(detailsRepository, meddelandeService);
 	}
 
 	@ParameterizedTest
@@ -148,7 +147,7 @@ class EgensotningRevocationServiceTest {
 		errandFound(errand(status));
 
 		assertProblem(() -> service.revoke(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "BSK_FAILED"), CONFLICT, status);
-		verifyNoInteractions(errandService, detailsRepository, messagingClient);
+		verifyNoInteractions(errandService, detailsRepository, meddelandeService);
 	}
 
 	@Test
@@ -156,7 +155,7 @@ class EgensotningRevocationServiceTest {
 		when(errandRepository.findByIdAndNamespaceAndMunicipalityId(ERRAND_ID, NAMESPACE, MUNICIPALITY_ID)).thenReturn(Optional.empty());
 
 		assertProblem(() -> service.revoke(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "BSK_FAILED"), NOT_FOUND, ERRAND_ID);
-		verifyNoInteractions(errandService, detailsRepository, messagingClient);
+		verifyNoInteractions(errandService, detailsRepository, meddelandeService);
 	}
 
 	@Test
@@ -164,7 +163,7 @@ class EgensotningRevocationServiceTest {
 		errandFound(errand("DECIDED").withTypeSlug("ANNAN_TYP"));
 
 		assertProblem(() -> service.revoke(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "BSK_FAILED"), BAD_REQUEST, "ANNAN_TYP");
-		verifyNoInteractions(errandService, detailsRepository, messagingClient);
+		verifyNoInteractions(errandService, detailsRepository, meddelandeService);
 	}
 
 	private void errandFound(final ErrandEntity errand) {
@@ -181,9 +180,9 @@ class EgensotningRevocationServiceTest {
 		when(errandRepository.findByIdAndNamespaceAndMunicipalityId(ERRAND_ID, NAMESPACE, MUNICIPALITY_ID)).thenReturn(Optional.of(errand("DECIDED")));
 		when(detailsRepository.findByErrandId(ERRAND_ID)).thenReturn(Optional.of(EgensotningDetailsEntity.create().withErrandId(ERRAND_ID)));
 
-		new EgensotningRevocationService(errandRepository, detailsRepository, errandService, messagingClient, PROVFORBUND).revoke(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "orsak");
+		new EgensotningRevocationService(errandRepository, detailsRepository, errandService, meddelandeService, PROVFORBUND).revoke(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "orsak");
 
-		verify(messagingClient).sendEmail(eq(MUNICIPALITY_ID), emailCaptor.capture());
-		assertThat(emailCaptor.getValue().getMessage()).contains("Räddningstjänsten Provbygden").doesNotContain("Medelpad");
+		verify(meddelandeService).skickaEpost(eq(MUNICIPALITY_ID), emailCaptor.capture());
+		assertThat(emailCaptor.getValue().text()).contains("Räddningstjänsten Provbygden").doesNotContain("Medelpad");
 	}
 }

@@ -51,3 +51,7 @@ Repot ska kunna göras publikt. Namn på deltagare, privata e-postadresser och p
 ## B11. Avsteg från verksamhetens dokument dokumenteras (2026-12-30)
 
 Ändringar i en process stäms alltid av mot verksamhetens dokument i [krav](krav/README.md). Alla avsteg dokumenteras i samma katalog. Regeln står i [AGENTS.md](../AGENTS.md), så att alla AI-verktyg följer den.
+
+## B12. Meddelanden skickas på förbundets eget sätt (2026-12-30)
+
+Bara Medelpad kan räkna med Sundsvalls meddelandetjänst. Därför skickar ärendetjänsten all e-post genom en modul där sättet är utbytbart: `messaging`, `smtp` eller, bara i utveckling, `simulerad`. Valet står i [förbundets fil](FORBUND.md), hemligheterna i driftmiljön. Webben och processmotorn skickar genom samma modul, så att spärren mot riktiga mottagare finns på ett ställe. Se [MILJOER.md](MILJOER.md#e-post). Digital post ingår inte.

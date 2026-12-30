@@ -1,6 +1,5 @@
 package se.sundsvall.rtjmanagement.types.egensotning.details.service;
 
-import generated.se.sundsvall.messaging.EmailRequest;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,8 +12,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
+import se.sundsvall.rtjmanagement.meddelanden.service.Epost;
+import se.sundsvall.rtjmanagement.meddelanden.service.MeddelandeService;
 import se.sundsvall.rtjmanagement.shared.MessagePosted;
-import se.sundsvall.rtjmanagement.types.egensotning.details.integration.messaging.MessagingClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -37,13 +37,13 @@ class EgensotningMessageNotificationListenerTest {
 	private ErrandRepository errandRepository;
 
 	@Mock
-	private MessagingClient messagingClient;
+	private MeddelandeService meddelandeService;
 
 	private EgensotningMessageNotificationListener listener;
 
 	@BeforeEach
 	void setUp() {
-		listener = new EgensotningMessageNotificationListener(errandRepository, messagingClient, MEDELPAD);
+		listener = new EgensotningMessageNotificationListener(errandRepository, meddelandeService, MEDELPAD);
 	}
 
 	@Test
@@ -52,13 +52,12 @@ class EgensotningMessageNotificationListenerTest {
 
 		listener.on(event("OUTBOUND"));
 
-		final var email = ArgumentCaptor.forClass(EmailRequest.class);
-		verify(messagingClient).sendEmail(eq(MUNICIPALITY_ID), email.capture());
-		assertThat(email.getValue().getEmailAddress()).isEqualTo(EMAIL);
-		assertThat(email.getValue().getSubject()).isEqualTo("Du har ett nytt meddelande om din ansökan om egensotning");
-		assertThat(email.getValue().getMessage()).isEqualTo("Hej! Du har fått ett nytt meddelande från Räddningstjänsten Medelpad i ditt ärende om egensotning. "
+		final var email = ArgumentCaptor.forClass(Epost.class);
+		verify(meddelandeService).skickaEpost(eq(MUNICIPALITY_ID), email.capture());
+		assertThat(email.getValue().mottagare()).isEqualTo(EMAIL);
+		assertThat(email.getValue().amne()).isEqualTo("Du har ett nytt meddelande om din ansökan om egensotning");
+		assertThat(email.getValue().text()).isEqualTo("Hej! Du har fått ett nytt meddelande från Räddningstjänsten Medelpad i ditt ärende om egensotning. "
 			+ "Logga in på Mina sidor för att läsa och svara. Hälsningar, Räddningstjänsten Medelpad.");
-		assertThat(email.getValue().getSender().getAddress()).isEqualTo("noreply@sundsvall.se");
 	}
 
 	@ParameterizedTest
@@ -67,7 +66,7 @@ class EgensotningMessageNotificationListenerTest {
 	void otherDirectionsAreIgnored(final String direction) {
 		listener.on(event(direction));
 
-		verifyNoInteractions(errandRepository, messagingClient);
+		verifyNoInteractions(errandRepository, meddelandeService);
 	}
 
 	@Test
@@ -77,7 +76,7 @@ class EgensotningMessageNotificationListenerTest {
 		listener.on(event("OUTBOUND"));
 		listener.on(event("OUTBOUND"));
 
-		verifyNoInteractions(messagingClient);
+		verifyNoInteractions(meddelandeService);
 	}
 
 	@ParameterizedTest
@@ -88,13 +87,13 @@ class EgensotningMessageNotificationListenerTest {
 
 		listener.on(event("OUTBOUND"));
 
-		verifyNoInteractions(messagingClient);
+		verifyNoInteractions(meddelandeService);
 	}
 
 	@Test
 	void messagingFailureIsPropagatedForRetry() {
 		when(errandRepository.findById(ERRAND_ID)).thenReturn(Optional.of(errand("ONGOING")));
-		when(messagingClient.sendEmail(eq(MUNICIPALITY_ID), any())).thenThrow(new IllegalStateException("nere"));
+		when(meddelandeService.skickaEpost(eq(MUNICIPALITY_ID), any())).thenThrow(new IllegalStateException("nere"));
 
 		assertThatThrownBy(() -> listener.on(event("OUTBOUND"))).hasMessage("nere");
 	}
@@ -107,10 +106,10 @@ class EgensotningMessageNotificationListenerTest {
 	void emailNamesTheForbund() {
 		when(errandRepository.findById(ERRAND_ID)).thenReturn(Optional.of(errand("ONGOING")));
 
-		new EgensotningMessageNotificationListener(errandRepository, messagingClient, PROVFORBUND).on(event("OUTBOUND"));
+		new EgensotningMessageNotificationListener(errandRepository, meddelandeService, PROVFORBUND).on(event("OUTBOUND"));
 
-		final var email = ArgumentCaptor.forClass(EmailRequest.class);
-		verify(messagingClient).sendEmail(eq(MUNICIPALITY_ID), email.capture());
-		assertThat(email.getValue().getMessage()).contains("Räddningstjänsten Provbygden").doesNotContain("Medelpad");
+		final var email = ArgumentCaptor.forClass(Epost.class);
+		verify(meddelandeService).skickaEpost(eq(MUNICIPALITY_ID), email.capture());
+		assertThat(email.getValue().text()).contains("Räddningstjänsten Provbygden").doesNotContain("Medelpad");
 	}
 }

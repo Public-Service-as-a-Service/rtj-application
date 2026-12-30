@@ -53,9 +53,8 @@ import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.http.MediaType.MULTIPART_FORM_DATA;
 
 /**
- * Runs the rescue service's process models in the real engine, with the real workers, against stubbed rtj-management
- * and
- * messaging services. rtj-management looks a process up by the name in its BPMN file, so the names are part of the
+ * Runs the rescue service's process models in the real engine, with the real workers, against a stubbed
+ * rtj-management. It looks a process up by the name in its BPMN file, so the names are part of the
  * contract.
  */
 @WireMockAppTestSuite(files = "classpath:/ProcessModelsIT/", classes = Application.class)
@@ -88,6 +87,7 @@ class ProcessModelsIT extends AbstractAppTest {
 	private static final String BRANDFARLIG_VARA = "Hantera ansökan om tillstånd för brandfarlig vara";
 	private static final String EXPLOSIV_VARA = "Hantera ansökan om tillstånd för explosiv vara";
 
+	private static final String EMAILS = "/api-rtj-management/2281/EGENSOTNING/emails";
 	private static final String POLICE_REMISS = "polisens-remiss";
 	private static final String VALID_UNTIL = "2099-12-31";
 
@@ -115,11 +115,11 @@ class ProcessModelsIT extends AbstractAppTest {
 	private String errandPath;
 
 	/** What the citizens and the county board should read in what the processes send. */
-	record Expected(String namn, String formelltNamn, String avsandare, String lansstyrelse) {
+	record Expected(String namn, String formelltNamn, String lansstyrelse) {
 	}
 
 	Expected getExpected() {
-		return new Expected("Räddningstjänsten Medelpad", "Medelpads Räddningstjänstförbund", "noreply@sundsvall.se", "Länsstyrelsen i Västernorrlands län");
+		return new Expected("Räddningstjänsten Medelpad", "Medelpads Räddningstjänstförbund", "Länsstyrelsen i Västernorrlands län");
 	}
 
 	@BeforeEach
@@ -128,8 +128,6 @@ class ProcessModelsIT extends AbstractAppTest {
 		errandPath = "/api-rtj-management/2281/EGENSOTNING/errands/" + errandId;
 
 		wiremock.resetAll();
-		wiremock.stubFor(post("/token").willReturn(okJson("""
-			{"access_token": "token", "token_type": "Bearer", "expires_in": 3600}""")));
 		wiremock.stubFor(patch(urlEqualTo(errandPath)).willReturn(noContent()));
 		wiremock.stubFor(post(errandPath + "/decisions").willReturn(created()));
 		wiremock.stubFor(post(errandPath + "/permits").willReturn(created()));
@@ -140,7 +138,7 @@ class ProcessModelsIT extends AbstractAppTest {
 		wiremock.stubFor(post(errandPath + "/notifications").willReturn(created()));
 		wiremock.stubFor(post(errandPath + "/egensotning-details/validate-documents").willReturn(okJson("""
 			{"valid": true}""")));
-		wiremock.stubFor(post("/api-messaging/2281/email").willReturn(okJson("""
+		wiremock.stubFor(post(EMAILS).willReturn(okJson("""
 			{"messageId": "%s"}""".formatted(UUID.randomUUID()))));
 	}
 
@@ -173,7 +171,7 @@ class ProcessModelsIT extends AbstractAppTest {
 		verifyStatus("DECIDED");
 		wiremock.verify(1, patchRequestedFor(urlEqualTo(errandPath)).withHeader("Authorization", equalTo("Bearer processmotorns-nyckel-i-testerna-1234")));
 		verifyEmail("Hälsningar, %s.".formatted(getExpected().namn()));
-		verifyEverySender(1);
+		verifyEmails(1);
 	}
 
 	@Test
@@ -196,21 +194,22 @@ class ProcessModelsIT extends AbstractAppTest {
 		verifyStatus("REJECTED");
 		verifyAppealInDecision();
 		verifyEmail("Hälsningar, %s.".formatted(getExpected().namn()));
-		verifyEverySender(1);
+		verifyEmails(1);
 	}
 
 	@Test
-	void test04_emailIsRedirected() throws IOException {
+	void test04_emailGoesThroughRtjManagement() throws IOException {
 		deployAllModels();
 		stubVerification("NEEDS_SUPPLEMENT");
 
 		startEgensotning();
 
 		awaitMessage("komplettering-received");
-		wiremock.verify(1, postRequestedFor(urlEqualTo("/api-messaging/2281/email"))
-			.withRequestBody(matchingJsonPath("$.emailAddress", equalTo("mottagare@example.com")))
-			.withRequestBody(matchingJsonPath("$.subject", containing("[Till test@example.com]"))));
-		verifyEverySender(1);
+		wiremock.verify(1, postRequestedFor(urlEqualTo(EMAILS))
+			.withHeader("Authorization", equalTo("Bearer processmotorns-nyckel-i-testerna-1234"))
+			.withRequestBody(matchingJsonPath("$.emailAddress", equalTo("test@example.com")))
+			.withRequestBody(matchingJsonPath("$.subject", equalTo("Komplettering behövs för din ansökan om egensotning"))));
+		verifyEmails(1);
 	}
 
 	/**
@@ -232,7 +231,7 @@ class ProcessModelsIT extends AbstractAppTest {
 
 		awaitMessage("komplettering-received");
 		verifyStatus("AWAITING_SUPPLEMENTATION");
-		verifyEverySender(1);
+		verifyEmails(1);
 	}
 
 	/** The first contact is by phone, so the case worker is told what is missing and the applicant gets no email. */
@@ -259,7 +258,7 @@ class ProcessModelsIT extends AbstractAppTest {
 		correlate("beslut-fattat", Map.of("beviljat", false));
 		awaitEnd("Avslutat");
 		verifyTheDecisionIsLeftToTheCaseWorker();
-		verifyEverySender(0);
+		verifyEmails(0);
 	}
 
 	@Test
@@ -552,14 +551,11 @@ class ProcessModelsIT extends AbstractAppTest {
 	}
 
 	private void verifyEmail(final String text) {
-		wiremock.verify(1, postRequestedFor(urlEqualTo("/api-messaging/2281/email")).withRequestBody(matchingJsonPath("$.message", containing(text))));
+		wiremock.verify(1, postRequestedFor(urlEqualTo(EMAILS)).withRequestBody(matchingJsonPath("$.message", containing(text))));
 	}
 
-	private void verifyEverySender(final int emails) {
-		wiremock.verify(emails, postRequestedFor(urlEqualTo("/api-messaging/2281/email")));
-		wiremock.verify(emails, postRequestedFor(urlEqualTo("/api-messaging/2281/email"))
-			.withRequestBody(matchingJsonPath("$.sender.name", equalTo(getExpected().namn())))
-			.withRequestBody(matchingJsonPath("$.sender.address", equalTo(getExpected().avsandare()))));
+	private void verifyEmails(final int emails) {
+		wiremock.verify(emails, postRequestedFor(urlEqualTo(EMAILS)));
 	}
 
 	private void awaitEnd(final String endEventId) {

@@ -38,10 +38,6 @@
 		</dependency>
 		<dependency>
 			<groupId>se.sundsvall</groupId>
-			<artifactId>operaton-workers-messaging</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>se.sundsvall</groupId>
 			<artifactId>operaton-workers-rtjmanagement</artifactId>
 		</dependency>
 		<dependency>

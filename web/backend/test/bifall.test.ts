@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { lasIn } from './las-in.ts';
 
-Object.assign(process.env, { NODE_ENV: 'test', MILJO: 'test', FORBUND: 'medelpad', EPOST_OMDIRIGERAS_TILL: 'test@example.com', LOG_DIR: path.join(os.tmpdir(), 'rtj-bifall-logg') });
+Object.assign(process.env, { NODE_ENV: 'test', MILJO: 'test', FORBUND: 'medelpad', LOG_DIR: path.join(os.tmpdir(), 'rtj-bifall-logg') });
 const { TillstandController } = lasIn<typeof import('../src/controllers/tillstand.controller')>('controllers/tillstand.controller');
 const { explosivTidText } = lasIn<typeof import('../src/config/verksamhet')>('config/verksamhet');
 

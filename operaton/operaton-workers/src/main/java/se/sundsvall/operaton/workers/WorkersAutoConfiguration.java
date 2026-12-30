@@ -7,15 +7,14 @@ import org.springframework.context.annotation.FilterType;
 
 /**
  * Scans the worker framework + topic catalog beans in this module, but excludes the
- * {@code workers.messaging} and {@code workers.rtjmanagement} subpackages so those
- * concrete-worker modules are only activated when their own AutoConfigurations are on
- * the classpath.
+ * {@code workers.rtjmanagement} subpackage so that concrete-worker module is only
+ * activated when its own AutoConfiguration is on the classpath.
  */
 @AutoConfiguration
 @ComponentScan(
 	basePackages = "se.sundsvall.operaton.workers",
 	excludeFilters = @Filter(
 		type = FilterType.REGEX,
-		pattern = "se\\.sundsvall\\.operaton\\.workers\\.(messaging|rtjmanagement)\\..*"))
+		pattern = "se\\.sundsvall\\.operaton\\.workers\\.rtjmanagement\\..*"))
 public class WorkersAutoConfiguration {
 }

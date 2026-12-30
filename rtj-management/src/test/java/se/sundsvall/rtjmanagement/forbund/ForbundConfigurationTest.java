@@ -25,7 +25,7 @@ class ForbundConfigurationTest {
 		final var lansstyrelse = "Länsstyrelsen i Västernorrlands län";
 
 		runner.withSystemProperties("FORBUND=medelpad").run(context -> assertThat(context.getBean(Forbund.class)).isEqualTo(new Forbund(
-			"Räddningstjänsten Medelpad", "Medelpads Räddningstjänstförbund", "noreply@sundsvall.se",
+			"Räddningstjänsten Medelpad", "Medelpads Räddningstjänstförbund", "noreply@sundsvall.se", "messaging",
 			List.of(new Kommun("Sundsvall", lansstyrelse), new Kommun("Timrå", lansstyrelse), new Kommun("Ånge", lansstyrelse)),
 			new Giltighet(6, 5, 3, List.of("03-01", "06-01", "09-01", "12-01")))));
 	}
@@ -67,7 +67,7 @@ class ForbundConfigurationTest {
 	@Test
 	void everythingThatIsMissingIsNamed() {
 		assertThatIllegalStateException().isThrownBy(() -> read("webbplats: https://example.com"))
-			.withMessage("Förbundets fil prov.yml är ofullständig. Saknas eller är fel: namn, formelltNamn, avsandare, kommuner, giltighet.egenSotning, giltighet.brandfarligVara, giltighet.explosivVara, giltighet.slutdatum");
+			.withMessage("Förbundets fil prov.yml är ofullständig. Saknas eller är fel: namn, formelltNamn, avsandare, meddelanden, kommuner, giltighet.egenSotning, giltighet.brandfarligVara, giltighet.explosivVara, giltighet.slutdatum");
 		assertThatIllegalStateException().isThrownBy(() -> read("""
 			namn: ' '
 			formelltNamn: Förbundet
@@ -81,7 +81,7 @@ class ForbundConfigurationTest {
 			  explosivVara: 4
 			  slutdatum: ["03-01", "13-01"]
 			"""))
-			.withMessageEndingWith("fel: namn, avsandare, kommuner[0].lansstyrelse, kommuner[1].namn, giltighet.egenSotning, giltighet.brandfarligVara, giltighet.explosivVara, giltighet.slutdatum");
+			.withMessageEndingWith("fel: namn, avsandare, meddelanden, kommuner[0].lansstyrelse, kommuner[1].namn, giltighet.egenSotning, giltighet.brandfarligVara, giltighet.explosivVara, giltighet.slutdatum");
 	}
 
 	private static Forbund read(final String yaml) throws IOException {

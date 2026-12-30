@@ -1,8 +1,5 @@
 package se.sundsvall.rtjmanagement.types.egensotning.details.service;
 
-import generated.se.sundsvall.messaging.EmailAttachment;
-import generated.se.sundsvall.messaging.EmailRequest;
-import java.util.Base64;
 import java.util.List;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -14,9 +11,10 @@ import se.sundsvall.rtjmanagement.core.service.event.ErrandAssigned;
 import se.sundsvall.rtjmanagement.documents.service.DocumentService;
 import se.sundsvall.rtjmanagement.documents.service.DocumentTemplate;
 import se.sundsvall.rtjmanagement.forbund.Forbund;
+import se.sundsvall.rtjmanagement.meddelanden.service.Epost;
+import se.sundsvall.rtjmanagement.meddelanden.service.MeddelandeService;
 import se.sundsvall.rtjmanagement.stakeholders.service.StakeholderService;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.EgensotningDetailsRepository;
-import se.sundsvall.rtjmanagement.types.egensotning.details.integration.messaging.MessagingClient;
 import se.sundsvall.rtjmanagement.types.egensotning.details.service.mapper.MottagningsbevisMapper;
 
 import static org.springframework.http.MediaType.APPLICATION_PDF_VALUE;
@@ -25,17 +23,16 @@ import static se.sundsvall.rtjmanagement.types.egensotning.configuration.Egensot
 import static se.sundsvall.rtjmanagement.types.egensotning.configuration.EgensotningModuleConfig.STATUS_ONGOING;
 import static se.sundsvall.rtjmanagement.types.egensotning.configuration.EgensotningModuleConfig.STATUS_UNDER_MANUAL_REVIEW;
 import static se.sundsvall.rtjmanagement.types.egensotning.configuration.EgensotningModuleConfig.TYPE_SLUG;
-import static se.sundsvall.rtjmanagement.types.egensotning.configuration.EgensotningModuleConfig.citizenEmailSender;
 
 /**
  * Skickar ett mottagningsbevis till den sökande när en handläggare (BSK) först tilldelas ett
  * egensotningsärende som handläggs manuellt — dvs. när handläggningen påbörjas. Beviset
  * renderas som PDF från mallen {@code egensotning-mottagningsbevis} och bifogas i
- * mejlet via messaging-plattformen.
+ * mejlet.
  *
  * {@code @ApplicationModuleListener} körs asynkront i en egen transaktion efter att tilldelningen
  * committats, med eventet durabelt mellanlagrat i Spring Moduliths outbox — så ett fel i dokumentet eller ett
- * avbrott i messaging kan aldrig fälla själva tilldelningen. Fel får gå vidare, så att händelsen markeras som
+ * avbrott i utskicken kan aldrig fälla själva tilldelningen. Fel får gå vidare, så att händelsen markeras som
  * misslyckad och körs om av {@code FailedEventRetryScheduler}.
  */
 @Component
@@ -56,18 +53,18 @@ class EgensotningMottagningsbevisListener {
 	private final StakeholderService stakeholderService;
 	private final MottagningsbevisMapper mottagningsbevisMapper;
 	private final DocumentService documentService;
-	private final MessagingClient messagingClient;
+	private final MeddelandeService meddelandeService;
 	private final Forbund forbund;
 
 	EgensotningMottagningsbevisListener(final ErrandRepository errandRepository, final EgensotningDetailsRepository egensotningDetailsRepository,
 		final StakeholderService stakeholderService, final MottagningsbevisMapper mottagningsbevisMapper,
-		final DocumentService documentService, final MessagingClient messagingClient, final Forbund forbund) {
+		final DocumentService documentService, final MeddelandeService meddelandeService, final Forbund forbund) {
 		this.errandRepository = errandRepository;
 		this.egensotningDetailsRepository = egensotningDetailsRepository;
 		this.stakeholderService = stakeholderService;
 		this.mottagningsbevisMapper = mottagningsbevisMapper;
 		this.documentService = documentService;
-		this.messagingClient = messagingClient;
+		this.meddelandeService = meddelandeService;
 		this.forbund = forbund;
 	}
 
@@ -99,17 +96,8 @@ class EgensotningMottagningsbevisListener {
 		final var pdf = documentService.renderPdf(DocumentTemplate.EGENSOTNING_MOTTAGNINGSBEVIS,
 			mottagningsbevisMapper.toParameters(errand, details, applicant));
 
-		final var attachment = new EmailAttachment()
-			.name(ATTACHMENT_NAME)
-			.contentType(APPLICATION_PDF_VALUE)
-			.content(Base64.getEncoder().encodeToString(pdf));
-
-		messagingClient.sendEmail(errand.getMunicipalityId(), new EmailRequest()
-			.emailAddress(email)
-			.subject(EMAIL_SUBJECT)
-			.message(EMAIL_MESSAGE_TEMPLATE.formatted(forbund.namn()))
-			.attachments(List.of(attachment))
-			.sender(citizenEmailSender(forbund)));
+		meddelandeService.skickaEpost(errand.getMunicipalityId(), new Epost(email, EMAIL_SUBJECT, EMAIL_MESSAGE_TEMPLATE.formatted(forbund.namn()),
+			List.of(new Epost.Bilaga(ATTACHMENT_NAME, APPLICATION_PDF_VALUE, pdf))));
 
 		LOG.info("Skickade mottagningsbevis för egensotningsärende {} (tilldelat {})", event.errandId(), event.newAssignee());
 	}

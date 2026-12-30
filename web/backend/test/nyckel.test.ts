@@ -16,7 +16,7 @@ after(() => server.close());
 
 const adress = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 Object.assign(process.env, {
-  NODE_ENV: 'test', MILJO: 'test', FORBUND: 'provforbundet', EPOST_OMDIRIGERAS_TILL: 'test@provbygden.example',
+  NODE_ENV: 'test', MILJO: 'test', FORBUND: 'provforbundet',
   RTJ_MANAGEMENT_BASE_URL: adress, NYCKEL_WEBB,
 });
 

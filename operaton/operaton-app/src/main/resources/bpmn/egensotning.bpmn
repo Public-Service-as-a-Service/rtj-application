@@ -111,8 +111,6 @@
 					<camunda:inputParameter name="emailAddress">${applicantEmail}</camunda:inputParameter>
 					<camunda:inputParameter name="subject">Beslut i ditt ärende om egensotning</camunda:inputParameter>
 					<camunda:inputParameter name="message">Hej! Ett beslut i ditt ärende om egensotning finns nu att hämta på Mina sidor. Logga in på Mina sidor för att läsa och ladda ner beslutet i sin helhet. Hälsningar, ${forbund.namn()}.</camunda:inputParameter>
-					<camunda:inputParameter name="senderName">${forbund.namn()}</camunda:inputParameter>
-					<camunda:inputParameter name="senderAddress">${forbund.avsandare()}</camunda:inputParameter>
 				</camunda:inputOutput>
 			</bpmn:extensionElements>
 			<bpmn:incoming>Flow_SattStatus_MailaBeslut</bpmn:incoming>
@@ -145,8 +143,6 @@
 					<camunda:inputParameter name="emailAddress">${applicantEmail}</camunda:inputParameter>
 					<camunda:inputParameter name="subject">Komplettering behövs för din ansökan om egensotning</camunda:inputParameter>
 					<camunda:inputParameter name="message">Hej, vi behöver komplettera din ansökan om egensotning (t.ex. en bilaga eller uppgifter om sotningsobjekt). Vänligen logga in på Mina sidor och komplettera.</camunda:inputParameter>
-					<camunda:inputParameter name="senderName">${forbund.namn()}</camunda:inputParameter>
-					<camunda:inputParameter name="senderAddress">${forbund.avsandare()}</camunda:inputParameter>
 				</camunda:inputOutput>
 			</bpmn:extensionElements>
 			<bpmn:incoming>Flow_AwaitingStatus_BegarKomplettering</bpmn:incoming>
@@ -274,8 +270,6 @@
 					<camunda:inputParameter name="emailAddress">${applicantEmail}</camunda:inputParameter>
 					<camunda:inputParameter name="subject">Beslut i ditt ärende om egensotning</camunda:inputParameter>
 					<camunda:inputParameter name="message">Hej! Ett beslut i ditt ärende om egensotning finns nu att hämta på Mina sidor. Logga in på Mina sidor för att läsa och ladda ner beslutet i sin helhet. Hälsningar, ${forbund.namn()}.</camunda:inputParameter>
-					<camunda:inputParameter name="senderName">${forbund.namn()}</camunda:inputParameter>
-					<camunda:inputParameter name="senderAddress">${forbund.avsandare()}</camunda:inputParameter>
 				</camunda:inputOutput>
 			</bpmn:extensionElements>
 			<bpmn:incoming>Flow_SattStatus_MailaAvslag</bpmn:incoming>

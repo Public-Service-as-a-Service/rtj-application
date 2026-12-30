@@ -10,6 +10,7 @@ Varje förbund har en egen installation av samma kod. Det som skiljer förbunden
 | `kortnamn` | Förkortningen på sidan om behörigheter |
 | `vardkommun` | Värdkommunens kommunkod, fyra siffror inom citattecken. Används i anropen mellan tjänsterna, som kräver en kommunkod |
 | `avsandare` | Adressen som e-post skickas från |
+| `meddelanden` | Hur e-post skickas: `messaging` (Sundsvalls meddelandetjänst) eller `smtp` (förbundets egen e-postserver). Adresser och lösenord står i driftmiljön, se [MILJOER.md](MILJOER.md#e-post) |
 | `polisensEpost` | Polisens registrator, som får begäran om yttrande när någon söker tillstånd för explosiv vara |
 | `inloggningsknapp` | Texten på knappen där handläggarna loggar in |
 | `logotyp` | Valfri. Bildfil i samma mapp, `svg` eller `png`. Utan den visas tjänstens vanliga symbol |

@@ -1,17 +1,15 @@
-import { MUNICIPALITY_ID, RTJ_NAMESPACE, adressera, getApiBase, testHandlaggare } from '@config';
-import { forbund } from '@/config/forbund';
+import { MUNICIPALITY_ID, RTJ_NAMESPACE, testHandlaggare } from '@config';
 import { roleForGroups } from '@utils/saml';
 import { logger } from '@utils/logger';
 import { arendetjanst } from '@services/arendetjanst';
-import ApiService from './api.service';
 import { Notification } from '@/data-contracts/rtj-management/data-contracts';
 
 /**
  * Notiser och besked (Nytt i tjänsten).
  *
  * Notiser sparas i ärendetjänstens notismodul, en per mottagare. Handläggare är mottagare med sitt
- * användarnamn, den sökande med ärendets anmälar-id. E-post till den sökande går via Messaging
- * (utanför produktion bara till en egen adress). Mottagare av "nytt ärende" är i prototypen alla handläggare med
+ * användarnamn, den sökande med ärendets anmälar-id. E-post till den sökande skickas av ärendetjänsten, på det sätt
+ * som förbundet har valt. Mottagare av "nytt ärende" är i prototypen alla handläggare med
  * skrivbehörighet; i den riktiga lösningen styrs det av behörigheten per sakområde (punkt 13).
  */
 export type NotisTyp = 'CREATE' | 'UPDATE';
@@ -19,7 +17,6 @@ export type NotisDel = 'ERRAND' | 'DECISION' | 'ATTACHMENT';
 
 export class NotisService {
   private readonly api = arendetjanst();
-  private readonly wso2 = new ApiService();
 
   private bas() {
     return `/${MUNICIPALITY_ID}/${RTJ_NAMESPACE || 'EGENSOTNING'}`;
@@ -64,15 +61,11 @@ export class NotisService {
     await Promise.all(mina.map(n => this.api.patch(`${this.bas()}/errands/${errandId}/notifications/${n.id}`, { acknowledged: true }).catch(() => undefined)));
   }
 
-  /** E-post till den sökande. Utanför produktion går den i stället till EPOST_OMDIRIGERAS_TILL. */
+  /** E-post till den sökande. Ärendetjänsten sätter avsändaren, och byter mottagaren utanför produktion. */
   public async epost(till: string | undefined, amne: string, text: string): Promise<void> {
     if (!till) return;
     try {
-      const epost = adressera({ till, amne });
-      await this.wso2.post({
-        url: `${getApiBase('messaging')}/${MUNICIPALITY_ID}/email`,
-        data: { emailAddress: epost.till, subject: epost.amne, message: text, sender: { name: forbund().namn, address: forbund().avsandare } },
-      });
+      await this.api.post(`${this.bas()}/emails`, { emailAddress: till, subject: amne, message: text });
     } catch (e) {
       logger.warn(`E-post till sökanden kunde inte skickas: ${(e as Error).message}`);
     }

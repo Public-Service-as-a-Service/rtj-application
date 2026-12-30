@@ -1,14 +1,16 @@
 # RtjManagement
 
-The errand service in [`rtj-management`](../../../rtj-management/). Owns the errands the processes work on.
+The errand service in [`rtj-management`](../../../rtj-management/). Owns the errands the processes work on, and sends
+the email.
 
 ## Used by
 
-Every `rtj-*` worker in `operaton-workers-rtjmanagement`. See [architecture.md](../architecture.md).
+`send-email` and every `rtj-*` worker in `operaton-workers-rtjmanagement`. See [architecture.md](../architecture.md).
 
 ## Calls
 
-All paths are under `/{municipalityId}/{namespace}/errands/{errandId}`.
+`send-email` calls `POST /{municipalityId}/{namespace}/emails`. All other paths are under
+`/{municipalityId}/{namespace}/errands/{errandId}`.
 
 |                      Call                      |                       Worker                        |
 |------------------------------------------------|-----------------------------------------------------|
@@ -39,6 +41,9 @@ The service key `NYCKEL_PROCESSMOTOR` in `Authorization: Bearer`. rtj-management
 
 ## Behaviour worth knowing
 
+- rtj-management picks how email is sent from the rescue service's file, sets the sender, and swaps the recipient outside
+  production. See [MILJOER.md](../../../docs/MILJOER.md#e-post).
+- `send-email` writes the id rtj-management answers with to `messageId`.
 - A notification that fails is logged and skipped. The errand still goes on to manual review.
 - A reminder is a note first and a notification second. The task is retried only if the note cannot be saved.
 - rtj-management answers 409 when a status change breaks the errand type's rules. The task is then retried and becomes

@@ -40,7 +40,7 @@ class ElementTemplateMapperTest {
 	private static TopicDescription sendEmailTopic() {
 		return TopicDescription.create()
 			.withTopic("send-email")
-			.withDescription("Sends an email via the Messaging API")
+			.withDescription("Sends an email via RtjManagement")
 			.withInputVariables(List.of("municipalityId", "emailAddress", "subject", "message", "senderName", "senderAddress"))
 			.withOutputVariables(List.of("messageId"));
 	}
@@ -53,7 +53,7 @@ class ElementTemplateMapperTest {
 		assertThat(result.getSchema()).isEqualTo(SCHEMA_URL);
 		assertThat(result.getId()).isEqualTo(ID_PREFIX + "SendEmail");
 		assertThat(result.getName()).isEqualTo("Send Email");
-		assertThat(result.getDescription()).isEqualTo("Sends an email via the Messaging API");
+		assertThat(result.getDescription()).isEqualTo("Sends an email via RtjManagement");
 		assertThat(result.getAppliesTo()).containsExactly(APPLIES_TO_SERVICE_TASK);
 		// 1 camunda:type property + 1 camunda:topic property + 6 input parameters = 8
 		assertThat(result.getProperties()).hasSize(8);

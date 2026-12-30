@@ -12,7 +12,7 @@ const validateEnv = () => {
   }
   cleanEnv(process.env, {
     NODE_ENV: str(),
-    // utveckling, test or produktion: drives mock-vs-WSO2, login and who receives email (see config/miljo.ts).
+    // utveckling, test or produktion: drives mock-vs-WSO2 and login (see config/miljo.ts).
     MILJO: str(),
     PORT: port(),
     BASE_URL_PREFIX: str(),

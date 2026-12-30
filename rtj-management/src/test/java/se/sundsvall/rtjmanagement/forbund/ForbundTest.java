@@ -49,7 +49,7 @@ class ForbundTest {
 
 	@Test
 	void longestMunicipalityNameWins() {
-		final var forbund = new Forbund("Namn", "Formellt namn", "a@b.example", List.of(new Kommun("Prov", "Länsstyrelsen A"), new Kommun("Prov Norra", "Länsstyrelsen B"), new Kommun("Prov", "Länsstyrelsen C")), MEDELPAD.giltighet());
+		final var forbund = new Forbund("Namn", "Formellt namn", "a@b.example", "smtp", List.of(new Kommun("Prov", "Länsstyrelsen A"), new Kommun("Prov Norra", "Länsstyrelsen B"), new Kommun("Prov", "Länsstyrelsen C")), MEDELPAD.giltighet());
 
 		assertThat(forbund.lansstyrelseFor("PROV NORRA TESTBYN 1:1")).isEqualTo("Länsstyrelsen B");
 	}

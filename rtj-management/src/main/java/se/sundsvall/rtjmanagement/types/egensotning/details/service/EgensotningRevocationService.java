@@ -1,6 +1,5 @@
 package se.sundsvall.rtjmanagement.types.egensotning.details.service;
 
-import generated.se.sundsvall.messaging.EmailRequest;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.Optional;
@@ -15,10 +14,11 @@ import se.sundsvall.rtjmanagement.core.integration.db.ErrandRepository;
 import se.sundsvall.rtjmanagement.core.integration.db.model.ErrandEntity;
 import se.sundsvall.rtjmanagement.core.service.ErrandService;
 import se.sundsvall.rtjmanagement.forbund.Forbund;
+import se.sundsvall.rtjmanagement.meddelanden.service.Epost;
+import se.sundsvall.rtjmanagement.meddelanden.service.MeddelandeService;
 import se.sundsvall.rtjmanagement.types.egensotning.configuration.EgensotningModuleConfig;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.EgensotningDetailsRepository;
 import se.sundsvall.rtjmanagement.types.egensotning.details.integration.db.model.EgensotningDetailsEntity;
-import se.sundsvall.rtjmanagement.types.egensotning.details.integration.messaging.MessagingClient;
 
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.CONFLICT;
@@ -54,15 +54,15 @@ public class EgensotningRevocationService {
 	private final ErrandRepository errandRepository;
 	private final EgensotningDetailsRepository detailsRepository;
 	private final ErrandService errandService;
-	private final MessagingClient messagingClient;
+	private final MeddelandeService meddelandeService;
 	private final Forbund forbund;
 
 	EgensotningRevocationService(final ErrandRepository errandRepository, final EgensotningDetailsRepository detailsRepository,
-		final ErrandService errandService, final MessagingClient messagingClient, final Forbund forbund) {
+		final ErrandService errandService, final MeddelandeService meddelandeService, final Forbund forbund) {
 		this.errandRepository = errandRepository;
 		this.detailsRepository = detailsRepository;
 		this.errandService = errandService;
-		this.messagingClient = messagingClient;
+		this.meddelandeService = meddelandeService;
 		this.forbund = forbund;
 	}
 
@@ -104,11 +104,7 @@ public class EgensotningRevocationService {
 		}
 		final var fastighet = Optional.ofNullable(details.getFastighetsbeteckning()).filter(StringUtils::hasText).orElse("din fastighet");
 		try {
-			messagingClient.sendEmail(errand.getMunicipalityId(), new EmailRequest()
-				.emailAddress(email)
-				.subject(EMAIL_SUBJECT)
-				.message(EMAIL_MESSAGE_TEMPLATE.formatted(fastighet, forbund.namn()))
-				.sender(EgensotningModuleConfig.citizenEmailSender(forbund)));
+			meddelandeService.skickaEpost(errand.getMunicipalityId(), new Epost(email, EMAIL_SUBJECT, EMAIL_MESSAGE_TEMPLATE.formatted(fastighet, forbund.namn())));
 		} catch (final RuntimeException e) {
 			// The decision is already revoked; a failed e-mail must not roll that back.
 			LOG.error("Failed to send egensotning revocation notice for errand {}", errand.getId(), e);

@@ -17,16 +17,45 @@
 
 ## E-post
 
-Ärendetjänsten, processmotorn och webbens backend byter mottagare precis innan e-posten skickas. Det gäller även adresser
-som står i processmodellerna, som polisens i explosiv vara. Den tänkta mottagaren står i ämnesraden:
-`[Till anna@example.se] Beslut i ditt ärende`.
+All e-post skickas av ärendetjänsten. Webbens backend och processmotorn ber den skicka. Förbundets fil avgör hur, med fältet
+`meddelanden`:
 
-- Utanför produktion startar tjänsterna inte om `EPOST_OMDIRIGERAS_TILL` är tom.
-- I produktion startar de inte om den är satt, så att medborgarnas e-post inte hamnar fel i det tysta.
-- SMS från processmotorn är spärrat utanför produktion, om inte `SMS_OMDIRIGERAS_TILL` är satt.
+| Värde | Skickar genom | Behöver |
+|---|---|---|
+| `messaging` | Sundsvalls meddelandetjänst, via WSO2 | `MESSAGING_URL`, `TOKEN_URL`, `CLIENT_KEY` och `CLIENT_SECRET` |
+| `smtp` | förbundets egen e-postserver | `SMTP_HOST`, och vid behov `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` och `SMTP_KRYPTERING` |
+| `simulerad` | inget, raden skrivs bara i loggen | bara i utveckling |
 
-I utveckling loggas e-posten i `mockgw` men skickas inte. Fyll i `MESSAGING_URL`, `TOKEN_URL`, `CLIENT_KEY` och
+Saknas något startar inte ärendetjänsten, och loggen visar `Meddelanden kan inte skickas med ...` och vad som saknas.
+Avsändaren är alltid `namn` och `avsandare` i förbundets fil.
+
+Ett nytt sätt att skicka läggs till som en klass som implementerar `Meddelandeadapter` i
+`rtj-management/.../meddelanden/integration`. Webben, processmotorn och spärren nedan behöver inte ändras.
+
+### Spärren mot riktiga mottagare
+
+Ärendetjänsten byter mottagare precis innan e-posten skickas, oavsett sätt. Det gäller även adresser som står i
+processmodellerna. Den tänkta mottagaren står i ämnesraden: `[Till anna@example.se] Beslut i ditt ärende`.
+
+- Utanför produktion startar ärendetjänsten inte om `EPOST_OMDIRIGERAS_TILL` är tom.
+- I produktion startar den inte om den är satt, så att medborgarnas e-post inte hamnar fel i det tysta.
+- Tjänsten kan inte skicka SMS.
+
+### Egen e-postserver
+
+- `SMTP_KRYPTERING` är `starttls` (standard, port 587) eller `tls` (oftast port 465). `ingen` går bara i utveckling.
+- `SMTP_USER` och `SMTP_PASSWORD` anges tillsammans, eller inte alls om servern tar emot utan inloggning.
+- Servern måste tillåta att `avsandare` i förbundets fil skickar, annars nekas e-posten eller hamnar i skräpposten.
+- Ärendetjänsten litar bara på certifikat från utfärdarna i dept44 och i `rtj-management/src/main/resources/truststore`.
+  Står det `PKIX path building failed` i loggen saknas utfärdaren till e-postserverns certifikat där.
+
+### E-post i utveckling
+
+E-posten loggas i `mockgw` men skickas inte. Fyll i `MESSAGING_URL`, `TOKEN_URL`, `CLIENT_KEY` och
 `CLIENT_SECRET` för att få den till inkorgen. `mockgw` stoppar alla andra mottagare än `EPOST_OMDIRIGERAS_TILL`.
+
+Med `MEDDELANDEADAPTER` provas ett annat sätt än det i förbundets fil, till exempel `smtp` med `SMTP_*`. Även då går e-posten
+bara till `EPOST_OMDIRIGERAS_TILL`. Variabeln läses bara i utveckling.
 
 ## Skyddet mellan tjänsterna
 
@@ -160,6 +189,6 @@ Med `COMPOSE_PROFILES=motor` startar filen även processmotorn, med processen f�
 Ta inte med modellerna för brandfarlig och explosiv vara förrän [kopplingarna till andra system](#simulerade-kopplingar-till-andra-system) finns på riktigt.
 Tills dess nekas ansökningar om de tillstånden i test och produktion, eftersom deras process inte går att starta.
 
-Utan `COMPOSE_PROFILES` pekar `OPERATON_URL` på en motor som körs för sig, med samma miljö som profil. Den behöver `FORBUND` (samma värde som ovan), `RTJ_MANAGEMENT_URL`, `MESSAGING_URL`, `TOKEN_URL`, `CLIENT_KEY`, `CLIENT_SECRET`, `DB_HOST`, `DB_PASSWORD`, `NYCKEL_ARENDETJANST` och `NYCKEL_PROCESSMOTOR` (samma värden som ovan).
+Utan `COMPOSE_PROFILES` pekar `OPERATON_URL` på en motor som körs för sig, med samma miljö som profil. Den behöver `FORBUND` (samma värde som ovan), `RTJ_MANAGEMENT_URL`, `DB_HOST`, `DB_PASSWORD`, `NYCKEL_ARENDETJANST` och `NYCKEL_PROCESSMOTOR` (samma värden som ovan).
 Motorn måste också nå ärendetjänsten, och båda adresserna måste ha HTTPS. Compose-filen öppnar ingen väg in till ärendetjänsten,
 så den vägen måste ordnas särskilt.

@@ -18,13 +18,6 @@ spring:
       produktion: drift
   flyway:
     enabled: true
-  security:
-    oauth2:
-      client:
-        registration:
-          messaging:
-            authorization-grant-type: client_credentials
-            provider: messaging
 operaton:
   # The service that may call this one, with its own key (see docs/MILJOER.md).
   callers:
@@ -41,11 +34,6 @@ operaton:
 # OPERATON_BPM_ADMIN_USER_ID and OPERATON_BPM_ADMIN_USER_PASSWORD (the engine creates the user once, on a database
 # that lacks it); a user that already exists is left as it is.
 integration:
-  messaging:
-    connect-timeout: 5
-    read-timeout: 30
-    # Only produktion sends to real recipients. Every other environment must set redirect-email-to or it will not start.
-    real-recipients: false
   rtj-management:
     # This service's own key to rtj-management.
     api-key: ${NYCKEL_PROCESSMOTOR:}

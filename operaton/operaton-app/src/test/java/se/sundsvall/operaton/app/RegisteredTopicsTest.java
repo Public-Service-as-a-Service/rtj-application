@@ -55,7 +55,6 @@ class RegisteredTopicsTest {
 
 		assertThat(registeredTopics).containsExactlyInAnyOrder(
 			"send-email",
-			"send-sms",
 			"daedalos-register-permit",
 			"daedalos-remove-permit",
 			"miljokontoret-request-consultation",

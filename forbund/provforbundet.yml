@@ -4,6 +4,7 @@ formelltNamn: Provbygdens Räddningstjänstförbund
 kortnamn: PRF
 vardkommun: "2380"
 avsandare: noreply@provbygden.example
+meddelanden: smtp
 polisensEpost: registrator@polisen.example
 inloggningsknapp: Logga in med Provbygdens konto
 logotyp: provforbundet.svg

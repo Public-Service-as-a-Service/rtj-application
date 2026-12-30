@@ -1,11 +1,9 @@
 package se.sundsvall.rtjmanagement.types.egensotning.configuration;
 
-import generated.se.sundsvall.messaging.EmailSender;
 import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import se.sundsvall.rtjmanagement.core.service.registry.ErrandTypeContribution;
-import se.sundsvall.rtjmanagement.forbund.Forbund;
 import se.sundsvall.rtjmanagement.stakeholders.api.model.RoleDefinition;
 import se.sundsvall.rtjmanagement.stakeholders.service.StakeholderRoleContribution;
 
@@ -61,16 +59,6 @@ public class EgensotningModuleConfig {
 	public static final String SUPPLEMENT_MISSING_BRANDSKYDDSKONTROLL = "MISSING_BRANDSKYDDSKONTROLL";
 	public static final String SUPPLEMENT_MISSING_UTBILDNINGSINTYG = "MISSING_UTBILDNINGSINTYG";
 	public static final String SUPPLEMENT_MISSING_SOTNINGSOBJEKT = "MISSING_SOTNINGSOBJEKT";
-
-	/**
-	 * Avsändaren för medborgarvända mejl från egensotningsmodulen (mottagningsbevis, meddelandenotis,
-	 * påminnelse, återkallelse). Håll i synk med avsändaren i BPMN-flödets send-email-tasks, så att alla
-	 * aviseringar ser ut att komma från samma håll. En ny instans per anrop — den genererade {@link EmailSender} är
-	 * muterbar.
-	 */
-	public static EmailSender citizenEmailSender(final Forbund forbund) {
-		return new EmailSender().name(forbund.namn()).address(forbund.avsandare());
-	}
 
 	@Bean
 	ErrandTypeContribution egensotningType() {

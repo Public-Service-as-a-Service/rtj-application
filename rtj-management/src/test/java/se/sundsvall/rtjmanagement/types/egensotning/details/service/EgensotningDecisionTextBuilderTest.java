@@ -121,7 +121,7 @@ class EgensotningDecisionTextBuilderTest {
 
 	@Test
 	void validityFollowsTheForbund() {
-		final var tillsVidare = new Forbund("Namn", "Förbundet", "a@b.example", PROVFORBUND.kommuner(), new Giltighet(0, 5, 3, List.of()));
+		final var tillsVidare = new Forbund("Namn", "Förbundet", "a@b.example", "smtp", PROVFORBUND.kommuner(), new Giltighet(0, 5, 3, List.of()));
 
 		assertThat(EgensotningDecisionTextBuilder.buildApprovalDescription(details(null), OBJEKT, MEDELPAD))
 			.contains("Villkor: (1) medgivandet gäller i sex (6) år från beslutsdatum och måste därefter förnyas genom ny ansökan, och kan återkallas dessförinnan om brandskyddskontroll visar brister, (2) utförda");

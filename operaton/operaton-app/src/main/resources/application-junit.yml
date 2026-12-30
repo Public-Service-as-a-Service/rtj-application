@@ -15,28 +15,12 @@ operaton:
   callers:
     arendetjanst: arendetjanstens-nyckel-i-testerna-1234
 integration:
-  messaging:
-    url: http://messaging.url
-    redirect-email-to: mottagare@example.com
-    connect-timeout: 5
-    read-timeout: 30
   rtj-management:
     url: https://rtj-management.url
     api-key: processmotorns-nyckel-i-testerna-1234
     connect-timeout: 5
     read-timeout: 30
 spring:
-  security:
-    oauth2:
-      client:
-        provider:
-          messaging:
-            token-uri: http://localhost/token
-        registration:
-          messaging:
-            authorization-grant-type: client_credentials
-            client-id: the-client-id
-            client-secret: the-client-secret
   datasource:
     driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
     url: jdbc:tc:mariadb:10.6:///

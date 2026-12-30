@@ -5,6 +5,8 @@ import generated.se.sundsvall.rtjmanagement.CreateNote;
 import generated.se.sundsvall.rtjmanagement.Decision;
 import generated.se.sundsvall.rtjmanagement.DocumentValidationResult;
 import generated.se.sundsvall.rtjmanagement.EgensotningVerificationResult;
+import generated.se.sundsvall.rtjmanagement.EmailRequest;
+import generated.se.sundsvall.rtjmanagement.EmailResult;
 import generated.se.sundsvall.rtjmanagement.Errand;
 import generated.se.sundsvall.rtjmanagement.ExplosivVaraVerificationResult;
 import generated.se.sundsvall.rtjmanagement.Notification;
@@ -36,6 +38,12 @@ import static se.sundsvall.operaton.workers.rtjmanagement.configuration.RtjManag
 	configuration = RtjManagementConfiguration.class)
 @CircuitBreaker(name = CLIENT_ID)
 public interface RtjManagementClient {
+
+	@PostMapping(path = "/{municipalityId}/{namespace}/emails", consumes = APPLICATION_JSON_VALUE, produces = APPLICATION_JSON_VALUE)
+	EmailResult sendEmail(
+		@PathVariable final String municipalityId,
+		@PathVariable final String namespace,
+		@RequestBody final EmailRequest request);
 
 	@GetMapping(path = "/{municipalityId}/{namespace}/errands/{errandId}", produces = APPLICATION_JSON_VALUE)
 	Errand readErrand(

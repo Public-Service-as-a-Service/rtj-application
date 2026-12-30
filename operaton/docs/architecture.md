@@ -3,7 +3,7 @@
 api-service-operaton runs an embedded Operaton BPMN and DMN engine for the rescue service. Clients
 deploy process and decision models at runtime, start and steer process instances, and evaluate decisions through a
 REST API. The service tasks in those models are external tasks, and the workers that serve them run in this service
-too, calling rtj-management and Messaging.
+too, calling rtj-management.
 
 rtj-management starts the processes and correlates messages to them. In the prototype (`docker-compose.yml`) the
 calls pass through `mockgw/`, which forwards them to this service.
@@ -85,7 +85,7 @@ Every path, those included, answers 401 without a service key in `Authorization:
 |                           Topic                           |                      Calls                      |                                  Does                                  |
 |-----------------------------------------------------------|-------------------------------------------------|------------------------------------------------------------------------|
 | `log-message`                                             | Nothing                                         | Logs a variable. Example worker                                        |
-| `send-email`, `send-sms`                                  | [Messaging](integrations/messaging.md)          | Sends an email or SMS                                                  |
+| `send-email`                                              | [RtjManagement](integrations/rtj-management.md) | Sends an email                                                         |
 | `rtj-verify-egensotning`                                  | [RtjManagement](integrations/rtj-management.md) | Runs the automated egensotning checks and writes the routing outcome   |
 | `rtj-validate-egensotning-documents`                      | [RtjManagement](integrations/rtj-management.md) | Has the egensotning attachments validated with Eneo                    |
 | `rtj-verify-brandfarlig-vara`, `rtj-verify-explosiv-vara` | [RtjManagement](integrations/rtj-management.md) | Checks that the application is complete and writes the routing outcome |

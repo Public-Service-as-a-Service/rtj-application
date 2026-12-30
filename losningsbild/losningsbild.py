@@ -204,7 +204,9 @@ def bild_delar(k: Kod) -> dict[str, list[Del]]:
             Del("Dokument och mallar", [Regel("f", f"{len(brev)} egna mallar, PDF skapas här", [*modul("documents"), finns("rtj-management/src/main/resources/documents/*.html")])]),
             Del("Tillstånd och beslut", [Regel("f", "Egna tabeller", modul("permit", "decisions"))]),
             Del("Remiss", [Regel("f", "Registreras här, skickas av processen", [*modul("remiss"), har(f"{MOTOR}/bpmn/explosiv-vara.bpmn", "remissinstans-send-remiss")])]),
-            Del("Notiser och statistik", [Regel("f", "Visas i webben", modul("notifications", "statistics"))]),
+            Del("Notiser och e-post", [Regel("f", "Statistik. E-post via Messaging eller egen server", [
+                *modul("notifications", "statistics", "meddelanden"), har(f"{RTJ}/forbund/Forbund.java", "meddelanden"),
+                finns(f"{RTJ}/meddelanden/integration/messaging/*.java"), finns(f"{RTJ}/meddelanden/integration/smtp/*.java")])]),
             Del("Tillsyn och överklagan", [
                 Regel("v", "Sparas som anteckningar", [har(f"{WEBB}/controllers/tillsyn.controller.ts", "handelse"),
                                                        Villkor(not finns(f"{RTJ}/**/tillsyn/**/*.java").ok, RTJ)])]),
@@ -269,7 +271,7 @@ def bild_delar(k: Kod) -> dict[str, list[Del]]:
             Del("Automatiska tester", [Regel("f", f"{kontroller} kontroller på GitHub vid varje ändring.", [Villkor(kontroller > 0, ".github/workflows/ci.yml")])]),
             Del("Utvecklingsmiljö", Manuell("f", "Driftsatt i Dokploy.", "2026-12-30")),
             Del("E-postspärr", [Regel("f", "Bara produktion når riktiga mottagare.", [
-                har(f"{WEBB}/config/miljo.ts", "EPOST_OMDIRIGERAS_TILL"), har(RTJ_UTV, "redirect-email-to"), har(MOTOR_UTV, "redirect-email-to")])]),
+                har(f"{RTJ}/meddelanden/service/MeddelandeService.java", "omdirigeraTill"), har(RTJ_UTV, r"omdirigera-till: \$\{EPOST_OMDIRIGERAS_TILL")])]),
             Del("Test och produktion", Manuell("m", "Driftfil finns. Inte provad med riktiga tjänster.", "2026-12-30", "Förberett")),
             Del("Skydd mellan tjänster", [Regel("f", "Stängt nät och en egen nyckel per anropare.", [
                 har(DRIFT, r"databaser:\n    internal: true"), har(DRIFT, "NYCKEL_WEBB"), *modul("anropare"), finns("operaton/operaton-core/src/main/**/CallerKeyFilter.java")])]),
