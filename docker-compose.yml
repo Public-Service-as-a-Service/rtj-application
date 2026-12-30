@@ -187,8 +187,6 @@ services:
       NOTIS_HANDLAGGARE: ${NOTIS_HANDLAGGARE:-rtj-admin,rtj-editor}
       NYCKEL_ARENDETJANST: ${NYCKEL_ARENDETJANST:?Ange NYCKEL_ARENDETJANST, ärendetjänstens nyckel till processmotorn}
       NYCKEL_PROCESSMOTOR: ${NYCKEL_PROCESSMOTOR:?Ange NYCKEL_PROCESSMOTOR, processmotorns nyckel till ärendetjänsten}
-      # Bara om processmodelleraren används
-      NYCKEL_MODELLERARE: ${NYCKEL_MODELLERARE:-}
       DB_HOST: rtjp-operaton-db
       DB_PASSWORD: ${DB_PASSWORD:?Ange DB_PASSWORD}
     depends_on:

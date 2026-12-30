@@ -58,7 +58,7 @@ ligger i flera län, står det "länsstyrelsen i det län där fastigheten ligge
 Ärendetjänsten (`rtj-management`), processmotorn (`operaton`) och webbens backend (`web/backend`) läser filen. Webbsidan hämtar det den behöver från
 backend (`/api/forbund`), så samma bygge av `web/frontend` passar alla förbund.
 
-Processmodellerna är gemensamma för alla förbund. De hämtar uppgifterna med uttryck, som också kan användas i modelleraren:
+Processmodellerna är gemensamma för alla förbund. De hämtar uppgifterna med uttryck:
 
 | Uttryck | Ger |
 |---|---|

@@ -13,8 +13,8 @@ import static org.springframework.http.HttpStatus.OK;
 import static org.springframework.http.MediaType.MULTIPART_FORM_DATA;
 
 /**
- * Integration tests for {@code POST /{municipalityId}/deployments}. Locks in the round-trip contract between the BPMN
- * editor (web-operaton-modeler) and the deployment API: a template-generated BPMN file with the expected set of
+ * Integration tests for {@code POST /{municipalityId}/deployments}. Locks in the contract of the
+ * deployment API: a template-generated BPMN file with the expected set of
  * camunda:inputParameter entries must be accepted by Operaton's RepositoryService.
  */
 @WireMockAppTestSuite(files = "classpath:/DeploymentIT/", classes = Application.class)
