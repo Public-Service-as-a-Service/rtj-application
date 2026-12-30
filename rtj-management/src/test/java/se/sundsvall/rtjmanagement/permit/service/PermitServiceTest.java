@@ -26,6 +26,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static se.sundsvall.rtjmanagement.forbund.TestForbund.PROVFORBUND;
 
@@ -81,6 +82,17 @@ class PermitServiceTest {
 		service.issue("2281", "NS", ERRAND_ID, Permit.create().withPermitType("BRANDFARLIG_VARA").withValidFrom(from).withValidUntil(until).withStatus("REVOKED"));
 
 		verify(repository).save(PermitEntity.create().withErrandId(ERRAND_ID).withPermitType("BRANDFARLIG_VARA").withValidFrom(from).withValidUntil(until).withStatus("REVOKED"));
+	}
+
+	@Test
+	void issueRejectsExplosivVaraForMoreThanThreeYears() {
+		errandExists();
+		final var permit = Permit.create().withPermitType("EXPLOSIV_VARA").withValidFrom(LocalDate.of(2026, 3, 2)).withValidUntil(LocalDate.of(2029, 6, 1));
+
+		assertThatThrownBy(() -> service.issue("2281", "NS", ERRAND_ID, permit))
+			.isInstanceOfSatisfying(ThrowableProblem.class, problem -> assertThat(problem.getStatus()).isEqualTo(BAD_REQUEST))
+			.hasMessageContaining("at most three years");
+		verify(repository, never()).save(any());
 	}
 
 	@Test

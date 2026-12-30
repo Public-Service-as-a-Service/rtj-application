@@ -7,16 +7,15 @@ Första genomgången gjordes 2026-12-30 mot koden för brandfarlig vara, explosi
 överklagande. Verksamheten har inte tagit ställning till avstegen. Där orsaken är "Inte byggt" finns inget beslut om att
 tjänsten ska vara så.
 
+Numren ändras inte när ett avsteg rättas. Nr 1, 3 och 4 är rättade 2026-12-30.
+
 ## Ta ställning till först
 
 De här kan ge ett felaktigt beslut.
 
 | Nr | Avsnitt | Riktlinjen | Tjänsten | Orsak |
 |---|---|---|---|---|
-| 1 | 3.9.1 | Ett tillstånd för explosiv vara får aldrig gälla mer än 3 år (19 b § LBE) | Slutdatumet flyttas fram till nästa fasta datum även för explosiv vara. Ett tillstånd från 2026-03-02 gäller till 2029-06-01, alltså nästan tre månader för länge | De fasta datumen används för alla tillstånd. Skälet är okänt |
 | 2 | 3.8.1, 3.9.1 | Vid en mindre ändring behåller tillståndet sitt tidigare slutdatum. Särskilda skäl kan ge kortare tid | Handläggaren kan inte ange slutdatum. Alla tillstånd får full tid, även när handläggaren har motiverat att tillsyn inte behövs med att tiden blir densamma | Inte byggt |
-| 3 | 3.4.1, 3.9.3 | Föreståndare och deltagare för explosiv vara godkänns med stöd av polisens yttrande | Bifall går att besluta innan polisen har svarat. Beslutet om godkännande hänvisar ändå till yttrandet | Handläggaren väljer ordningen själv. Ingen spärr är byggd |
-| 4 | 3.7, 3.8 | Beslut om tillstånd fattas när ansökan är fullständig | Bifall går att besluta utan att ansökan är markerad som fullständig. Då skickas inget mottagningsbevis | Som nr 3 |
 | 5 | 3.6.3, 3.8.1 | Ett avslag ska innebära förbud mot hanteringen | Handläggaren kan välja avslag utan förbud | Båda utfallen finns att välja. Skälet är okänt |
 | 6 | 3.9.2 | Villkor ska inte vara att lagar och föreskrifter följs | Den föreslagna villkorstexten för brandfarlig vara börjar med att cisternerna ska kontrolleras enligt gällande föreskrifter | Skälet är okänt |
 
@@ -53,6 +52,7 @@ produktion nekas därför ansökningar om tillstånden tills vidare. Se [MILJOER
 | 25 | 3.13 | Handläggaren kontrollerar verksamhetskortet i DAEDALOS när ärendet avslutas | Tjänsten påminner inte om kontrollen | Inte byggt |
 | 26 | A.2, A.3 | Alla tillståndsärenden i Timrå och Ånge skickas på remiss till kommunen | Tjänsten föreslår remissen för brandfarlig vara, men inte för explosiv vara. Handläggaren skickar den, och beslut går att fatta utan | Kommunerna har olika urval, så processen skickar den inte själv. Varför explosiv vara saknas är okänt |
 | 27 | A.3 | Ånge meddelar inom fem dagar om de vill yttra sig. Annars avstår de | Alla remisser bevakas i tre veckor | Inte byggt |
+| 42 | 3.9.1 | Tillståndstiden förläggs till fyra fasta datum, räknat framåt från beslutet | Tillstånd för explosiv vara löper ut på dagen tre år efter beslutet, och inte på ett fast datum | Lagen tillåter högst 3 år (19 b § LBE), så slutdatumet kan inte flyttas framåt. Riktlinjen säger inte om det i stället ska flyttas bakåt |
 
 ## Återkallelse, vite och överklagande
 

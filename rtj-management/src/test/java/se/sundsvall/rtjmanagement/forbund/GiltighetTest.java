@@ -16,9 +16,10 @@ class GiltighetTest {
 
 	@ParameterizedTest
 	@CsvSource({
-		"2026-01-15, EXPLOSIV_VARA, 2029-03-01",
+		"2026-01-15, EXPLOSIV_VARA, 2029-01-15",
 		"2026-03-01, EXPLOSIV_VARA, 2029-03-01",
-		"2026-03-02, EXPLOSIV_VARA, 2029-06-01",
+		"2026-03-02, EXPLOSIV_VARA, 2029-03-02",
+		"2028-02-29, EXPLOSIV_VARA, 2031-02-28",
 		"2026-08-31, BRANDFARLIG_VARA, 2031-09-01",
 		"2026-12-01, BRANDFARLIG_VARA, 2031-12-01",
 		"2026-12-02, BRANDFARLIG_VARA, 2032-03-01",
@@ -62,7 +63,7 @@ class GiltighetTest {
 
 		assertThat(giltighet.egenSotningText()).isEqualTo("sex (6) år");
 		assertThat(giltighet.brandfarligVaraText()).isEqualTo("Tillståndet gäller i fem (5) år från beslutsdatum, dock längst till nästkommande fasta datum (1 mars, 1 juni, 1 september eller 1 december).");
-		assertThat(giltighet.explosivVaraText()).isEqualTo("Tillståndet gäller i högst tre (3) år (19 b § LBE), dock längst till nästkommande fasta datum (1 mars, 1 juni, 1 september eller 1 december).");
+		assertThat(giltighet.explosivVaraText()).isEqualTo("Tillståndet gäller i högst tre (3) år (19 b § LBE).");
 	}
 
 	@Test
@@ -81,6 +82,17 @@ class GiltighetTest {
 
 		assertThat(giltighet.egenSotningTill(DAG)).isEqualTo("2027-12-31");
 		assertThat(giltighet.explosivVaraText()).endsWith("fasta datum (31 december).");
+	}
+
+	/** Ett förbund med kortare tid flyttar till ett fast datum, men aldrig förbi tre år (19 b § LBE). */
+	@Test
+	void explosivVaraNeverExceedsThreeYears() {
+		final var giltighet = new Giltighet(1, 1, 2, List.of("05-05"));
+
+		assertThat(giltighet.tillstandTill(DAG.plusDays(1), "EXPLOSIV_VARA")).isEqualTo("2029-05-05");
+		assertThat(Giltighet.exceedsLegalMaximum(DAG, LocalDate.of(2029, 5, 5), "EXPLOSIV_VARA")).isFalse();
+		assertThat(Giltighet.exceedsLegalMaximum(DAG, LocalDate.of(2029, 5, 6), "EXPLOSIV_VARA")).isTrue();
+		assertThat(Giltighet.exceedsLegalMaximum(DAG, LocalDate.of(2031, 5, 6), "BRANDFARLIG_VARA")).isFalse();
 	}
 
 	@Test

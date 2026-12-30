@@ -29,8 +29,8 @@ import { Errand } from '@/data-contracts/rtj-management/data-contracts';
 
 /**
  * Handläggning av tillstånd för brandfarlig och explosiv vara (Nytt i tjänsten).
- * Handläggaren styr ordningen själv: stegen är inte låsta till faser. Statusen visar vad
- * ärendet väntar på. Beslut kräver kvalitetsgranskning av en annan handläggare.
+ * Handläggaren styr ordningen själv: stegen är inte låsta till faser. Bifall kräver dock en fullständig
+ * ansökan och, för explosiv vara, polisens yttrande. Statusen visar vad ärendet väntar på. Beslut kräver kvalitetsgranskning av en annan handläggare.
  */
 const REMISSINSTANSER = ['POLIS', 'MILJOKONTOR', 'LANSSTYRELSE', 'MCF', 'KOMMUN', 'OVRIGT'];
 const INSTANSNAMN: Record<string, string> = {
@@ -362,6 +362,13 @@ export class TillstandController {
     return { ok: true };
   }
 
+  /** Stoppa bifall tills ansökan är fullständig och, för explosiv vara, polisen har svarat (riktlinjen 3.4.1, 3.7 och 3.9.3). */
+  private async kravInforBifall(errand: Errand) {
+    const [notes, remisser] = await Promise.all([this.errands.getNotes(errand.id!), this.tillstand.remisser(errand.id!)]);
+    const { saknasForBifall } = raknaLage(errand, notes, remisser, []);
+    if (saknasForBifall.length > 0) throw new HttpException(409, `Bifall kan inte beslutas än. Det saknas: ${saknasForBifall.join(' och ')}.`);
+  }
+
   /**
    * Beslut: fem utfall. Avslag kräver kvalitetsgranskning av en annan handläggare och blir ett förslag.
    * Övriga utfall beslutas direkt av handläggaren. Bifall kräver att personerna är prövade.
@@ -380,6 +387,7 @@ export class TillstandController {
     const motivering = this.krav(body.motivering, 'Motivering');
     const villkor = utfall === 'BIFALL_MED_VILLKOR' ? this.krav(body.villkor, 'Villkor') : '';
     if (arBifall(utfall)) {
+      await this.kravInforBifall(errand);
       const [notes, personer] = await Promise.all([this.errands.getNotes(id), this.errands.getStakeholders(id)]);
       const lage = raknaLage(errand, notes, [], []);
       const provas = personer.filter(s => PROVAS.includes(s.role ?? ''));
@@ -432,6 +440,8 @@ export class TillstandController {
       await this.notiser.skapa(id, forslag.av, `Ditt beslutsförslag i ${errand.errandNumber ?? 'ärendet'} skickades tillbaka av ${u.namn}${kommentar ? `: ${kommentar}` : ''}`, u.id);
       return { ok: true };
     }
+    // Läget kan ha ändrats sedan förslaget skrevs, till exempel om en komplettering har begärts.
+    if (arBifall(forslag.utfallKod)) await this.kravInforBifall(errand);
     await this.tillstand.handelse(id, { typ: 'KVALITETSGRANSKNING', godkand: true, text: kommentar, av: u.id, avNamn: u.namn },
       `Beslutsförslaget kvalitetsgranskat och godkänt av ${u.namn}${kommentar ? `: ${kommentar}` : '.'}`, u.namn);
     await this.verkstall(errand, forslag, { id: forslag.av ?? '', namn: forslag.avNamn ?? '' }, u);

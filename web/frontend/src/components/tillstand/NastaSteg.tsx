@@ -504,14 +504,14 @@ export function NastaSteg({ data, onAndrad }: { data: ErrandDetail; onAndrad: ()
               )}
               {bifall && oprovade.length > 0 && <Alert severity="info">Pröva alla personer innan bifall.</Alert>}
               <Box>
-                <Button size="small" variant="contained" disabled={avst || !motivering.trim() || (utfall === "BIFALL_MED_VILLKOR" && !villkor.trim()) || (bifall && oprovade.length > 0) || (bifall && hindrar.length > 0) || (bifall && ejGodkanda.length > 0 && !paverkarInte) || (bifall && !tillsynKlar)}
+                <Button size="small" variant="contained" disabled={avst || !motivering.trim() || (utfall === "BIFALL_MED_VILLKOR" && !villkor.trim()) || (bifall && lage.saknasForBifall.length > 0) || (bifall && oprovade.length > 0) || (bifall && hindrar.length > 0) || (bifall && ejGodkanda.length > 0 && !paverkarInte) || (bifall && !tillsynKlar)}
                   onClick={() => gor("beslutsforslag", {
                     utfall, villkor, motivering, avsynKravs, paverkarInte,
                     bilagor: valbara.filter((a) => beslutsbilagor.includes(a.id!)).map((a) => ({ id: a.id, namn: a.fileName })),
                   })}>
                   {kraverGranskning ? "Skicka till kvalitetsgranskning" : "Fatta beslut"}
                 </Button>
-                <Saknas lista={[!motivering.trim() && "motivering", utfall === "BIFALL_MED_VILLKOR" && !villkor.trim() && "villkor", bifall && oprovade.length > 0 && "prövning av alla personer", bifall && hindrar.length > 0 && "godkänd föreståndare", bifall && ejGodkanda.length > 0 && !paverkarInte && "bedömning av om ej godkänd person påverkar", bifall && !tillsynKlar && "tillsyn eller motivering"]} />
+                <Saknas lista={[!motivering.trim() && "motivering", utfall === "BIFALL_MED_VILLKOR" && !villkor.trim() && "villkor", ...(bifall ? lage.saknasForBifall : []), bifall && oprovade.length > 0 && "prövning av alla personer", bifall && hindrar.length > 0 && "godkänd föreståndare", bifall && ejGodkanda.length > 0 && !paverkarInte && "bedömning av om ej godkänd person påverkar", bifall && !tillsynKlar && "tillsyn eller motivering"]} />
                 {kraverGranskning && <Typography variant="caption" sx={{ display: "block", mt: 0.5 }} color="text.secondary">Avslag kvalitetsgranskas av en annan handläggare innan beslutet fattas.</Typography>}
               </Box>
             </Stack>

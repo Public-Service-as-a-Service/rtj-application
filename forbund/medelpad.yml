@@ -38,7 +38,7 @@ giltighet:
   egenSotning: 6
   brandfarligVara: 5
   explosivVara: 3
-  # Slutdatumet flyttas fram till nästa av de här dagarna (månad-dag).
+  # Slutdatumet flyttas fram till nästa av de här dagarna (månad-dag). Explosiv vara flyttas aldrig förbi 3 år.
   slutdatum: ["03-01", "06-01", "09-01", "12-01"]
 
 sotningsfrister:
