@@ -112,8 +112,8 @@ Configuration is crucial for the application to run successfully. Ensure all nec
 - **Service Keys:**
 
   Each caller has its own key and sends it in `Authorization: Bearer`. Required: `NYCKEL_ARENDETJANST` (rtj-management calls
-  this service) and `NYCKEL_PROCESSMOTOR` (this service calls rtj-management). `NYCKEL_MODELLERARE` lets the process modeler
-  in. At least 32 characters, for example from `openssl rand -hex 32`. Swagger UI and Cockpit need a key too, so a browser
+  this service) and `NYCKEL_PROCESSMOTOR` (this service calls rtj-management).
+  At least 32 characters, for example from `openssl rand -hex 32`. Swagger UI and Cockpit need a key too, so a browser
   cannot open them directly.
 
 - **Operaton Admin User:**

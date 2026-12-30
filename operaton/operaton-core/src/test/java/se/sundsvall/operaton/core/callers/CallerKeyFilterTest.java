@@ -51,7 +51,7 @@ class CallerKeyFilterTest {
 
 	@Test
 	void runsBeforeEveryOtherFilter() {
-		final var registration = new CallerConfiguration().callerKeyFilter(new CallerProperties("a".repeat(32), ""));
+		final var registration = new CallerConfiguration().callerKeyFilter(new CallerProperties("a".repeat(32)));
 
 		assertThat(registration.getOrder()).isEqualTo(Ordered.HIGHEST_PRECEDENCE);
 		assertThat(registration.getUrlPatterns()).isEmpty(); // every path

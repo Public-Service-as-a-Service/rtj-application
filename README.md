@@ -9,7 +9,7 @@ All data är påhittad. Läs `docs/BESLUT.md` och `docs/PLAN.md` för bakgrund o
 
 Lösningen bygger på koden från sprinten om egen sotning (juni 2026):
 `api-service-rtj-management` (ärendetjänsten) och `web-app-raddningstjansten` (Mina sidor och handläggarvyn).
-Processmotorn och processmodelleraren är kopior av Sundsvalls `api-service-operaton` och `web-app-operaton-modeler`.
+Processmotorn är en kopia av Sundsvalls `api-service-operaton`.
 
 ## Innehåll
 
@@ -22,7 +22,6 @@ Processmotorn och processmodelleraren är kopior av Sundsvalls `api-service-oper
 | `forbund/` | Inställningarna som skiljer förbunden åt, [en fil per förbund](docs/FORBUND.md). Så [sätter du upp ett nytt förbund](docs/NYTT-FORBUND.md) |
 | `mockgw/` | Gateway med påhittade svar i stället för WSO2, Citizen, Employee, Messaging och Lantmäteriet. Kan även simulera Eneo ([så här](docs/MILJOER.md)). Skickar processerna vidare till `operaton/` |
 | `operaton/` | Processmotorn Operaton med räddningstjänstens processmodeller och workers (Java). I utvecklingsmiljön körs egen sotning, brandfarlig vara och explosiv vara här, med [simulerade kopplingar](docs/MILJOER.md#simulerade-kopplingar-till-andra-system) till andra system |
-| `operaton-modeler/` | Webbapp för att rita och publicera processmodeller till Operaton. Ingår inte i utvecklingsmiljöns Compose-tjänst |
 | `docs/` | Beslut, byggplan och [miljöerna](docs/MILJOER.md) utveckling, test och produktion. Verksamhetens kravdokument finns i [`docs/krav/`](docs/krav/README.md) |
 
 ## Sätta upp i Dokploy (görs en gång)

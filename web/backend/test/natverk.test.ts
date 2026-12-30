@@ -67,7 +67,7 @@ for (const m of MILJOER) {
     assert.deepEqual(med, {
       [m.bff]: ['NYCKEL_WEBB'],
       [m.rtj]: ['NYCKEL_ARENDETJANST', 'NYCKEL_PROCESSMOTOR', 'NYCKEL_WEBB'],
-      [m.motor]: ['NYCKEL_ARENDETJANST', 'NYCKEL_MODELLERARE', 'NYCKEL_PROCESSMOTOR'],
+      [m.motor]: ['NYCKEL_ARENDETJANST', 'NYCKEL_PROCESSMOTOR'],
       ...(m.mockgw ? { [m.mockgw]: ['NYCKEL_ARENDETJANST', 'NYCKEL_PROCESSMOTOR'] } : {}),
     });
     for (const namn of ['NYCKEL_WEBB', 'NYCKEL_ARENDETJANST', 'NYCKEL_PROCESSMOTOR']) {
