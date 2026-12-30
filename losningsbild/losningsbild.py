@@ -168,7 +168,9 @@ def bild_delar(k: Kod) -> dict[str, list[Del]]:
         return Villkor(all(x in modeller and x in i_utv for x in m), MOTOR_UTV)
 
     def i_driften(m):
-        return "Ingår i driftfilen." if m in drift else "Startas inte i test och produktion."
+        if m in drift:
+            return "Ingår i driftfilen."
+        return f"Avstängd i test och produktion{' tills de riktiga kopplingarna finns' if system else ''}."
 
     workers = [f for f in k.filer("operaton/*/src/main/**/*Worker.java")
                if "workers-simulated" not in f and re.search(r"^@TopicWorker\(", k.las(f), re.M)]
@@ -218,8 +220,8 @@ def bild_delar(k: Kod) -> dict[str, list[Del]]:
         "motor": [
             Del("Operaton", [Regel("f", "Körs i utveckling, finns i driftfilen.", [har(UTV, r"^  rtjp-operaton:"), har(DRIFT, r"^  operaton:")])]),
             Del("Workers", [Regel("f", f"{len(workers)} riktiga, till exempel beslut, status och e-post.", [Villkor(bool(workers), "operaton/")])]),
-            Del("Process: egen sotning", [Regel("f", f"Körs i motorn. {i_driften('egensotning')}", [process("egensotning")])]),
-            Del("Process: brandfarlig och explosiv vara", [Regel("f", f"Körs i motorn. {i_driften('explosiv-vara')}", [process("brandfarlig-vara", "explosiv-vara")])]),
+            Del("Process: egen sotning", [Regel("f", f"Körs i utvecklingsmiljön. {i_driften('egensotning')}", [process("egensotning")])]),
+            Del("Process: brandfarlig och explosiv vara", [Regel("f", f"Körs i utvecklingsmiljön. {i_driften('explosiv-vara')}", [process("brandfarlig-vara", "explosiv-vara")])]),
             Del("Motorns kopplingar", [
                 Regel("k", f"Simuleras: {simulerat}.", [Villkor(bool(system), MOTOR_UTV)]),
                 Regel("f", "Ingen koppling är simulerad.", [Villkor(bool(simulerade) and not system, MOTOR_UTV)])]),
@@ -357,7 +359,7 @@ def rita(k: Kod, d: dict[str, list[Del]]) -> Ritning:
         r.ruta(50 + (i % 4) * 214, 464 + (i // 4) * 106, 204, 96, del_)
     for i, del_ in enumerate(d["data"]):
         r.ruta(50 + i * 214, 676, 204, 124, del_)
-    for (x, y, h), del_ in zip(((970, 464, 96), (1210, 464, 96), (970, 570, 100), (1210, 570, 100), (970, 680, 124), (1210, 680, 124)), d["motor"]):
+    for (x, y, h), del_ in zip(((970, 464, 84), (1210, 464, 84), (970, 556, 130), (1210, 556, 130), (970, 694, 116), (1210, 694, 116)), d["motor"]):
         r.ruta(x, y, 220, h, del_)
 
     r.ut.append('<g class="gw"><rect x="100" y="884" width="1350" height="62" rx="3"/><text class="t" x="122" y="911">WSO2, API-gateway</text>'

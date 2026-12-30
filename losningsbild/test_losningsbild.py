@@ -2,7 +2,7 @@
 import datetime
 import unittest
 
-from losningsbild import MOTOR_UTV, RTJ_UTV, UTV, WEBB, Kod, bild_delar, sida
+from losningsbild import DRIFT, MOTOR_UTV, RTJ_UTV, UTV, WEBB, Kod, bild_delar, sida
 
 DAG = datetime.date(2026, 12, 30)
 
@@ -34,6 +34,12 @@ class Losningsbild(unittest.TestCase):
         inga = bytt(MOTOR_UTV, "systems: polisen,miljokontoret,remissinstans,natev,daedalos", "systems:")
         self.assertEqual(delen("Motorns kopplingar", inga).lage, "f")
         self.assertEqual(delen("Polisen och miljökontor", inga).lage, "f")
+
+    def test_tillstandens_process_ar_avstangd_i_drift_tills_kopplingarna_finns(self):
+        titel = "Process: brandfarlig och explosiv vara"
+        self.assertEqual(delen(titel).text, "Körs i utvecklingsmiljön. Avstängd i test och produktion tills de riktiga kopplingarna finns.")
+        i_drift = bytt(DRIFT, "PROCESSMODELLER:-bpmn/egensotning.bpmn", "PROCESSMODELLER:-bpmn/egensotning.bpmn,bpmn/explosiv-vara.bpmn")
+        self.assertEqual(delen(titel, i_drift).text, "Körs i utvecklingsmiljön. Ingår i driftfilen.")
 
     def test_okand_andring_visas_aldrig_som_en_gammal_uppgift(self):
         utan_fil = {f"{WEBB}/services/notis.service.ts": None}
