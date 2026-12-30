@@ -5,7 +5,7 @@
 | Fil i Dokploy | `docker-compose.yml` | `docker-compose.drift.yml` | `docker-compose.drift.yml` |
 | Miljön anges med | står i filen | `MILJO=test` | `MILJO=produktion` |
 | E-post går till | `EPOST_OMDIRIGERAS_TILL` (måste anges) | `EPOST_OMDIRIGERAS_TILL` (måste anges) | riktiga mottagare |
-| Externa tjänster | påhittade svar i `mockgw` | riktiga, testadresser | riktiga |
+| Externa tjänster | påhittade svar i `mockgw`, utom Eneo som är riktig | riktiga, testadresser | riktiga |
 | Processmotorn | riktig för egen sotning, simulerad för övriga | egen motor (`OPERATON_URL`) | egen motor (`OPERATON_URL`) |
 | Inloggning | välj person, inget lösenord | SAML, eller testpersoner med lösenord | SAML, och BankID via OneGate |
 | Nollställa demodata | ja | nej | nej |
@@ -54,6 +54,19 @@ databasen får samma lösenord som ärendetjänstens. Processmodellen läggs in 
 - Motorns REST-gränssnitt (`/engine-rest`) och Cockpit saknar inloggning. Ge aldrig `rtjp-operaton` en egen domän.
 - `NOTIS_HANDLAGGARE` (användarnamn med komma emellan) styr vilka som får notis när ett ärende behöver granskas. I test
   och produktion är listan tom om inget anges i motorns miljö (`INTEGRATION_RTJMANAGEMENT_CASEWORKERS`).
+
+## Granskningen av bilagor i utveckling
+
+Eneo granskar brandskyddskontrollen och utbildningsintyget i egen sotning på riktigt, med var sin assistent. Fyll i alla
+`ENEO_*` i `.env.example`. Saknas något stoppar Dokploy driftsättningen och visar vilket. `ENEO_SPACE_ID` behövs inte i utveckling.
+
+- Svarar inte Eneo, eller går svaret inte att tolka, går ärendet till manuell granskning. Handläggaren ser orsaken i
+  ärendet, och den står i loggen för `rtjp-rtj`. Sådana fel stoppar alltså inte driftsättningen.
+- Ärendetjänsten litar bara på certifikat från utfärdarna i dept44 och i `rtj-management/src/main/resources/truststore`.
+  Står det `PKIX path building failed` i orsaken saknas utfärdaren till Eneos eller tokenadressens certifikat där.
+- Vill du simulera granskningen, till exempel lokalt, sätt `ENEO_URL=http://rtjp-mockgw:8080/eneo`,
+  `ENEO_TOKEN_URL=http://rtjp-mockgw:8080/token`, valfria UUID:n som assistenter och valfri text i övriga. Bilagor med
+  "anmärkning" eller "fel" i filnamnet underkänns då, resten godkänns.
 
 ## Sätta upp test eller produktion
 

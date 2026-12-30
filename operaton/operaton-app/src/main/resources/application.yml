@@ -48,7 +48,9 @@ integration:
     real-recipients: false
   rtj-management:
     connect-timeout: 5
-    read-timeout: 30
+    # The document validation makes six calls to Eneo, 30 seconds each at most, before it answers. Giving up earlier
+    # would send the documents again and finally stop the process, instead of routing the errand to manual review.
+    read-timeout: 200
 scheduler:
   logger-worker:
     cron: "*/5 * * * * *"

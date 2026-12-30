@@ -101,9 +101,15 @@ services:
       DB_NAME: rtj
       DB_USER: rtj
       DB_PASSWORD: ${DB_PASSWORD:?Ange DB_PASSWORD}
-      # Valfritt: riktiga Eneo i stället för den simulerade granskningen i mockgw
-      ENEO_URL: ${ENEO_URL:-http://rtjp-mockgw:8080/eneo}
-      ENEO_API_KEY: ${ENEO_API_KEY:-prototyp}
+      # Eneo granskar bilagorna i egen sotning. Alla värden krävs, så att granskningen aldrig simuleras i det tysta.
+      # Assistenterna anges med id i UUID-format. Så simuleras granskningen: docs/MILJOER.md.
+      ENEO_URL: ${ENEO_URL:?Ange ENEO_URL}
+      ENEO_API_KEY: ${ENEO_API_KEY:?Ange ENEO_API_KEY}
+      ENEO_ASSISTANT_BRANDSKYDDSKONTROLL: ${ENEO_ASSISTANT_BRANDSKYDDSKONTROLL:?Ange ENEO_ASSISTANT_BRANDSKYDDSKONTROLL}
+      ENEO_ASSISTANT_EGENSOTNING: ${ENEO_ASSISTANT_EGENSOTNING:?Ange ENEO_ASSISTANT_EGENSOTNING}
+      ENEO_TOKEN_URL: ${ENEO_TOKEN_URL:?Ange ENEO_TOKEN_URL}
+      ENEO_CLIENT_ID: ${ENEO_CLIENT_ID:?Ange ENEO_CLIENT_ID}
+      ENEO_CLIENT_SECRET: ${ENEO_CLIENT_SECRET:?Ange ENEO_CLIENT_SECRET}
     depends_on:
       # restart: true startar om ärendetjänsten när databasen byts ut, så att migreringen skapar tabellerna.
       rtjp-db:
