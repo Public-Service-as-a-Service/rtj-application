@@ -9,7 +9,7 @@
  *   /api/v1/employee, /employee/2.0/... Employee (handläggare)
  *   /legalentity/2.0/...                Företagsengagemang (tom lista)
  *   /messaging/{kommun}/email           Meddelanden. Loggas. E-post skickas bara till EPOST_OMDIRIGERAS_TILL
- *   /operaton/{kommun}/...              Processmotorn. Egen sotning går till OPERATON_URL om den är satt, resten simuleras
+ *   /operaton/{kommun}/...              Processmotorn. Går till OPERATON_URL om den är satt, annars simuleras den
  *   /eneo/...                           AI-granskning av bilagor, simulerad
  *   /lantmateriet/referens/fritext      Fastighetsbeteckning, simulerad
  *
@@ -156,7 +156,7 @@ on('POST', /^\/messaging\/(?:[\d.]+\/)?(\d+)\/(email|sms|webmessage|messages)$/,
   return [201, { messageId: crypto.randomUUID(), deliveries: [{ deliveryId: crypto.randomUUID(), messageType: m[2].toUpperCase(), status: 'SENT' }] }];
 });
 
-// Operaton: egen sotning går vidare till den riktiga motorn om OPERATON_URL är satt, resten simuleras i processer.js
+// Operaton: går vidare till den riktiga motorn om OPERATON_URL är satt, annars simuleras processerna i processer.js
 const definitioner = new Map(); // nyckel -> namn
 on('GET', /^\/operaton\/(\d+)\/process-definitions$/, (m, b, q) => {
   const name = q.get('name') || 'process';
@@ -167,7 +167,7 @@ on('GET', /^\/operaton\/(\d+)\/process-definitions$/, (m, b, q) => {
 });
 on('POST', /^\/operaton\/(\d+)\/process-instances$/, (m, b) => {
   const body = json(b); const id = crypto.randomUUID();
-  // Nyckeln för egen sotning kommer från motorn ("egensotning-process"), de simulerade har skapats ovan.
+  // Motorns egna nycklar ("egensotning-process") går vidare dit, de simulerade har skapats ovan.
   if (!definitioner.has(body.processDefinitionKey) && operaton.korsIMotorn(body.processDefinitionKey)) return operaton.vidare('POST', `/${m[1]}/process-instances`, body);
   const inst = { id, processDefinitionId: `${body.processDefinitionKey}:1:prototyp`, businessKey: body.businessKey || null, suspended: false, ended: false };
   processes.set(id, inst);
@@ -182,11 +182,11 @@ on('GET', /^\/operaton\/\d+\/process-instances\/([^/]+)$/, m => processes.has(m[
 on('POST', /^\/operaton\/\d+\/process-instances\/[^/]+\/variables$/, () => [204]);
 on('POST', /^\/operaton\/(\d+)\/message$/, async (m, b) => {
   const body = json(b);
-  if (operaton.arInkopplad() && !processer.simulerasAlltid(body.businessKey)) {
+  if (operaton.arInkopplad()) {
     const svar = await operaton.meddela(m[1], body);
     if (svar) return svar;
   }
-  processer.meddelande(body.messageName, body.businessKey, body.processVariables || body.variables || {});
+  await processer.meddelande(body.messageName, body.businessKey, body.processVariables || body.variables || {});
   return [204];
 });
 

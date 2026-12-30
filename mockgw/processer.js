@@ -13,7 +13,7 @@
  *
  * Anropar med processmotorns nyckel (NYCKEL_PROCESSMOTOR), eftersom det är den som simuleras.
  *
- * Är OPERATON_URL satt körs nya ärenden om egen sotning i den riktiga motorn i stället (se operaton.js).
+ * Är OPERATON_URL satt körs nya ärenden i den riktiga motorn i stället (se operaton.js).
  *
  * Tillståndet ligger i minnet. Startas gatewayen om, räcker ärendets id för att ta emot
  * handläggarens beslut, eftersom det som behövs läses från ärendetjänsten.
@@ -149,10 +149,18 @@ function starta(definitionsnamn, businessKey, variabler) {
   return true;
 }
 
+/** Ärendets process efter en omstart, då bara ärendetjänsten vet vilken typ det är. */
+async function aterskapa(id) {
+  if (instanser.has(id)) return instanser.get(id);
+  const arende = await rtj('GET', bas({ id, kommun: KOMMUN, namnrymd: NAMNRYMD })).catch(() => null);
+  const typ = String(arende?.typeSlug || '').toLowerCase().replace('_', '-');
+  return instans(id, { definition: TILLSTAND[typ] ? typ : 'egensotning' });
+}
+
 /** Anropas när ett meddelande skickas till processen. */
-function meddelande(namn, businessKey, variabler = {}) {
+async function meddelande(namn, businessKey, variabler = {}) {
   if (!businessKey) return;
-  const i = instans(businessKey);
+  const i = await aterskapa(businessKey);
   if (namn === 'manual-review-completed') {
     const godkand = variabler.manuelltGodkand === true || variabler.manuelltGodkand === 'true';
     kor(businessKey, () => egensotningManuellt(i, godkand));
@@ -170,7 +178,4 @@ async function kanTasOver(id) {
   return !!arende && !['DECIDED', 'REJECTED', 'REVOKED'].includes(arende.status);
 }
 
-/** Är det här ett tillståndsärende som simuleringen har startat? De finns aldrig i den riktiga motorn. */
-const simulerasAlltid = id => !!TILLSTAND[instanser.get(id)?.definition];
-
-module.exports = { starta, meddelande, instanser, kanTasOver, simulerasAlltid };
+module.exports = { starta, meddelande, instanser, kanTasOver };

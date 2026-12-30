@@ -1,8 +1,8 @@
 'use strict';
 /*
- * Vägen till den riktiga processmotorn (Operaton). Är OPERATON_URL satt körs egen sotning där.
- * Brandfarlig och explosiv vara simuleras fortfarande i processer.js, liksom ärenden om egen sotning som
- * startades innan motorn kopplades in. Är OPERATON_URL tom eller "simulerad" simuleras allt.
+ * Vägen till den riktiga processmotorn (Operaton). Är OPERATON_URL satt körs egen sotning, brandfarlig vara och
+ * explosiv vara där. Ärenden som startades innan motorn kopplades in simuleras i processer.js.
+ * Är OPERATON_URL tom eller "simulerad" simuleras allt.
  *
  * Ärendetjänstens nyckel (NYCKEL_ARENDETJANST) krävs här precis som i motorn, och följer med dit.
  */
@@ -20,8 +20,8 @@ function harNyckel(req) {
   return !!nyckel && crypto.timingSafeEqual(vantad, given);
 }
 
-/** Körs processen med det här namnet i den riktiga motorn? */
-const korsIMotorn = namn => !!motorn() && String(namn || '').toLowerCase().includes('egensotning');
+/** Körs processen med det här namnet eller den här nyckeln i den riktiga motorn? */
+const korsIMotorn = namn => !!motorn() && /egensotning|(brandfarlig|explosiv)[ -]vara/i.test(String(namn || ''));
 
 /** Skickar anropet vidare och svarar med det motorn svarar. Svarar den inte alls blir det 503. */
 async function vidare(metod, vag, kropp) {

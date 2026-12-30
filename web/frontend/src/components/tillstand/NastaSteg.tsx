@@ -185,7 +185,7 @@ export function NastaSteg({ data, onAndrad }: { data: ErrandDetail; onAndrad: ()
 
   // Föreslaget nästa steg: första som inte är gjort. Handläggaren kan ändå välja en annan ordning.
   const forslagNasta =
-    lage.beslutad ? (beviljat && beslut?.avsynKravs && !lage.uppfoljning.avsyning ? "Genomför avsyningen" : beviljat && explosiv && !lage.uppfoljning.natev ? "Registrera tillståndet i NATEV" : null)
+    lage.beslutad ? (beviljat && beslut?.avsynKravs && !lage.uppfoljning.avsyning ? "Genomför avsyningen" : beviljat && explosiv && !lage.uppfoljning.natev ? "Kontrollera att tillståndet är registrerat i NATEV" : null)
     : tilldelad !== jag && !tilldelad ? "Tilldela ärendet"
     : explosiv && !lage.remisser.some((r) => r.instans === "POLIS") ? "Underrätta Polismyndigheten och begär yttrande om lämplighet (14 § FBE)"
     : !explosiv && lage.remisser.length === 0 && !regel ? "Kontrollera vilken kommun anläggningen ligger i, och skicka remiss till kommunens miljökontor"
@@ -548,6 +548,7 @@ export function NastaSteg({ data, onAndrad }: { data: ErrandDetail; onAndrad: ()
                   <Typography variant="body2">Registrerat i NATEV {sv(lage.uppfoljning.natev.datum)} ({lage.uppfoljning.natev.referens}).</Typography>
                 ) : (
                   <Box>
+                    <Typography variant="body2" sx={{ mb: 1 }}>Processen registrerar tillståndet i NATEV automatiskt. Ladda om sidan efter en stund. Har det inte skett kan du registrera det själv.</Typography>
                     <Button size="small" variant="outlined" disabled={avst} onClick={() => gor("natev")}>Registrera i NATEV</Button>
                     <Chip size="small" label="Simulerad i demon" sx={{ ml: 1 }} />
                   </Box>

@@ -1,6 +1,7 @@
 package se.sundsvall.operaton.workers.rtjmanagement;
 
 import generated.se.sundsvall.rtjmanagement.BrandfarligVaraVerificationResult;
+import generated.se.sundsvall.rtjmanagement.CreateNote;
 import generated.se.sundsvall.rtjmanagement.Decision;
 import generated.se.sundsvall.rtjmanagement.DocumentValidationResult;
 import generated.se.sundsvall.rtjmanagement.EgensotningVerificationResult;
@@ -54,6 +55,13 @@ public interface RtjManagementClient {
 		@PathVariable final String namespace,
 		@PathVariable final String errandId,
 		@RequestBody final Notification notification);
+
+	@PostMapping(path = "/{municipalityId}/{namespace}/errands/{errandId}/notes", consumes = APPLICATION_JSON_VALUE)
+	ResponseEntity<Void> createNote(
+		@PathVariable final String municipalityId,
+		@PathVariable final String namespace,
+		@PathVariable final String errandId,
+		@RequestBody final CreateNote note);
 
 	@PostMapping(path = "/{municipalityId}/{namespace}/errands/{errandId}/egensotning-details/verify", produces = APPLICATION_JSON_VALUE)
 	EgensotningVerificationResult verifyEgensotning(

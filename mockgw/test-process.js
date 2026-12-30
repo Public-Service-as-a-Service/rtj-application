@@ -6,7 +6,9 @@ const anrop = []; let utfall = {};
 const rtj = http.createServer((req, res) => {
   assert.strictEqual(req.headers.authorization, 'Bearer processmotor');
   let b = ''; req.on('data', c => b += c); req.on('end', () => {
-    const id = req.url.split('/')[4]; utfall[id] = utfall[id] || { dok: true, ver: 'AUTO_APPROVE' };
+    const id = req.url.split('/')[4];
+    if (req.method === 'GET') return res.end(JSON.stringify({ id, typeSlug: id.startsWith('sprang') ? 'EXPLOSIV_VARA' : 'EGENSOTNING' }));
+    utfall[id] = utfall[id] || { dok: true, ver: 'AUTO_APPROVE' };
     anrop.push(`${req.method} ${req.url.replace(id, '{id}')}${b ? ' ' + b : ''}`);
     res.setHeader('Content-Type', 'application/json');
     if (req.url.endsWith('/validate-documents')) return res.end(JSON.stringify({ valid: utfall[id].dok }));
@@ -60,6 +62,10 @@ rtj.listen(0, async () => {
   p.meddelande('manual-review-completed', 'nytt-efter-omstart', { manuelltGodkand: true }); await vanta();
   assert.ok(anrop.splice(0).some(a => a.includes('errands/{id} {"status":"DECIDED"}')), 'efter omstart');
 
+  utfall['sprang-efter-omstart'] = { ver: 'NEEDS_MANUAL_REVIEW' };
+  p.meddelande('komplettering-received', 'sprang-efter-omstart'); await vanta();
+  assert.deepStrictEqual(anrop.splice(0), ['POST /2281/EGENSOTNING/errands/{id}/explosiv-vara-details/verify'], 'ett tillstånd granskas inte som egen sotning efter en omstart');
+
   // Tillstånd: fullständig ansökan lämnas till handläggaren, ofullständig går till komplettering
   utfall.x1 = { ver: 'NEEDS_MANUAL_REVIEW' };
   assert.ok(p.starta('Hantera ansökan om tillstånd för explosiv vara', 'x1', var_)); await vanta();
@@ -71,6 +77,6 @@ rtj.listen(0, async () => {
   p.meddelande('komplettering-received', 'b1'); await vanta();
   assert.deepStrictEqual(anrop.splice(0), ['POST /2281/EGENSOTNING/errands/{id}/brandfarlig-vara-details/verify'], 'brandfarlig: granskas igen efter komplettering');
   assert.strictEqual(p.starta('Hantera tillsyn', 't1', var_), false, 'okända processer simuleras inte');
-  console.log('processerna för egen sotning och tillstånd: 10 kontroller OK');
+  console.log('processerna för egen sotning och tillstånd: 11 kontroller OK');
   rtj.close();
 });

@@ -28,6 +28,8 @@ I steg 1 till 4 simuleras processmotorn i `mockgw`: processer startas och tar em
 
 Tillägg 2026-12-23: egen sotning körs i den riktiga processmotorn (`operaton/`). Brandfarlig och explosiv vara simuleras fortfarande, eftersom deras processmodeller väntar på meddelanden som webben inte skickar.
 
+Tillägg 2026-12-30: även brandfarlig och explosiv vara körs i den riktiga processmotorn. Handläggaren styr i handläggarvyn och processen följer med. Kopplingarna till polisen, miljökontoren, övriga remissinstanser och NATEV är simulerade, se [MILJOER.md](MILJOER.md#simulerade-kopplingar-till-andra-system).
+
 ## B7. Det tidigare underlaget är kravkälla (2026-11-17)
 
 Den tidigare AI-prototypen för Draken Räddningstjänsten och dess gapanalys (48 punkter) används som underlag för behoven. Ingen kod tas därifrån.

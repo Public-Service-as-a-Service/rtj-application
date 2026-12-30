@@ -2,6 +2,15 @@
 
 Every change to the service, newest date first. One short line per change.
 
+## 2026-12-30
+
+- Let the case worker drive the brandfarlig vara and explosiv vara processes through `remiss-skickad`, `komplettering-received` and `beslut-fattat`.
+- Remove the steps from both models that record what `web/` already records: remisser, decisions, permits and the emails about them.
+- Add `operaton-workers-simulated` with stand-ins for the police, the environmental office, other authorities and NATEV.
+- Add the `rtj-add-note` worker.
+- Try a message again when the instance changes at the same time, instead of answering 500.
+- Deploy all three models at startup and simulate the external systems in the profile `utveckling`.
+
 ## 2026-12-29
 
 - Require `FORBUND`, and read the sender, county board and police address in the process models from that rescue service's file.

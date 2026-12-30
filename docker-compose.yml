@@ -159,8 +159,7 @@ services:
       TOKEN_URL: ${TOKEN_URL:-}
       CLIENT_KEY: ${CLIENT_KEY:-}
       CLIENT_SECRET: ${CLIENT_SECRET:-}
-      # Egen sotning körs i den riktiga processmotorn. Brandfarlig och explosiv vara simuleras här i mockgw.
-      # Sätt OPERATON_URL=simulerad i Dokploy för att simulera även egen sotning igen.
+      # Processerna körs i den riktiga processmotorn. Sätt OPERATON_URL=simulerad i Dokploy för att simulera dem här i mockgw igen.
       OPERATON_URL: ${OPERATON_URL:-http://rtjp-operaton:8080}
       # Den simulerade processmotorn anropar ärendetjänsten
       RTJ_URL: http://rtjp-rtj:8080
@@ -171,7 +170,7 @@ services:
       MUNICIPALITY_ID: "2281"
       RTJ_NAMESPACE: EGENSOTNING
 
-  # Processmotorn. Vid start läggs processmodellen för egen sotning in om den har ändrats.
+  # Processmotorn. Vid start läggs processmodellerna in om de har ändrats.
   # Motorn svarar bara den som har en nyckel. Ge ändå aldrig tjänsten en egen domän.
   rtjp-operaton:
     build:

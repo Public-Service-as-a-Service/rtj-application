@@ -2,18 +2,6 @@
 
 Behaviour that looks wrong but needs a decision before anyone changes it.
 
-## Models that wait for messages nobody sends
-
-The brandfarlig-vara and explosiv-vara processes wait for `remissvar-received`, `polisyttrande-received`,
-`handlaggning-klar` and `inspektion-genomford`. Nothing in `web/` sends them, so those processes stop at the first wait.
-The case workers' view changes the errand directly instead. Decide which of the two drives the handling before
-`mockgw/` forwards those processes to this engine.
-
-## The explosiv-vara process emails the police
-
-Its first step sends an email to the police registry in `polisensEpost`, a real address for Medelpad. Only the profile
-`produktion` delivers it there. Confirm the address with the police before the process is deployed in production.
-
 ## Every deploy makes a new version
 
 `POST /deployments` does not turn on the engine's duplicate filtering, so deploying an unchanged file still creates a

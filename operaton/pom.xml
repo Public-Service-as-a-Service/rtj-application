@@ -22,6 +22,7 @@
 		<module>operaton-workers</module>
 		<module>operaton-workers-messaging</module>
 		<module>operaton-workers-rtjmanagement</module>
+		<module>operaton-workers-simulated</module>
 	</modules>
 	<properties>
 		<operaton.spring-boot.version>2.2.2</operaton.spring-boot.version>
@@ -70,6 +71,11 @@
 			<dependency>
 				<groupId>se.sundsvall</groupId>
 				<artifactId>operaton-workers-rtjmanagement</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>se.sundsvall</groupId>
+				<artifactId>operaton-workers-simulated</artifactId>
 				<version>${project.version}</version>
 			</dependency>
 			<dependency>
